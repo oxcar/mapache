@@ -23,11 +23,13 @@ impl Tool for Duplicate {
         }
     }
     fn check(&self, ds: &DataSet, sel: &[Prim]) -> Result<(), String> {
-        if sel.iter().any(|&p| !matches!(p, Prim::Relation(_)) && ds.is_live(p)) {
-            Ok(())
-        } else {
-            Err("Select points or ways".into())
+        if !sel.iter().any(|&p| !matches!(p, Prim::Relation(_)) && ds.is_live(p)) {
+            return Err("Select points or ways".into());
         }
+        if ways(sel).iter().any(|&w| ds.way(w).nodes.iter().any(|&n| !ds.is_live(Prim::Node(n)))) {
+            return Err("Download the whole way first (some of its points aren't loaded)".into());
+        }
+        Ok(())
     }
     fn run(&self, ds: &mut DataSet, sel: &[Prim], params: &Value) -> Result<Output, String> {
         self.check(ds, sel)?;
@@ -117,6 +119,17 @@ mod tests {
         let Prim::Way(dw) = out.select.unwrap()[0] else { panic!() };
         assert_eq!(ds.tag(Prim::Way(dw), "highway"), Some("service"));
         assert!(ds.way(dw).nodes.iter().all(|x| !ds.way(w2).nodes.contains(x)));
+    }
+
+    #[test]
+    fn a_way_not_all_downloaded_isnt_duplicated() {
+        let mut b = B::new();
+        let a = b.point(0.0, 0.0);
+        let missing = b.ds.load_node_ref(99);
+        let part = b.way(&[a, missing], &[("highway", "service")]);
+        let mut ds = b.done();
+        let err = Duplicate.run(&mut ds, &[w(part)], &Value::Null).err().unwrap();
+        assert!(err.contains("Download the whole way"), "{err}");
     }
 
     #[test]

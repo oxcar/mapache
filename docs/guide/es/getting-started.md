@@ -92,7 +92,7 @@ Mapache te permite conservar costumbres y recursos de ambos editores:
 
 - **Si vienes de JOSM:**
   - **Atajos de teclado**: activa **Ajustes → Teclado y ratón → Atajos
-    al estilo de JOSM** (puedes ver la comparativa completa en
+    al estilo de JOSM** (puedes ver la lista completa en
     [Atajos de teclado](shortcuts.md#atajos-al-estilo-de-josm)).
   - **Control remoto**: los botones «Editar en JOSM» de
     openstreetmap.org, Osmose, MapRoulette y el Tasking Manager se abren

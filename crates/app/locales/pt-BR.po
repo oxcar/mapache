@@ -876,6 +876,10 @@ msgstr "Um editor OpenStreetMap de desktop acessível, focado na qualidade dos d
 msgid "An address (https://…)"
 msgstr "Um endereço (https://…)"
 
+#: crates/app/src/download_object_ui.rs
+msgid "An address is from {map}. Turn on its module in Settings → Modules to download from there"
+msgstr ""
+
 #: crates/tools/src/relations.rs
 msgid "An area with holes or several parts from the selected ways. Rings inside others become inner, and the area's tags move to the relation"
 msgstr "Uma área com buracos ou várias partes a partir das vias selecionadas. Anéis dentro de outros viram inner, e as etiquetas da área passam para a relação"
@@ -2036,8 +2040,16 @@ msgid "Copied"
 msgstr "Copiado"
 
 #: crates/editor/src/actions.rs
-msgid "Copied {0} objects"
-msgstr "{0} objetos copiados"
+msgid "Copied: {a}"
+msgstr ""
+
+#: crates/editor/src/actions.rs
+msgid "Copied: {a} · {b}"
+msgstr ""
+
+#: crates/editor/src/actions.rs
+msgid "Copied: {a} · {b} · {c}"
+msgstr ""
 
 #: crates/app/src/building_ui.rs
 msgid "Copper"
@@ -2615,6 +2627,10 @@ msgstr "Baixe primeiro os membros da rota"
 msgid "Download the ways and relations that use it"
 msgstr "Baixar as vias e relações que o usam"
 
+#: crates/tools/src/edit/copy.rs
+msgid "Download the whole way first (some of its points aren't loaded)"
+msgstr ""
+
 #: crates/app/src/settings_ui.rs
 msgid "Download the wiki for offline use"
 msgstr "Baixar o wiki para uso offline"
@@ -2873,7 +2889,7 @@ msgstr "Cada objeto sobre o qual um pacote diz algo, com suas classes, se ele se
 msgid "Each theme's own blue"
 msgstr "O azul próprio de cada tema"
 
-#: crates/tools/src/geometry/align.rs
+#: crates/tools/src/geometry/align.rs crates/tools/src/topology/ways.rs
 msgid "Each way needs two nodes or more"
 msgstr "Cada via precisa de dois nós ou mais"
 
@@ -3450,6 +3466,10 @@ msgstr "Mover livremente"
 msgid "Fri"
 msgstr "Sex"
 
+#: crates/app/src/download_object_ui.rs
+msgid "From"
+msgstr ""
+
 #: crates/app/src/outliner.rs
 msgid "From an address…"
 msgstr "A partir de um endereço…"
@@ -3866,8 +3886,8 @@ msgid "Identifiable"
 msgstr "Identificável"
 
 #: crates/app/src/download_object_ui.rs
-msgid "Ids or addresses of objects on {server}"
-msgstr "Ids ou endereços de objetos em {server}"
+msgid "Ids or addresses of objects"
+msgstr ""
 
 #: crates/app/src/settings_ui.rs
 msgid "If it's busy, try the other public instances"
@@ -9538,6 +9558,10 @@ msgstr "O endereço o nomeia; a etiqueta recebe só o id"
 msgid "The address starts with https://"
 msgstr "O endereço começa com https://"
 
+#: crates/app/src/download_object_ui.rs
+msgid "The addresses are from {servers}. Download those of one server at a time"
+msgstr ""
+
 #: crates/tools/src/edit/copy.rs
 msgid "The area has nothing to extract (only outline tags)"
 msgstr "A área não tem nada a extrair (só etiquetas de contorno)"
@@ -11617,6 +11641,10 @@ msgstr ""
 msgid "divider on a road with one lane: it is the line between two ways"
 msgstr ""
 
+#: crates/app/src/download_object_ui.rs
+msgid "doesn't exist on {server}"
+msgstr ""
+
 #: crates/app/src/analysis_ui.rs
 msgid "don't fit"
 msgstr "não cabem"
@@ -12052,10 +12080,6 @@ msgstr "rede"
 msgid "never on {on}: {0}"
 msgstr "nunca em {on}: {0}"
 
-#: crates/app/src/download_object_ui.rs
-msgid "never on {server}"
-msgstr "nunca em {server}"
-
 #: crates/app/src/props.rs
 msgid "new"
 msgstr "novo"
@@ -12483,6 +12507,10 @@ msgstr "diga em que sentido: turn:lanes:forward, turn:lanes:backward"
 #: crates/mod-hours/src/tools.rs
 msgid "seasons[{i}].months: a period such as Jun-Sep, Dec 24, week 01-10 or SH, not \"{text}\""
 msgstr "seasons[{i}].months: um período como Jun-Sep, Dec 24, week 01-10 ou SH, não \"{text}\""
+
+#: crates/mod-hours/src/tools.rs
+msgid "seasons[{i}].week: public holidays can't have hours of their own in school holidays (SH)"
+msgstr ""
 
 #: crates/app/src/map.rs
 msgid "secondary roads"
@@ -13393,6 +13421,10 @@ msgstr "{label} · {alt} para posicionar livremente"
 msgid "{level} or worse: {profile}"
 msgstr "{level} ou pior: {profile}"
 
+#: crates/app/src/download_object_ui.rs
+msgid "{map} is another map than the one in use. Switch to it first in Settings → Services"
+msgstr ""
+
 #: crates/app/src/main.rs
 msgid "{map} mode"
 msgstr "modo {map}"
@@ -13775,7 +13807,7 @@ msgstr "{n} a mais (digite para restringir)"
 msgid "{n} more for other imagery"
 msgstr "{n} a mais para outras imagens"
 
-#: crates/app/src/main.rs
+#: crates/app/src/main.rs crates/editor/src/actions.rs
 msgid "{n} node"
 msgid_plural "{n} nodes"
 msgstr[0] "{n} nó"
@@ -13951,7 +13983,7 @@ msgstr[1] "{n} predefinições"
 msgid "{n} presets"
 msgstr "{n} predefinições"
 
-#: crates/app/src/main.rs
+#: crates/app/src/main.rs crates/editor/src/actions.rs
 msgid "{n} relation"
 msgid_plural "{n} relations"
 msgstr[0] "{n} relação"
@@ -14091,7 +14123,7 @@ msgstr "{n} avisos"
 msgid "{n} warnings worth a look"
 msgstr "{n} avisos que merecem atenção"
 
-#: crates/app/src/main.rs
+#: crates/app/src/main.rs crates/editor/src/actions.rs
 msgid "{n} way"
 msgid_plural "{n} ways"
 msgstr[0] "{n} via"

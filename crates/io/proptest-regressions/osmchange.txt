@@ -1,0 +1,7 @@
+# Seeds for failure cases proptest has generated in the past. It is
+# automatically read and these particular cases re-run before any
+# novel cases are generated.
+#
+# It is recommended to check this file in to source control so that
+# everyone who runs the test benefits from these saved cases.
+cc 4fdaf4f118c873439b800d68f4bc3a79a2713562945bb65dc5f9b4c36f9efd54 # shrinks to s = "<?xml version='1.0'?><osmChange version='0.6'><create><relation id=\"-9223372036854775808\"></relation></create></osmChange>"

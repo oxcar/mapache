@@ -15,8 +15,7 @@ with its own opacity.
 - **Order**: hover over an imagery layer and use its up and down arrows
   to reorder it. To flip between two layers (such as older and newer
   aerial photos), run **Cycle imagery layers** from the command bar to
-  move the top layer beneath the others (with **Shortcuts like JOSM**,
-  this is the key to the left of `1`).
+  move the top layer beneath the others.
 - **Dimming OSM-based maps**: maps rendered from OSM (such as
   OpenStreetMap Carto) are automatically dimmed over areas where you
   have data downloaded so your edits stand out clearly (for a file

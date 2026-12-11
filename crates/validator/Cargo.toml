@@ -19,5 +19,6 @@ rayon = "1.12.0"
 regex = "1"
 
 [dev-dependencies]
-mapache-core = { workspace = true, features = ["testkit"] }
+mapache-core = { workspace = true, features = ["testkit-proptest"] }
+proptest.workspace = true
 mapache-io.workspace = true

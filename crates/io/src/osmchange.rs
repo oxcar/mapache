@@ -430,3 +430,48 @@ mod tests {
         assert_eq!(ds.find_node(900), Some(c));
     }
 }
+
+#[cfg(test)]
+mod props {
+    use super::*;
+    use crate::osm_xml::props::{element, PIECES};
+    use mapache_core::testkit::props::{broken, config, text};
+    use proptest::prelude::*;
+
+    fn osc() -> impl Strategy<Value = String> {
+        let section = (prop::sample::select(&["create", "modify", "delete", "other"][..]), prop::collection::vec(element(), 0..4))
+            .prop_map(|(s, e)| format!("<{s}>{}</{s}>", e.concat()));
+        let doc = prop::collection::vec(section, 0..4).prop_map(|s| format!("<?xml version='1.0'?><osmChange version='0.6'>{}</osmChange>", s.concat()));
+        broken(doc, PIECES)
+    }
+
+    fn diff_result() -> impl Strategy<Value = String> {
+        const VALUES: &[&str] = &["-1", "1", "0", "", "x", "99999999999999999999"];
+        let entry = (
+            prop::sample::select(&["node", "way", "relation", "other"][..]),
+            prop::collection::vec((prop::sample::select(&["old_id", "new_id", "new_version"][..]), prop::sample::select(VALUES)), 0..4),
+        )
+            .prop_map(|(k, a)| format!("<{k}{}/>", a.iter().map(|(n, v)| format!(" {n}=\"{v}\"")).collect::<String>()));
+        let doc = prop::collection::vec(entry, 0..5).prop_map(|e| format!("<diffResult version='0.6'>{}</diffResult>", e.concat()));
+        broken(doc, PIECES)
+    }
+
+    proptest! {
+        #![proptest_config(config())]
+
+        #[test]
+        fn any_osmchange_reads_without_panicking(s in prop_oneof![text(PIECES, 24), osc()]) {
+            let _ = read_as_edits(&s);
+        }
+
+        #[test]
+        fn any_upload_answer_reads_without_panicking(s in prop_oneof![text(PIECES, 24), diff_result()]) {
+            let _ = parse_diff_result(&s);
+        }
+
+        #[test]
+        fn any_upload_recovers_without_panicking(sent in osc(), done in osc()) {
+            let _ = recover(&sent, &done, &[]);
+        }
+    }
+}

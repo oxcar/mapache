@@ -1,0 +1,11 @@
+# Seeds for failure cases proptest has generated in the past. It is
+# automatically read and these particular cases re-run before any
+# novel cases are generated.
+#
+# It is recommended to check this file in to source control so that
+# everyone who runs the test benefits from these saved cases.
+cc 64ab345075ca744ce47dc0e432074204f09bb7d61dca95d688ef8e970ecb5963 # shrinks to s = "19:30-00:15,00:00-19:30"
+cc 4a9dffb181d3ca4508b2c3ec4303dabc90f6ceaa923afbd9738c7e50dc6c1523 # shrinks to s = "Jan PH 00:00-00:00; SH 00:00-dawn"
+cc 946f3b40b009beba2aecc78e707a4fd4852d15ca723a8a500ed4c83bd6f338c5 # shrinks to s = "00:00-00:00; Jan PH 00:00-00:00; Feb PH,Mo 01:00-00:00"
+cc 79145a1a9770667022072af7c4377668357550f9945608d8a629f8ef91f7509a # shrinks to h = Hours { base: [Unset, Unset, Unset, Unset, Unset, Unset, Unset, Unset], seasons: [(Months(128), [Unset, Unset, Unset, Unset, Unset, Unset, Unset, Closed { comment: None }]), (Months(128), [Unset, Unset, Unset, Unset, Unset, Unset, Unset, Closed { comment: None }])] }
+cc f94ed0d35e799e3e2b604b91288255813adbba7a61d3654d4d5c28a3014a2eee # shrinks to h = Hours { base: [Unset, Unset, Unset, Closed { comment: None }, Unset, Unset, Unset, Closed { comment: None }], seasons: [(Months(1), [Unset, Unset, Unset, Unset, Unset, Unset, Unset, Unset])] }

@@ -88,35 +88,52 @@ tramo.
 ## Atajos al estilo de JOSM
 
 Cuando eliges **Atajos al estilo de JOSM** en **Ajustes → Teclado y ratón**,
-los comandos comunes conservan sus teclas (`P`, `C`, `M`, `Q`, `R`, `G`,
-`L`, `O`, `⇧Y`, `B`, `Supr`, `Ctrl+Z`, `Ctrl+N/O/S`) y los siguientes
-pasan a usar las teclas habituales de JOSM (`Ctrl` en Linux/Windows, `⌘`
-en macOS):
+las teclas son las de JOSM, tal como las define JOSM, para los comandos
+que tienen los dos editores. Los comandos que JOSM no tiene se quedan sin
+tecla (puedes darles una en la misma vista de ajustes). En macOS, como
+en JOSM, `⌘` ocupa el lugar de `Ctrl`, y una tecla que macOS se reserva
+pasa a `⌃` (Control). `B` y `⇧I` vienen de dos complementos de JOSM que
+usa la mayoría (buildings_tools y utilsplugin2).
 
-| Comando | Por defecto en Mapache | Perfil JOSM |
+| Comando | Linux / Windows | macOS |
 | --- | --- | --- |
-| Rehacer | `Ctrl+⇧+Z` | `Ctrl+Y` |
-| Ajustar a todos los datos / Encuadrar selección | `Inicio` / `F` | `1` / `3` |
-| Descargar área / Revisar y subir | `D` / `Ctrl+⇧+U` | `Ctrl+⇧+↓` / `Ctrl+⇧+↑` |
-| Subir selección | — | `Ctrl+Alt+⇧+U` |
-| Descargar objetos | — | `Ctrl+⇧+O` |
-| Abrir capa de referencia | `Ctrl+⇧+O` | — |
-| Actualizar datos / Actualizar selección | — | `Ctrl+U` / `Ctrl+Alt+U` |
-| Descargar vías y relaciones padre | — | `Ctrl+Alt+D` |
-| Tus conjuntos de cambios | — | `Ctrl+Alt+C` |
-| Validar | — | `⇧V` |
-| Ir a un lugar | — | `Ctrl+J` |
-| Alambre (wireframe) | — | `Ctrl+W` |
-| Cerrar capa | `Ctrl+W` | `Ctrl+F4` |
-| Rotar capas de imágenes | — | Tecla a la izquierda de `1` (`` ` ``) |
-| Crear multipolígono | `⇧M` | `Ctrl+B` |
-| Mostrar u ocultar el panel izquierdo | `Ctrl+B` | — |
-| Duplicar | `⇧D` | `Ctrl+D` |
-| Purgar | — | `Ctrl+⇧+P` |
-| Extruir | — | `X` |
-| Prolongar hasta la siguiente vía | `X` | — |
-| Unir áreas / Unir en los cruces | — / `⇧J` | `⇧J` / `⇧I` |
-| Reflejar horizontalmente | — | `⇧M` |
-| Distribuir nodos | — | `⇧B` |
-| Crear círculo | — | `⇧O` |
-| Vía paralela | — | `⇧P` |
+| Capa nueva | `Ctrl+N` | `⌘N` |
+| Abrir archivo | `Ctrl+O` | `⌘O` |
+| Guardar / Guardar como | `Ctrl+S` / `Ctrl+⇧+S` | `⌘S` / `⇧⌘S` |
+| Guardar sesión | `Ctrl+Alt+S` | `⌥⌘S` |
+| Cerrar capa | `Ctrl+F4` | `⌘F4` |
+| Descargar área | `Ctrl+⇧+↓` | `⇧⌘↓` |
+| Descargar a lo largo de la línea seleccionada | `Alt+⇧+D` | `⌥⇧D` |
+| Descargar objetos | `Ctrl+⇧+O` | `⇧⌘O` |
+| Descargar vías y relaciones padre | `Ctrl+Alt+D` | `⌃⌥D` |
+| Actualizar datos / Actualizar selección | `Ctrl+U` / `Ctrl+Alt+U` | `⌘U` / `⌥⌘U` |
+| Revisar y subir / Subir selección | `Ctrl+⇧+↑` / `Ctrl+Alt+⇧+U` | `⇧⌘↑` / `⌥⇧⌘U` |
+| Tus conjuntos de cambios | `Ctrl+Alt+C` | `⌥⌘C` |
+| Ajustes | `F12` | `⌘,` |
+| Deshacer / Rehacer | `Ctrl+Z` / `Ctrl+Y` | `⌘Z` / `⌘Y` |
+| Pegar etiquetas | `Ctrl+⇧+V` | `⇧⌘V` |
+| Duplicar | `Ctrl+D` | `⌘D` |
+| Eliminar / Purgar | `Supr` / `Ctrl+⇧+P` | `Supr` / `⇧⌘P` |
+| Buscar con una consulta de etiquetas | `Ctrl+F` | `⌘F` |
+| Barra de comandos (la búsqueda en menús de JOSM) | `Ctrl+Espacio` | `⌃Espacio` |
+| Deseleccionar | `Esc` | `Esc` |
+| Acercar / Alejar | `+` / `-` | `+` / `-` |
+| Encuadrar todos los datos / Encuadrar la selección | `1` / `3` | `1` / `3` |
+| Ir a un lugar | `Ctrl+J` | `⌘J` |
+| Alambre (wireframe) | `Ctrl+W` | `⌘W` |
+| Mostrar u ocultar ambos paneles | `Tab` | `Tab` |
+| Historial del objeto seleccionado | `Ctrl+H` | `⌃H` |
+| Validar | `⇧V` | `⇧V` |
+| Dividir vía / Combinar vías / Invertir vía | `P` / `C` / `R` | `P` / `C` / `R` |
+| Simplificar vía | `⇧Y` | `⇧Y` |
+| Alinear en círculo / Alinear en línea | `O` / `L` | `O` / `L` |
+| Distribuir nodos | `⇧B` | `⇧B` |
+| Ortogonalizar | `Q` | `Q` |
+| Reflejar horizontalmente | `⇧M` | `⇧M` |
+| Crear círculo / Vía paralela | `⇧O` / `⇧P` | `⇧O` / `⇧P` |
+| Extruir | `X` | `X` |
+| Fusionar nodos / Desconectar | `M` / `G` | `M` / `G` |
+| Unir áreas | `⇧J` | `⇧J` |
+| Crear multipolígono / Actualizar multipolígono | `Ctrl+B` / `Ctrl+⇧+B` | `⌘B` / `⇧⌘B` |
+| Dibujar edificios | `B` | `B` |
+| Unir en los cruces | `⇧I` | `⇧I` |

@@ -3,7 +3,7 @@ resolver = "3"
 members = ["crates/*"]
 
 [workspace.package]
-version = "2026.12.10"
+version = "2026.12.11"
 edition = "2024"
 # The oldest Rust that builds it (egui needs 1.95): Cargo says so plainly
 # with an older one.
@@ -48,6 +48,8 @@ eframe = "0.37.0"
 egui-wgpu = "0.37.0"
 bytemuck = { version = "1", features = ["derive"] }
 rfd = "0.18.0"
+# Property tests only (dev-dependencies, and core's testkit-proptest).
+proptest = { version = "1", default-features = false, features = ["std"] }
 
 # Debug builds stay usable on country-sized files. Our crates keep line
 # numbers for backtraces; dependencies no debug info (most of target/'s

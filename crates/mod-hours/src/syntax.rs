@@ -294,7 +294,7 @@ impl Parser {
             let b = if self.peek() == Some(Tok::Dash) {
                 self.i += 1;
                 let Tok::Num(b) = self.next()? else { return None };
-                week(b)?
+                week(b).filter(|&b| b >= a)?
             } else {
                 a
             };
@@ -308,7 +308,7 @@ impl Parser {
             } else {
                 1
             };
-            out.push((a, b, step));
+            out.push((a, b, if a == b { 1 } else { step }));
             if self.peek() == Some(Tok::Comma) && matches!(self.peek2(), Some(Tok::Num(_))) {
                 self.i += 1;
                 continue;
@@ -391,6 +391,7 @@ pub fn parse_all(value: &str) -> Option<Hours> {
             Some(Tok::Month(_) | Tok::Sh | Tok::Week) => Some(p.period()?),
             _ => None,
         };
+        let school = season == Some(Period::Sh);
         let week = match season {
             None => &mut hours.base,
             Some(m) => {
@@ -405,6 +406,9 @@ pub fn parse_all(value: &str) -> Option<Hours> {
             (None, Body::Spans(vec![[0, 1440]]))
         } else {
             let days = if matches!(p.peek(), Some(Tok::Day(_) | Tok::Ph)) { Some(p.days()?) } else { None };
+            if school && days.as_ref().is_some_and(|d| d.contains(&PH)) {
+                return None;
+            }
             let body = match p.peek() {
                 Some(Tok::Off) => {
                     p.i += 1;
@@ -515,7 +519,7 @@ pub fn period_label(p: &Period) -> String {
                     if b != a {
                         s += &format!("-{b:02}");
                     }
-                    if n > 1 {
+                    if n > 1 && b != a {
                         s += &format!("/{n}");
                     }
                     s
@@ -558,12 +562,28 @@ pub fn format_all(h: &Hours) -> String {
             .map(|r| format!("{label} {r}"))
             .collect()
     };
-    let mut parts = rules(&without_ph(&h.base));
+    let mut seasons: Vec<(&Period, Week)> = Vec::new();
     for (m, w) in &h.seasons {
+        match seasons.iter_mut().find(|(p, _)| *p == m) {
+            Some((_, merged)) => {
+                for (d, day) in w.iter().enumerate().filter(|(_, d)| **d != DayHours::Unset) {
+                    merged[d] = day.clone();
+                }
+            }
+            None => seasons.push((m, w.clone())),
+        }
+    }
+    seasons.retain(|(_, w)| w.iter().any(|d| *d != DayHours::Unset));
+    if seasons.is_empty() {
+        return format(&h.base);
+    }
+    let mut parts = rules(&without_ph(&h.base));
+    for (m, w) in &seasons {
         parts.extend(season(m, &without_ph(w)));
     }
     parts.extend(rules(&only_ph(&h.base)));
-    for (m, w) in &h.seasons {
+    let (other, ph_alone): (Vec<_>, Vec<_>) = seasons.iter().partition(|(_, w)| !rules(&without_ph(w)).is_empty());
+    for (m, w) in other.into_iter().chain(ph_alone) {
         parts.extend(season(m, &only_ph(w)));
     }
     parts.join("; ")
@@ -575,7 +595,11 @@ pub fn tidy(d: DayHours) -> DayHours {
     let mut out: Vec<[u16; 2]> = Vec::with_capacity(spans.len());
     for s in spans {
         match out.last_mut() {
-            Some(last) if !is_event(s[0]) && !is_event(s[1]) && !is_event(last[1]) && s[0] <= last[1] => last[1] = last[1].max(s[1]),
+            Some(last)
+                if !is_event(s[0]) && !is_event(s[1]) && !is_event(last[1]) && s[0] <= last[1] && valid_span([last[0], last[1].max(s[1])]) =>
+            {
+                last[1] = last[1].max(s[1])
+            }
             _ => out.push(s),
         }
     }
@@ -876,6 +900,204 @@ mod tests {
             let w = parse(v).unwrap();
             assert_eq!(format(&w), v);
             assert_eq!(parse(&format(&w)).unwrap(), w);
+        }
+    }
+
+    #[test]
+    fn spans_merge_within_a_day() {
+        let w = parse("19:30-00:15,00:00-19:30").unwrap();
+        assert_eq!(w[0], open(&[[0, 1170], [1170, 1455]]));
+        assert_eq!(format(&w), "Mo-Su 00:00-19:30,19:30-00:15");
+        assert_eq!(parse(&format(&w)).unwrap(), w);
+        assert_eq!(crate::checks::unreadable_at(&format(&w)), None);
+        assert_eq!(parse("10:00-14:00,12:00-18:00").unwrap()[0], open(&[[600, 1080]]), "within a day they merge");
+    }
+
+    #[test]
+    fn weeks_over_the_new_year_are_not_read() {
+        assert_eq!(parse_period("week 52-02"), None);
+        assert_eq!(parse_all("week 20-01 Mo 10:00-12:00"), None);
+        assert_eq!(parse_period("week 20-53"), Some(Period::Weeks(vec![(20, 53, 1)])));
+    }
+
+    #[test]
+    fn a_step_over_one_week_is_that_week() {
+        assert_eq!(parse_period("week 21-21/2"), Some(Period::Weeks(vec![(21, 21, 1)])));
+        assert_eq!(period_label(&Period::Weeks(vec![(21, 21, 2), (1, 9, 2)])), "week 21,01-09/2");
+    }
+
+    #[test]
+    fn seasons_written_again_stay_as_they_are() {
+        let h = parse_all("00:00-00:00; Jan PH 00:00-00:00; Feb PH,Mo 01:00-00:00").unwrap();
+        let written = format_all(&h);
+        assert_eq!(written, "24/7; Feb Mo 01:00-24:00; Feb PH 01:00-24:00; Jan PH 00:00-24:00");
+        assert_eq!(format_all(&parse_all(&written).unwrap()), written);
+        let mut ph = empty();
+        ph[PH] = DayHours::CLOSED;
+        let mut mo = empty();
+        mo[0] = open(&[H9_18]);
+        let aug = Period::Months(1 << 7);
+        let twice = Hours { base: empty(), seasons: vec![(aug.clone(), ph), (aug, mo)] };
+        assert_eq!(format_all(&twice), "Aug Mo 09:00-18:00; Aug PH off");
+    }
+
+    #[test]
+    fn school_holidays_have_no_public_holidays_of_their_own() {
+        assert_eq!(parse_all("SH PH off"), None);
+        assert_eq!(parse_all("SH Mo-Fr,PH off"), None);
+        let h = parse_all("SH Mo-Fr 10:00-12:00; PH off").unwrap();
+        assert_eq!(h.base[PH], DayHours::CLOSED, "a rule of its own: all year");
+        assert_eq!(h.seasons[0].1[PH], DayHours::Unset);
+        assert_eq!(format_all(&h), "SH Mo-Fr 10:00-12:00; PH off");
+    }
+
+    #[test]
+    fn a_season_that_says_nothing_is_left_out() {
+        let mut base = empty();
+        base[3] = DayHours::CLOSED;
+        base[PH] = DayHours::CLOSED;
+        let h = Hours { base, seasons: vec![(Period::Months(1), empty())] };
+        assert_eq!(format_all(&h), "Th,PH off");
+    }
+}
+
+#[cfg(test)]
+pub(crate) mod props {
+    use super::*;
+    use mapache_core::testkit::props::{broken, config, text};
+    use proptest::prelude::*;
+
+    pub(crate) const PIECES: &[&str] = &[
+        "Mo", "Tu", "We", "Th", "Fr", "Sa", "Su", "PH", "SH", "off", "closed", "open", "unknown", "24/7", "Jan", "Jun", "Sep",
+        "Dec", "week", "01", "10", "24", "53", "2026", "09:00", "18:00", "24:00", "00:00", "25:61", "9", "sunrise", "sunset", "dawn",
+        "dusk", "easter", "+", "-", ",", ";", ":", "||", " ", "[1]", "[-1]", "[", "]", "(", ")", "/", "\"note\"", "\"", "\u{a0}", "é",
+    ];
+
+    pub(crate) fn valid() -> impl Strategy<Value = String> {
+        let day = prop::sample::select(&DAYS[..]);
+        let range = (day.clone(), prop::option::of(day)).prop_map(|(a, b)| b.map_or(a.to_string(), |b| format!("{a}-{b}")));
+        let days = prop::collection::vec(prop_oneof![5 => range, 1 => Just("PH".to_string())], 1..3).prop_map(|v| v.join(","));
+        let period = period();
+        let clock = prop_oneof![
+            12 => (0u16..=23, prop::sample::select(&[0u16, 15, 30, 45][..])),
+            2 => (24u16..=47, prop::sample::select(&[0u16, 30][..])),
+            1 => Just((48u16, 0u16)),
+            1 => (0u16..=99, 0u16..=99),
+        ]
+        .prop_map(|(h, m)| format!("{h:02}:{m:02}"));
+        let sun = (prop::sample::select(&["dawn", "sunrise", "sunset", "dusk"][..]), prop::option::of((any::<bool>(), 0u16..=9, 0u16..=59)))
+            .prop_map(|(e, off)| match off {
+                Some((later, h, m)) => format!("({e}{}{h:02}:{m:02})", if later { '+' } else { '-' }),
+                None => e.to_string(),
+            });
+        let time = prop_oneof![6 => clock, 1 => sun];
+        let span = (time.clone(), prop_oneof![5 => time.prop_map(|t| format!("-{t}")), 1 => Just("+".to_string())]).prop_map(|(a, b)| a + &b);
+        let state = prop_oneof![
+            6 => prop::collection::vec(span, 1..4).prop_map(|v| v.join(",")),
+            1 => Just("off".to_string()),
+            1 => Just("closed".to_string()),
+        ];
+        let comment = prop::sample::select(&["\"by appointment\"", "\"a; b, c\"", "\"ñ é\""][..]);
+        let rule = prop_oneof![
+            12 => (prop::option::of(period), prop::option::of(days), state, prop::option::of(comment))
+                .prop_map(|(p, d, s, c)| [p, d, Some(s), c.map(String::from)].into_iter().flatten().collect::<Vec<_>>().join(" ")),
+            1 => Just("24/7".to_string()),
+        ];
+        let sep = prop_oneof![8 => Just("; "), 4 => Just(", "), 1 => Just(" || ")];
+        (rule.clone(), prop::collection::vec((sep, rule), 0..4)).prop_map(|(first, rest)| rest.into_iter().fold(first, |v, (sep, r)| v + sep + &r))
+    }
+
+    fn period() -> impl Strategy<Value = String> {
+        let month = prop::sample::select(&MONTHS[..]);
+        let date = (month.clone(), 1u8..=31).prop_map(|(m, d)| format!("{m} {d:02}"));
+        prop_oneof![
+            3 => (month.clone(), prop::option::of(month.clone())).prop_map(|(a, b)| b.map_or(a.to_string(), |b| format!("{a}-{b}"))),
+            1 => prop::collection::vec(month, 2..4).prop_map(|v| v.join(",")),
+            2 => (date.clone(), prop::option::of(date)).prop_map(|(a, b)| b.map_or(a.clone(), |b| format!("{a}-{b}"))),
+            1 => (1u8..=53, 1u8..=53, prop::option::of(2u8..=4))
+                .prop_map(|(a, b, n)| format!("week {a:02}-{b:02}{}", n.map_or(String::new(), |n| format!("/{n}")))),
+            1 => Just("SH".to_string()),
+        ]
+    }
+
+    pub(crate) fn hours() -> impl Strategy<Value = Hours> {
+        let sun = || (0usize..4, -499i16..=499).prop_map(|(w, off)| sun(w, off).expect("in range"));
+        let start = prop_oneof![5 => 0u16..1440, 1 => sun()];
+        let span = start
+            .prop_flat_map(move |a| {
+                let clock = if is_event(a) { (0u16..=2880).boxed() } else { (a + 1..=(a + 1440).min(2880)).boxed() };
+                prop_oneof![5 => clock, 1 => sun(), 1 => Just(OPEN_END)].prop_map(move |b| [a, b])
+            })
+            .prop_filter("a span hours_set takes", |s| valid_span(*s));
+        let comment = prop::option::of(prop::sample::select(&["by appointment", "a; b, c", "ñ é", "24/7"][..]).prop_map(String::from));
+        let day = prop_oneof![
+            2 => Just(DayHours::Unset),
+            1 => comment.clone().prop_map(|comment| DayHours::Closed { comment }),
+            4 => (prop::collection::vec(span, 1..4), comment).prop_map(|(spans, comment)| DayHours::Open { spans, comment }),
+        ];
+        let week = prop::collection::vec(day, 8).prop_map(|d| -> Week { d.try_into().expect("8 days") });
+        let season = (period().prop_filter_map("a period", |p| parse_period(&p)), week.clone());
+        (week, prop::collection::vec(season, 0..3)).prop_map(|(base, mut seasons)| {
+            for (p, w) in &mut seasons {
+                if *p == Period::Sh {
+                    w[PH] = DayHours::Unset;
+                }
+            }
+            Hours { base, seasons }
+        })
+    }
+
+    pub(crate) fn value() -> impl Strategy<Value = String> {
+        broken(valid(), PIECES)
+    }
+
+    proptest! {
+        #![proptest_config(config())]
+
+        #[test]
+        fn any_hours_value_parses_without_panicking(s in prop_oneof![text(PIECES, 24), value()]) {
+            let _ = parse_all(&s);
+            let _ = parse(&s);
+        }
+
+        #[test]
+        fn any_period_parses_without_panicking(s in text(PIECES, 8)) {
+            let _ = parse_period(&s);
+        }
+
+        #[test]
+        fn hours_written_read_back_the_same(s in prop_oneof![valid(), value()]) {
+            if let Some(h) = parse_all(&s) {
+                let written = format_all(&h);
+                let back = parse_all(&written);
+                prop_assert!(back.is_some(), "{} -> {} can't be read", s, written);
+                let back = back.unwrap();
+                prop_assert_eq!(&back.base, &h.base, "{} -> {}", s, written);
+                prop_assert!(
+                    back.seasons.len() == h.seasons.len()
+                        && h.seasons.iter().all(|x| back.seasons.contains(x))
+                        && back.seasons.iter().all(|x| h.seasons.contains(x)),
+                    "{} -> {}: {:?} became {:?}", s, written, h.seasons, back.seasons
+                );
+                prop_assert_eq!(format_all(&back), written.clone(), "{} -> {}", s, written);
+            }
+        }
+
+        #[test]
+        fn hours_the_panel_makes_are_written_stably(h in hours()) {
+            let written = format_all(&h);
+            prop_assume!(!written.is_empty());
+            let back = parse_all(&written);
+            prop_assert!(back.is_some(), "{:?} -> {} can't be read", h, written);
+            prop_assert_eq!(format_all(&back.unwrap()), written.clone(), "{:?}", h);
+        }
+
+        #[test]
+        fn a_week_written_reads_back_the_same(s in prop_oneof![valid(), value()]) {
+            if let Some(w) = parse(&s) {
+                let written = format(&w);
+                prop_assert_eq!(parse(&written), Some(w), "{} -> {}", s, written);
+            }
         }
     }
 }

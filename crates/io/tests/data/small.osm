@@ -1,0 +1,29 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<osm version="0.6" generator="mapache test">
+  <bounds minlat="19.43" minlon="-99.14" maxlat="19.44" maxlon="-99.13"/>
+  <node id="1" version="3" timestamp="2024-03-05T10:20:30Z" changeset="12" user="Ana" uid="42" lat="19.4326" lon="-99.1332">
+    <tag k="amenity" v="bench"/>
+    <tag k="name" v="Banca ñ &amp; 𐩇"/>
+  </node>
+  <node id="2" version="1" timestamp="2010-01-01T00:00:00Z" changeset="3" user="b" uid="2" lat="19.4327" lon="-99.1333"/>
+  <node id="3" version="1" timestamp="2010-01-01T00:00:00Z" changeset="3" user="b" uid="2" lat="19.4330" lon="-99.1335"/>
+  <way id="10" version="2" timestamp="2024-03-05T10:20:31Z" changeset="12" user="Ana" uid="42">
+    <nd ref="1"/>
+    <nd ref="2"/>
+    <nd ref="3"/>
+    <nd ref="1"/>
+    <tag k="highway" v="pedestrian"/>
+    <tag k="area" v="yes"/>
+  </way>
+  <way id="11" version="1" timestamp="2024-03-05T10:20:31Z" changeset="12" user="Ana" uid="42">
+    <nd ref="2"/>
+    <nd ref="99"/>
+    <tag k="highway" v="footway"/>
+  </way>
+  <relation id="100" version="3" timestamp="2024-03-05T10:20:32Z" changeset="12" user="Ana" uid="42">
+    <member type="way" ref="10" role="outer"/>
+    <member type="node" ref="3" role="stop"/>
+    <member type="relation" ref="101" role=""/>
+    <tag k="type" v="route"/>
+  </relation>
+</osm>

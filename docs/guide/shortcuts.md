@@ -87,35 +87,52 @@ and `Ctrl` / `⌘` + click inserts a node on a segment.
 ## Shortcuts like JOSM
 
 When **Shortcuts like JOSM** is selected in **Settings → Keyboard and
-mouse**, shared commands keep the same keys (`P`, `C`, `M`, `Q`, `R`,
-`G`, `L`, `O`, `⇧Y`, `B`, `Delete`, `Ctrl+Z`, `Ctrl+N/O/S`), and the
-commands below switch to JOSM's defaults (`Ctrl` on Linux/Windows, `⌘`
-on macOS):
+mouse**, the keys are JOSM's own, as JOSM sets them, for the commands
+both editors have. Commands JOSM doesn't have get no key (give them one
+in the same settings view). On macOS, as in JOSM there, `⌘` takes the
+place of `Ctrl`, and a key macOS keeps for itself goes to `⌃` (Control).
+`B` and `⇧I` come from two JOSM plugins most mappers use
+(buildings_tools and utilsplugin2).
 
-| Command | Mapache default | JOSM preset |
+| Command | Linux / Windows | macOS |
 | --- | --- | --- |
-| Redo | `Ctrl+⇧+Z` | `Ctrl+Y` |
-| Zoom to all data / Frame selection | `Home` / `F` | `1` / `3` |
-| Download area / Review & Upload | `D` / `Ctrl+⇧+U` | `Ctrl+⇧+↓` / `Ctrl+⇧+↑` |
-| Upload selection | — | `Ctrl+Alt+⇧+U` |
-| Download objects | — | `Ctrl+⇧+O` |
-| Open reference layer | `Ctrl+⇧+O` | — |
-| Update data / Update selection | — | `Ctrl+U` / `Ctrl+Alt+U` |
-| Download parent ways and relations | — | `Ctrl+Alt+D` |
-| Your changesets | — | `Ctrl+Alt+C` |
-| Validate | — | `⇧V` |
-| Go to place | — | `Ctrl+J` |
-| Wireframe | — | `Ctrl+W` |
-| Close layer | `Ctrl+W` | `Ctrl+F4` |
-| Cycle imagery layers | — | Key left of `1` (`` ` ``) |
-| Create multipolygon | `⇧M` | `Ctrl+B` |
-| Show or hide left panel | `Ctrl+B` | — |
-| Duplicate | `⇧D` | `Ctrl+D` |
-| Purge | — | `Ctrl+⇧+P` |
-| Extrude | — | `X` |
-| Extend to next way | `X` | — |
-| Join areas / Join at crossings | — / `⇧J` | `⇧J` / `⇧I` |
-| Mirror horizontally | — | `⇧M` |
-| Distribute nodes | — | `⇧B` |
-| Create circle | — | `⇧O` |
-| Parallel way | — | `⇧P` |
+| New layer | `Ctrl+N` | `⌘N` |
+| Open file | `Ctrl+O` | `⌘O` |
+| Save / Save as | `Ctrl+S` / `Ctrl+⇧+S` | `⌘S` / `⇧⌘S` |
+| Save session | `Ctrl+Alt+S` | `⌥⌘S` |
+| Close layer | `Ctrl+F4` | `⌘F4` |
+| Download area | `Ctrl+⇧+↓` | `⇧⌘↓` |
+| Download along the selected line | `Alt+⇧+D` | `⌥⇧D` |
+| Download objects | `Ctrl+⇧+O` | `⇧⌘O` |
+| Download parent ways and relations | `Ctrl+Alt+D` | `⌃⌥D` |
+| Update data / Update selection | `Ctrl+U` / `Ctrl+Alt+U` | `⌘U` / `⌥⌘U` |
+| Review & Upload / Upload selection | `Ctrl+⇧+↑` / `Ctrl+Alt+⇧+U` | `⇧⌘↑` / `⌥⇧⌘U` |
+| Your changesets | `Ctrl+Alt+C` | `⌥⌘C` |
+| Settings | `F12` | `⌘,` |
+| Undo / Redo | `Ctrl+Z` / `Ctrl+Y` | `⌘Z` / `⌘Y` |
+| Paste tags | `Ctrl+⇧+V` | `⇧⌘V` |
+| Duplicate | `Ctrl+D` | `⌘D` |
+| Delete / Purge | `Delete` / `Ctrl+⇧+P` | `Delete` / `⇧⌘P` |
+| Find with a tag query | `Ctrl+F` | `⌘F` |
+| Command bar (JOSM's Search menu items) | `Ctrl+Space` | `⌃Space` |
+| Deselect | `Esc` | `Esc` |
+| Zoom in / Zoom out | `+` / `-` | `+` / `-` |
+| Zoom to all data / Frame selection | `1` / `3` | `1` / `3` |
+| Go to place | `Ctrl+J` | `⌘J` |
+| Wireframe | `Ctrl+W` | `⌘W` |
+| Show or hide both panels | `Tab` | `Tab` |
+| History of the selected object | `Ctrl+H` | `⌃H` |
+| Validate | `⇧V` | `⇧V` |
+| Split way / Combine ways / Reverse way | `P` / `C` / `R` | `P` / `C` / `R` |
+| Simplify way | `⇧Y` | `⇧Y` |
+| Align in circle / Align in line | `O` / `L` | `O` / `L` |
+| Distribute nodes | `⇧B` | `⇧B` |
+| Orthogonalize | `Q` | `Q` |
+| Mirror horizontally | `⇧M` | `⇧M` |
+| Create circle / Parallel way | `⇧O` / `⇧P` | `⇧O` / `⇧P` |
+| Extrude | `X` | `X` |
+| Merge nodes / Disconnect | `M` / `G` | `M` / `G` |
+| Join areas | `⇧J` | `⇧J` |
+| Create multipolygon / Update multipolygon | `Ctrl+B` / `Ctrl+⇧+B` | `⌘B` / `⇧⌘B` |
+| Draw buildings | `B` | `B` |
+| Join at crossings | `⇧I` | `⇧I` |

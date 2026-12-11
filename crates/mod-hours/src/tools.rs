@@ -38,7 +38,11 @@ impl Tool for SetHours {
                 for (i, s) in params.get("seasons").and_then(Value::as_array).into_iter().flatten().enumerate() {
                     let text = s.get("months").and_then(Value::as_str).unwrap_or("");
                     let months = syntax::parse_period(text).ok_or_else(|| format!("seasons[{i}].months: a period such as Jun-Sep, Dec 24, week 01-10 or SH, not \"{text}\""))?;
-                    seasons.push((months, week_of(&s["week"], &format!("seasons[{i}].week"))?));
+                    let week = week_of(&s["week"], &format!("seasons[{i}].week"))?;
+                    if months == syntax::Period::Sh && week[syntax::PH] != DayHours::Unset {
+                        return Err(format!("seasons[{i}].week: public holidays can't have hours of their own in school holidays (SH)"));
+                    }
+                    seasons.push((months, week));
                 }
                 Some(syntax::format_all(&syntax::Hours { base, seasons }))
             }
@@ -126,6 +130,10 @@ mod tests {
         let f = crate::inspect(&ds, &[a]).unwrap().hours.unwrap();
         assert_eq!(f.fields[0].seasons[0].months, "Jul,Aug");
         assert!(run(&mut ds, &[a], json!({"key": "opening_hours", "week": base, "seasons": [{"months": "Summer", "week": summer}]})).unwrap_err().contains("months"));
+        let closed = json!({"state": "closed"});
+        let ph = json!([unset, unset, unset, unset, unset, unset, unset, closed]);
+        assert!(run(&mut ds, &[a], json!({"key": "opening_hours", "week": base, "seasons": [{"months": "SH", "week": ph}]})).unwrap_err().contains("school holidays"));
+        assert!(run(&mut ds, &[a], json!({"key": "opening_hours", "week": base, "seasons": [{"months": "Jul", "week": ph}]})).is_ok());
     }
 
     #[test]

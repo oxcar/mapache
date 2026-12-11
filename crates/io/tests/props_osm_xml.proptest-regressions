@@ -1,0 +1,7 @@
+# Seeds for failure cases proptest has generated in the past. It is
+# automatically read and these particular cases re-run before any
+# novel cases are generated.
+#
+# It is recommended to check this file in to source control so that
+# everyone who runs the test benefits from these saved cases.
+cc 15cc7ceb01848df71f5f50b84c14363015fb1b9d158e1472fabb01ea578a0590 # shrinks to data = OsmData { nodes: [], ways: [], relations: [(Obj { id: 1, timestamp: 0, version: 0, changeset: 0, user: ("", None), flags: 0, tags: [] }, [(Relation(7834202524845054211), "")]), (Obj { id: 2, timestamp: 0, version: 0, changeset: 0, user: ("", None), flags: 0, tags: [] }, [(Relation(3832090157289379274), "")])], bounds: [], server: None, upload_never: false }

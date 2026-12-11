@@ -21,3 +21,7 @@ zip = "9.7.0"
 rusqlite = { version = "0.43", features = ["bundled"] }
 sha2 = "0.11"
 getrandom = "0.3"
+
+[dev-dependencies]
+mapache-core = { workspace = true, features = ["testkit-proptest"] }
+proptest.workspace = true

@@ -12,6 +12,10 @@ pub fn icon(s: &Server) -> &'static str {
     }
 }
 
+pub fn of_mode(configured: &Server) -> Vec<Server> {
+    Server::known().into_iter().filter(|s| mapache_io::osm_auth::same_world(&s.web, &configured.web)).collect()
+}
+
 pub fn label(s: &Server) -> String {
     if s.is_live() {
         "OpenStreetMap".into()

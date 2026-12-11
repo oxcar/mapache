@@ -32,36 +32,62 @@ const MENU_COMMANDS: &[(&str, &str, &str, &str, Option<&str>)] = &[
     ("layer.close", "Close layer", "Layers", "x", Some("Cmd+W")),
 ];
 
-const JOSM: &[(&str, Option<&str>)] = &[
-    ("tool.create_multipolygon", Some("Cmd+B")),
-    ("ui.toggle_left", None),
-    ("tool.mirror", Some("Shift+M")),
-    ("tool.duplicate", Some("Cmd+D")),
-    ("tool.distribute", Some("Shift+B")),
-    ("tool.create_circle", Some("Shift+O")),
-    ("tool.parallel", Some("Shift+P")),
-    ("tool.join_areas", Some("Shift+J")),
-    ("tool.join_crossings", Some("Shift+I")),
-    ("tool.extrude", Some("X")),
-    ("tool.extend_way", None),
-    ("tool.purge", Some("Cmd+Shift+P")),
-    ("view.zoom_data", Some("1")),
-    ("view.zoom_selection", Some("3")),
-    ("app.download_area", Some("Cmd+Shift+Down")),
-    ("app.review", Some("Cmd+Shift+Up")),
-    ("app.review_selection", Some("Cmd+Alt+Shift+U")),
-    ("osm.update_areas", Some("Cmd+U")),
-    ("osm.update", Some("Cmd+Alt+U")),
-    ("osm.download_referrers", Some("Cmd+Alt+D")),
-    ("edit.redo", Some("Cmd+Y")),
-    ("ui.toggle_wireframe", Some("Cmd+W")),
-    ("layer.close", Some("Cmd+F4")),
-    ("view.go_to", Some("Cmd+J")),
-    ("data.validate", Some("Shift+V")),
-    ("app.changesets", Some("Cmd+Alt+C")),
-    ("app.download_object", Some("Cmd+Shift+O")),
-    ("app.open_reference", None),
-    ("app.cycle_imagery", Some("Backtick")),
+const MAC: bool = cfg!(target_os = "macos");
+
+const JOSM: &[(&str, &str)] = &[
+    ("file.new", "Cmd+N"),
+    ("app.open_dialog", "Cmd+O"),
+    ("app.save", "Cmd+S"),
+    ("app.save_as", "Cmd+Shift+S"),
+    ("app.save_session", "Cmd+Alt+S"),
+    ("layer.close", "Cmd+F4"),
+    ("app.download_area", "Cmd+Shift+Down"),
+    ("app.download_along_selected", "Alt+Shift+D"),
+    ("app.download_object", "Cmd+Shift+O"),
+    ("osm.download_referrers", if MAC { "Control+Alt+D" } else { "Cmd+Alt+D" }),
+    ("osm.update_areas", "Cmd+U"),
+    ("osm.update", "Cmd+Alt+U"),
+    ("app.review", "Cmd+Shift+Up"),
+    ("app.review_selection", "Cmd+Alt+Shift+U"),
+    ("app.changesets", "Cmd+Alt+C"),
+    ("app.settings", if MAC { "Cmd+Comma" } else { "F12" }),
+    ("edit.undo", "Cmd+Z"),
+    ("edit.redo", "Cmd+Y"),
+    ("app.paste_tags", "Cmd+Shift+V"),
+    ("tool.duplicate", "Cmd+D"),
+    ("tool.delete", "Delete"),
+    ("tool.purge", "Cmd+Shift+P"),
+    ("ui.find", "Cmd+F"),
+    ("selection.clear", "Escape"),
+    ("ui.palette", if MAC { "Control+Space" } else { "Cmd+Space" }),
+    ("view.zoom_in", "Plus"),
+    ("view.zoom_out", "Minus"),
+    ("view.zoom_data", "1"),
+    ("view.zoom_selection", "3"),
+    ("view.go_to", "Cmd+J"),
+    ("ui.toggle_wireframe", "Cmd+W"),
+    ("ui.toggle_panels", "Tab"),
+    ("app.history", if MAC { "Control+H" } else { "Cmd+H" }),
+    ("data.validate", "Shift+V"),
+    ("tool.split_way", "P"),
+    ("tool.combine_ways", "C"),
+    ("tool.reverse_way", "R"),
+    ("tool.simplify_way", "Shift+Y"),
+    ("tool.align_circle", "O"),
+    ("tool.align_line", "L"),
+    ("tool.distribute", "Shift+B"),
+    ("tool.orthogonalize", "Q"),
+    ("tool.mirror", "Shift+M"),
+    ("tool.create_circle", "Shift+O"),
+    ("tool.parallel", "Shift+P"),
+    ("tool.extrude", "X"),
+    ("tool.merge_nodes", "M"),
+    ("tool.unglue", "G"),
+    ("tool.join_areas", "Shift+J"),
+    ("tool.create_multipolygon", "Cmd+B"),
+    ("tool.update_multipolygon", "Cmd+Shift+B"),
+    ("app.building_mode", "B"),
+    ("tool.join_crossings", "Shift+I"),
 ];
 
 pub fn parse(s: &str) -> Option<KeyboardShortcut> {
@@ -70,6 +96,7 @@ pub fn parse(s: &str) -> Option<KeyboardShortcut> {
     for part in s.split('+') {
         match part {
             "Cmd" | "Ctrl" => mods |= Modifiers::COMMAND,
+            "Control" => mods |= Modifiers::CTRL,
             "Shift" => mods |= Modifiers::SHIFT,
             "Alt" => mods |= Modifiers::ALT,
             k => key = Key::from_name(k),
@@ -80,8 +107,11 @@ pub fn parse(s: &str) -> Option<KeyboardShortcut> {
 
 pub fn format(mods: Modifiers, key: Key) -> String {
     let mut s = String::new();
-    if mods.command || mods.mac_cmd || mods.ctrl {
+    if mods.command || mods.mac_cmd || (mods.ctrl && !MAC) {
         s.push_str("Cmd+");
+    }
+    if mods.ctrl && MAC {
+        s.push_str("Control+");
     }
     if mods.alt {
         s.push_str("Alt+");
@@ -96,6 +126,7 @@ pub fn format(mods: Modifiers, key: Key) -> String {
 pub struct Keymap {
     pub bindings: Vec<Binding>,
     overrides: BTreeMap<String, String>,
+    josm: bool,
 }
 
 static CURRENT: RwLock<Option<HashMap<String, String>>> = RwLock::new(None);
@@ -143,14 +174,13 @@ impl Keymap {
             }
             add(Binding { id: a.id.clone(), name: a.name.clone(), category: a.category.clone(), icon: a.icon.clone().unwrap_or_default(), default: a.shortcut.clone() });
         }
-        if preset == "josm" {
-            for (id, key) in JOSM {
-                if let Some(b) = bindings.iter_mut().find(|b| b.id == *id) {
-                    b.default = key.map(Into::into);
-                }
+        let josm = preset == "josm";
+        if josm {
+            for b in &mut bindings {
+                b.default = JOSM.iter().find(|(id, _)| *id == b.id).map(|(_, k)| k.to_string());
             }
         }
-        let k = Keymap { bindings, overrides };
+        let k = Keymap { bindings, overrides, josm };
         k.publish();
         k
     }
@@ -218,7 +248,7 @@ impl Keymap {
     pub fn menu_accelerator(&self, id: &str) -> Option<String> {
         match self.get(id) {
             Some(s) if s.contains("Cmd") => Some(s),
-            Some(_) if self.is_default(id) => MENU_ACCELERATORS.iter().find(|(i, _)| *i == id).map(|(_, s)| s.to_string()),
+            Some(_) if self.is_default(id) && !self.josm => MENU_ACCELERATORS.iter().find(|(i, _)| *i == id).map(|(_, s)| s.to_string()),
             Some(_) => None,
             None => None,
         }
@@ -228,12 +258,12 @@ impl Keymap {
         let mut out: Vec<(KeyboardShortcut, String)> = Vec::new();
         for b in &self.bindings {
             let Some(k) = self.get(&b.id).and_then(|s| parse(&s)) else { continue };
-            if cfg!(target_os = "macos") && k.modifiers.command && menu_ids.contains(&b.id) {
+            if MAC && k.modifiers.command && menu_ids.contains(&b.id) {
                 continue;
             }
             out.push((k, b.id.clone()));
         }
-        if !cfg!(target_os = "macos") {
+        if !MAC && !self.josm {
             for (id, s) in MENU_ACCELERATORS {
                 if self.is_default(id)
                     && let Some(k) = parse(s)
@@ -249,7 +279,7 @@ impl Keymap {
                 out.push((k, id.to_string()));
             }
         }
-        out.sort_by_key(|(k, _)| std::cmp::Reverse(k.modifiers.shift as u8 + k.modifiers.command as u8 + k.modifiers.alt as u8));
+        out.sort_by_key(|(k, _)| std::cmp::Reverse(k.modifiers.shift as u8 + (k.modifiers.command || k.modifiers.ctrl) as u8 + k.modifiers.alt as u8));
         out
     }
 }
@@ -301,16 +331,20 @@ mod tests {
     #[test]
     fn the_josm_preset() {
         let k = all("josm");
-        for (id, _) in JOSM {
+        for (id, key) in JOSM {
             assert!(k.bindings.iter().any(|b| b.id == *id), "{id} isn't a command");
+            assert_eq!(parse(key).map(|s| format(s.modifiers, s.logical_key)).as_deref(), Some(*key), "{id}: written as format writes it");
+        }
+        for b in &k.bindings {
+            let listed = JOSM.iter().find(|(id, _)| *id == b.id).map(|(_, key)| key.to_string());
+            assert_eq!(k.get(&b.id), listed, "{}: JOSM's key or none", b.id);
         }
         assert_eq!(k.get("tool.create_multipolygon").as_deref(), Some("Cmd+B"));
-        assert_eq!(k.get("view.zoom_selection").as_deref(), Some("3"));
-        assert_eq!(k.get("tool.split_way").as_deref(), Some("P"), "alike in both");
-        assert_eq!(k.get("ui.toggle_left"), None, "Cmd+B is JOSM's multipolygon");
-        for (id, key) in JOSM.iter().filter_map(|(i, k)| Some((i, (*k)?))) {
-            assert_eq!(parse(key).map(|s| format(s.modifiers, s.logical_key)).as_deref(), Some(key), "{id}: written as format writes it");
-        }
+        assert_eq!(k.get("ui.toggle_panels").as_deref(), Some("Tab"), "JOSM's Tab hides its panels");
+        assert_eq!(k.get("ui.toggle_left"), None, "not JOSM's");
+        assert_eq!(k.get("view.zoom_area"), None, "JOSM's zoom mode has no key");
+        assert_eq!(k.menu_accelerator("view.zoom_selection"), None);
+        assert!(!k.key_bindings(&[]).iter().any(|(s, _)| s.logical_key == Key::E));
         for preset in PRESETS {
             let k = all(preset);
             let mut seen: HashMap<KeyboardShortcut, &str> = HashMap::new();
@@ -321,5 +355,34 @@ mod tests {
             }
         }
         assert_eq!(all("mapache").get("tool.create_multipolygon").as_deref(), Some("Shift+M"));
+    }
+
+    #[test]
+    fn the_control_key() {
+        let k = parse("Control+H").unwrap();
+        assert_eq!(k.modifiers, Modifiers::CTRL);
+        assert_eq!(format(k.modifiers, k.logical_key), if MAC { "Control+H" } else { "Cmd+H" });
+        if MAC {
+            let pressed = |m: Modifiers| m.matches_logically(k.modifiers);
+            assert!(pressed(Modifiers::CTRL));
+            assert!(!pressed(Modifiers::MAC_CMD | Modifiers::COMMAND), "⌘H isn't ⌃H");
+        }
+    }
+
+    #[test]
+    fn defaults_typed_on_any_keyboard() {
+        use Key::*;
+        let by_layout = [Backslash, Backtick, Slash, Pipe, Colon, Semicolon, Quote, Questionmark, Exclamationmark, OpenBracket, CloseBracket, OpenCurlyBracket, CloseCurlyBracket];
+        for preset in PRESETS {
+            let k = all(preset);
+            for b in &k.bindings {
+                let Some(s) = k.get(&b.id) else { continue };
+                let key = parse(&s).unwrap_or_else(|| panic!("{preset}: {}'s {s} isn't a key", b.id)).logical_key;
+                if b.id == "ui.toggle_panels" && s == "Cmd+\\" {
+                    continue;
+                }
+                assert!(!by_layout.contains(&key), "{preset}: {}'s {s} depends on the keyboard", b.id);
+            }
+        }
     }
 }

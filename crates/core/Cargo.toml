@@ -13,7 +13,13 @@ geographiclib-rs.workspace = true
 earcutr = "0.5.0"
 serde_json.workspace = true
 regex = "1"
+proptest = { workspace = true, optional = true }
 
 [features]
 # Test data builders for other crates' tests (`testkit::Builder`).
 testkit = []
+# What property tests share (`testkit::props`), for other crates' tests.
+testkit-proptest = ["testkit", "dep:proptest"]
+
+[dev-dependencies]
+proptest.workspace = true

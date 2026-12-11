@@ -47,7 +47,9 @@ Every change writes a clean, normalized OSM value such as
   (`SH`) appear as tabs above the week — *Rest of the year* plus one tab
   per season (**+ Season** adds a new one). In *Rest of the year*,
   **Leave out** omits the day from the tag; inside a season tab, **Leave
-  out** lets that day inherit its hours from *Rest of the year*.
+  out** lets that day inherit its hours from *Rest of the year*. The
+  school holidays tab has no public holidays row: the syntax can't give
+  public holidays hours of their own during school holidays.
 - **Solar times**: sunrise and sunset times appear with `☀` and can be
   entered as `sunrise`, `sunset+0:30`, `dawn`, or `dusk`.
 

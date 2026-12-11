@@ -404,7 +404,7 @@ fn make_core_specs() -> Vec<ActionSpec> {
         spec("validator.my_mapcss", "My MapCSS", "Data", "The user's own MapCSS rules (a file of the local pack), as text", None, &[], false),
         spec("validator.set_my_mapcss", "Set my MapCSS", "Data", "Keep this text as the user's own MapCSS rules, in the local pack (empty: none)", None, &[("mapcss", "rule file text", true)], false),
         spec("validator.get_josm_rules", "Get JOSM's validator rules", "Data", "Download JOSM's tag-checker rule files (GPL) and make them a pack on this computer, JOSM's rules (josm): the rules a query says as plain rules, the rest run as MapCSS from the pack", None, &[], false),
-        spec("osm.history", "Object history", "Data", "Every version of an object on the configured server: who, when, in which changeset, what changed", None, &[("id", "e.g. \"w123\"", true)], false),
+        spec("osm.history", "Object history", "Data", "Every version of an object on the active layer's server (or `server`): who, when, in which changeset, what changed", None, &[("id", "e.g. \"w123\"", true), ("server", "where from: \"live\", \"dev\" or another server's key (default: the active layer's server, else the one downloads come from)", false)], false),
         spec("module.list", "List modules", "App", "Optional modules (e.g. public transport) and whether they are on", None, &[], false),
         spec("module.set", "Turn a module on or off", "App", "Enable or disable a module's tools, checks and panels", None, &[("id", "module id", true), ("enabled", "true or false", true)], false),
         spec("data.inspect", "Inspect the selection", "Data", "What the modules report about the selection (e.g. a route's stops and gaps)", None, &[], false),
@@ -1521,7 +1521,8 @@ impl Editor {
                 }
                 let clip = crate::clipboard::Clip::from_selection(&l.ds, &l.selection);
                 let r = json!({ "nodes": clip.nodes.len(), "ways": clip.ways.len(), "relations": clip.relations.len() });
-                self.emit(Event::Message(format!("Copied {} objects", clip.len())));
+                let message = copied_message(&clip);
+                self.emit(message);
                 self.clipboard = Some(clip);
                 Ok(r)
             }
@@ -2426,8 +2427,9 @@ impl Editor {
                 Ok(json!({ "entries": pack.entries.len(), "data_until": pack.data_until }))
             }),
             "osm.history" => {
-                let api = self.data_server().api();
+                let server = if p.get("server").is_some() { self.server_param(&p) } else { Ok(self.data_server()) };
                 Box::new(move || {
+                    let api = server?.api();
                     let id: mapache_core::OsmId = str_param(&p, "id")?.parse().map_err(|_| "id like n123, w123 or r123")?;
                     serde_json::to_value(mapache_io::history::fetch(&api, id.kind, id.id)?).map_err(|e| e.to_string())
                 })
@@ -3079,8 +3081,16 @@ mod tests {
         e.run_id("edit.set_tags", json!({"tags": {"building": "yes"}})).unwrap();
         e.run_id("draw.node", json!({"lat": 0.002, "lon": 0.002, "tags": {"amenity": "bench"}})).unwrap();
         e.run_id("selection.query", json!({"query": "building | amenity"})).unwrap();
+        e.take_events();
         let c = e.run_id("data.copy", Value::Null).unwrap();
         assert_eq!((c["nodes"].as_u64(), c["ways"].as_u64()), (Some(4), Some(1)));
+        assert!(e.take_events().contains(&Event::Message("Copied: 1 way · 4 nodes".into())));
+        e.run_id("selection.query", json!({"query": "building"})).unwrap();
+        e.take_events();
+        e.run_id("data.copy", Value::Null).unwrap();
+        assert!(e.take_events().contains(&Event::Message("Copied: 1 way · 3 nodes".into())));
+        e.run_id("selection.query", json!({"query": "building | amenity"})).unwrap();
+        e.run_id("data.copy", Value::Null).unwrap();
         e.run_id("file.new", json!({})).unwrap();
         let r = e.run_id("edit.paste", json!({"at": [10.0, 20.0]})).unwrap();
         assert_eq!(r["pasted"], json!(5));
@@ -3926,6 +3936,25 @@ impl Editor {
 
     pub fn data_server(&self) -> mapache_io::osm_auth::Server {
         self.layer().and_then(|l| l.server()).map(crate::server_by_web).unwrap_or_else(|| self.download_server.clone())
+    }
+}
+
+fn copied_message(clip: &crate::clipboard::Clip) -> Event {
+    let mut kinds = Vec::new();
+    if !clip.relations.is_empty() {
+        kinds.push(crate::trn("{n} relation", "{n} relations", clip.relations.len()));
+    }
+    if !clip.ways.is_empty() {
+        kinds.push(crate::trn("{n} way", "{n} ways", clip.ways.len()));
+    }
+    if !clip.nodes.is_empty() {
+        kinds.push(crate::trn("{n} node", "{n} nodes", clip.nodes.len()));
+    }
+    match kinds.as_slice() {
+        [a] => Event::Message(format!("Copied: {a}")),
+        [a, b] => Event::Message(format!("Copied: {a} · {b}")),
+        [a, b, c] => Event::Message(format!("Copied: {a} · {b} · {c}")),
+        _ => Event::Message("Copied".into()),
     }
 }
 

@@ -578,3 +578,23 @@ mod tests {
         assert!(!h.squash(h.len_done(), "nothing"));
     }
 }
+
+#[cfg(test)]
+mod props {
+    use crate::testkit::props::{command, config, edits, osm_data, walk_history};
+    use crate::{Command, DataSet};
+    use proptest::prelude::*;
+
+    type Make = Box<dyn FnOnce(&mut DataSet) -> Option<Command>>;
+
+    proptest! {
+        #![proptest_config(config())]
+
+        #[test]
+        fn edits_undone_and_redone_give_each_state_back(data in osm_data(), commands in edits(), stops in prop::collection::vec(any::<usize>(), 0..6)) {
+            let mut ds = data.build();
+            let makes = commands.into_iter().map(|ops| Box::new(move |ds: &mut DataSet| Some(command(ds, &ops))) as Make);
+            walk_history(&mut ds, makes, &stops)?;
+        }
+    }
+}

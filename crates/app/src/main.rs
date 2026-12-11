@@ -139,7 +139,7 @@ enum Job {
     SignIn(mapache_io::osm_auth::Server, String, String, Option<mapache_editor::Account>),
     Upload(mapache_editor::upload::Upload),
     Conflicts(String, Vec<(mapache_core::OsmType, i64, u32)>),
-    History(mapache_core::OsmId),
+    History(mapache_core::OsmId, Option<String>),
     Import(String),
     ImportReference(String, loader::RefMeta),
     JosmRules,
@@ -162,6 +162,11 @@ impl Job {
 
 fn could_be_tag(k: &str, v: &str) -> bool {
     !k.contains(char::is_whitespace) && !k.contains("://") && !v.is_empty() && k.chars().count() <= 255 && v.chars().count() <= 255
+}
+
+fn names_objects(text: &str) -> bool {
+    let (ids, bad) = mapache_core::OsmId::parse_list(text);
+    text.len() <= 64 * 1024 && !ids.is_empty() && bad.is_empty()
 }
 
 fn is_session(p: &std::path::Path) -> bool {
@@ -195,6 +200,7 @@ struct App {
     had_focus: bool,
     focus_seen: Option<egui::Id>,
     typed_in_field: bool,
+    tabs: Vec<egui::Event>,
     map_mode_base: Option<usize>,
     settings_unsaved: bool,
     status: (String, Instant, u64),
@@ -400,6 +406,7 @@ impl App {
             had_focus: false,
             focus_seen: None,
             typed_in_field: false,
+            tabs: Vec::new(),
             map_mode_base: None,
             settings_unsaved: false,
             status: (tr("Ready").into(), Instant::now(), 0),
@@ -1191,7 +1198,13 @@ impl App {
             Job::SignIn(server, client_id, scopes, want) => loader::Loading::sign_in(server, client_id, scopes, want, ctx),
             Job::Upload(u) => loader::Loading::upload(u, ctx),
             Job::Conflicts(api, objs) => loader::Loading::conflicts(api, objs, ctx),
-            Job::History(id) => loader::Loading::history(self.editor.detached("osm.history", &json!({ "id": id.to_string() })), id, ctx),
+            Job::History(id, server) => {
+                let mut params = json!({ "id": id.to_string() });
+                if let Some(s) = server {
+                    params["server"] = json!(s);
+                }
+                loader::Loading::history(self.editor.detached("osm.history", &params), id, ctx)
+            }
             Job::Import(url) => loader::Loading::import(url, ctx),
             Job::JosmRules => loader::Loading::josm_rules(ctx),
             Job::InstallStyle(url, id, title) => loader::Loading::install_style(url, id, title, ctx),
@@ -1362,7 +1375,7 @@ impl App {
                     }
                     self.review.last_changesets = outcome.changesets.iter().map(|id| (*id, mapache_io::url::changeset_page(&server, id))).collect();
                     if let Some(id) = history {
-                        self.queue_job(Job::History(id));
+                        self.queue_job(Job::History(id, None));
                     }
                     if let Some(a) = self.upload_account() {
                         self.changesets.refresh(&self.editor, &self.ctx, &a.server(), &a.user);
@@ -2650,7 +2663,7 @@ impl App {
                 match (sel.as_slice(), self.editor.layer()) {
                     ([p], Some(l)) if l.ds.meta(*p).id > 0 => {
                         let id = l.ds.osm_id(*p);
-                        self.queue_job(Job::History(id));
+                        self.queue_job(Job::History(id, None));
                     }
                     _ => self.set_status(tr("⚠ Select one object that exists on OpenStreetMap").into()),
                 }
@@ -2978,7 +2991,9 @@ impl App {
             return;
         }
         if let Some(text) = paste {
-            if self.editor.clipboard.is_some() {
+            if names_objects(&text) {
+                self.object_win.show(Some(text.trim()));
+            } else if self.editor.clipboard.is_some() {
                 self.paste_objects(!alt);
             } else if !self.editor.selection().is_empty() {
                 self.run(ActionCall::new("edit.paste_tags", json!({ "text": text })));
@@ -3878,6 +3893,10 @@ impl eframe::App for App {
         !debug::unattended()
     }
 
+    fn raw_input_hook(&mut self, _ctx: &egui::Context, raw: &mut egui::RawInput) {
+        self.tabs.extend(raw.events.extract_if(.., |e| matches!(e, egui::Event::Key { key: egui::Key::Tab, .. })));
+    }
+
     fn on_exit(&mut self) {
         if !debug::unattended() {
             self.settings.last_work = Some(self.last_work()).filter(|w| !w.is_empty());
@@ -3896,6 +3915,10 @@ impl eframe::App for App {
 
     fn ui(&mut self, ui: &mut egui::Ui, frame: &mut eframe::Frame) {
         let ctx = ui.ctx().clone();
+        if !self.tabs.is_empty() {
+            let tabs = std::mem::take(&mut self.tabs);
+            ctx.input_mut(|i| i.events.extend(tabs));
+        }
         let mut calls: Vec<ActionCall> = Vec::new();
         let mut app_cmds: Vec<&'static str> = Vec::new();
         let focused = ctx.input(|i| i.events.iter().any(|e| matches!(e, egui::Event::WindowFocused(true))));
@@ -4596,7 +4619,7 @@ impl eframe::App for App {
                         ui.label(icons::with("square-dashed", &size));
                         let configured = self.settings.server();
                         egui::ComboBox::from_id_salt("download_from").selected_text(icons::with(servers::icon(&from), &servers::label(&from))).show_ui(ui, |ui| {
-                            for s in mapache_io::osm_auth::Server::known().into_iter().filter(|s| mapache_io::osm_auth::same_world(&s.web, &configured.web)) {
+                            for s in servers::of_mode(&configured) {
                                 if ui.selectable_label(from.web == s.web, servers::label(&s)).clicked() {
                                     self.download_from = Some(s.key());
                                 }
@@ -4990,16 +5013,17 @@ impl eframe::App for App {
             }
             self.run(ActionCall::new("osm.download_query", json!({ "bbox": area.swne(), "query": run.query, "new_layer": run.new_layer })));
         }
-        let object_server = crate::servers::label(&self.editor.data_server());
+        let object_default = self.editor.layer().and_then(|l| l.server()).map(mapache_editor::server_by_web).unwrap_or_else(|| self.download_server(&Value::Null));
+        let object_choices = servers::of_mode(&self.settings.server());
         let object_stage = self.loading.as_ref().filter(|l| l.objects.is_some() && l.objects.as_ref() == self.object_win.waiting()).map(|l| format!("{} · {:.0} s", l.stage(), l.started.elapsed().as_secs_f32()));
-        match self.object_win.ui(&ctx, &object_server, object_stage.as_deref()) {
+        match self.object_win.ui(&ctx, &object_default, &object_choices, object_stage.as_deref()) {
             Some(download_object_ui::Ask::Download(run)) => {
                 let ids = run.ids_json();
-                self.run(ActionCall::new("osm.download_object", json!({ "ids": ids, "new_layer": run.new_layer, "members": run.members, "levels": run.levels, "referrers": run.referrers })));
+                self.run(ActionCall::new("osm.download_object", json!({ "ids": ids, "new_layer": run.new_layer, "members": run.members, "levels": run.levels, "referrers": run.referrers, "server": run.server })));
                 let queued = self.loading.as_ref().is_some_and(|l| l.objects.as_ref() == Some(&ids)) || self.open_queue.iter().any(|(j, _)| matches!(j, Job::Download(d) if d.call.action == "osm.download_object" && d.call.params["ids"] == ids));
                 self.object_win.started(queued.then_some(ids));
             }
-            Some(download_object_ui::Ask::History(id)) => self.queue_job(Job::History(id)),
+            Some(download_object_ui::Ask::History(id, server)) => self.queue_job(Job::History(id, Some(server))),
             Some(download_object_ui::Ask::Cancel) => self.cancel_loading(),
             None => {}
         }
@@ -5760,6 +5784,18 @@ mod tag_clipboard_tests {
         assert!(!tags(&format!("note={}", "a".repeat(256))));
         assert!(!tags("Calle 5 de Mayo"));
         assert!(!tags("FOO=\nBAR=1"));
+    }
+
+    #[test]
+    fn what_names_objects() {
+        assert!(names_objects("way 76883172"));
+        assert!(names_objects("way 76883172\nnode 1\nrelation 2"));
+        assert!(names_objects("w1, n2"));
+        assert!(names_objects("https://www.openstreetmap.org/node/14478871320"));
+        assert!(!names_objects("highway=residential\nref=w12"));
+        assert!(!names_objects("Calle 5 de Mayo"));
+        assert!(!names_objects("https://www.openstreetmap.org/#map=18/19.4/-99.1"));
+        assert!(!names_objects(""));
     }
 }
 

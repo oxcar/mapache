@@ -1,9 +1,11 @@
 use eframe::egui::{self, RichText};
 use mapache_core::OsmId;
+use mapache_io::osm_auth::Server;
 use serde_json::Value;
 
 use crate::i18n::{tr, trf, trn};
 use crate::icons;
+use crate::servers;
 use crate::theme::space;
 
 pub struct ObjectWindow {
@@ -17,11 +19,13 @@ pub struct ObjectWindow {
     waiting: Option<Value>,
     outcome: Option<Outcome>,
     pub press: bool,
+    pick: Option<Server>,
+    asked_from: Option<Server>,
 }
 
 impl Default for ObjectWindow {
     fn default() -> Self {
-        ObjectWindow { open: false, text: String::new(), focus: false, new_layer: false, members: true, levels: 0, referrers: false, waiting: None, outcome: None, press: false }
+        ObjectWindow { open: false, text: String::new(), focus: false, new_layer: false, members: true, levels: 0, referrers: false, waiting: None, outcome: None, press: false, pick: None, asked_from: None }
     }
 }
 
@@ -32,7 +36,7 @@ enum Outcome {
 
 pub enum Ask {
     Download(Run),
-    History(OsmId),
+    History(OsmId, String),
     Cancel,
 }
 
@@ -42,12 +46,29 @@ pub struct Run {
     pub members: bool,
     pub levels: i64,
     pub referrers: bool,
+    pub server: String,
 }
 
 impl Run {
     pub fn ids_json(&self) -> Value {
         Value::Array(self.ids.iter().map(|i| Value::String(i.to_string())).collect())
     }
+}
+
+fn claims(text: &str) -> (Vec<Server>, Vec<String>) {
+    let (mut servers, mut off) = (Vec::new(), Vec::new());
+    for t in text.split(|c: char| c == ',' || c == ';' || c.is_whitespace()).filter(|t| t.contains("://")) {
+        if let Some(s) = Server::of_address(t) {
+            if !servers.contains(&s) {
+                servers.push(s);
+            }
+        } else if let Some((_, name)) = mapache_io::osm_auth::module_of_site(t)
+            && !off.contains(&name)
+        {
+            off.push(name);
+        }
+    }
+    (servers, off)
 }
 
 fn ids(v: &Value) -> Vec<OsmId> {
@@ -61,6 +82,7 @@ impl ObjectWindow {
         }
         self.open = true;
         self.focus = true;
+        self.pick = None;
     }
 
     pub fn waiting(&self) -> Option<&Value> {
@@ -89,7 +111,7 @@ impl ObjectWindow {
         self.outcome = (why != "cancelled").then(|| Outcome::Failed(why.to_string()));
     }
 
-    pub fn ui(&mut self, ctx: &egui::Context, server: &str, stage: Option<&str>) -> Option<Ask> {
+    pub fn ui(&mut self, ctx: &egui::Context, default: &Server, choices: &[Server], stage: Option<&str>) -> Option<Ask> {
         if !self.open {
             return None;
         }
@@ -97,7 +119,7 @@ impl ObjectWindow {
         let mut open = true;
         crate::theme::window(ctx, tr("Download objects"), egui::Id::unique("download_object_window")).open(&mut open).collapsible(false).default_width(520.0).min_width(420.0).show(ctx, |ui| {
             ui.horizontal(|ui| {
-                ui.label(trf("Ids or addresses of objects on {server}", &[("server", &server)]));
+                ui.label(tr("Ids or addresses of objects"));
                 crate::theme::info(ui, tr("Each with its type: n123, w45, r6, node/123, way 45, or an openstreetmap.org address. Separated by commas, spaces or lines."));
             });
             ui.add_space(space::S);
@@ -121,6 +143,20 @@ impl ObjectWindow {
                 let c = crate::theme::warning(ui);
                 ui.label(RichText::new(trf("Not understood (an id needs n, w or r before it): {text}", &[("text", &bad.join(", "))])).small().color(c));
             }
+            let (claimed, off) = claims(&self.text);
+            let locked = claimed.first().filter(|_| claimed.len() == 1).cloned();
+            let from = locked.clone().or_else(|| self.pick.clone()).unwrap_or_else(|| default.clone());
+            let problem = if let Some(map) = off.first() {
+                Some(trf("An address is from {map}. Turn on its module in Settings → Modules to download from there", &[("map", &tr(map))]))
+            } else if claimed.len() > 1 {
+                Some(trf("The addresses are from {servers}. Download those of one server at a time", &[("servers", &claimed.iter().map(servers::label).collect::<Vec<_>>().join(", "))]))
+            } else {
+                locked.as_ref().filter(|s| !choices.contains(s)).map(|s| trf("{map} is another map than the one in use. Switch to it first in Settings → Services", &[("map", &servers::label(s))]))
+            };
+            if let Some(p) = &problem {
+                let c = crate::theme::warning(ui);
+                ui.label(RichText::new(p).small().color(c));
+            }
             ui.add_space(space::L);
             ui.checkbox(&mut self.members, tr("Relations with their members"));
             ui.spacing_mut().indent = crate::theme::space::L;
@@ -141,12 +177,23 @@ impl ObjectWindow {
             ui.checkbox(&mut self.new_layer, tr("Into a new layer"));
             if let Some(o) = &self.outcome {
                 ui.add_space(space::L);
-                if let Some(id) = outcome_ui(ui, o, server) {
-                    ask = Some(Ask::History(id));
+                let asked = self.asked_from.clone().unwrap_or_else(|| from.clone());
+                if let Some(id) = outcome_ui(ui, o, &servers::label(&asked)) {
+                    ask = Some(Ask::History(id, asked.key()));
                 }
             }
             ui.add_space(space::L);
             ui.horizontal(|ui| {
+                ui.label(tr("From"));
+                ui.add_enabled_ui(claimed.is_empty() && off.is_empty() && self.waiting.is_none(), |ui| {
+                    egui::ComboBox::from_id_salt("objects_from").selected_text(icons::with(servers::icon(&from), &servers::label(&from))).show_ui(ui, |ui| {
+                        for s in choices {
+                            if ui.selectable_label(from.web == s.web, icons::with(servers::icon(s), &servers::label(s))).clicked() {
+                                self.pick = Some(s.clone());
+                            }
+                        }
+                    });
+                });
                 if self.waiting.is_some() {
                     ui.spinner();
                     ui.label(crate::theme::hint(stage.map_or_else(|| tr("Waiting for another download to finish").to_string(), str::to_string)));
@@ -157,11 +204,12 @@ impl ObjectWindow {
                             ask = Some(Ask::Cancel);
                         }
                     } else {
-                        let ok = !ids.is_empty() && bad.is_empty() && self.waiting.is_none();
+                        let ok = !ids.is_empty() && bad.is_empty() && problem.is_none() && self.waiting.is_none();
                         let go = crate::ui::primary_button_if(ui, ok, icons::with("cloud-download", tr("Download"))).on_hover_text(trf("{keys} in the field", &[("keys", &icons::shortcut("Cmd+Enter"))])).clicked();
                         let enter = ok && r.has_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter) && i.modifiers.command);
                         if go || enter || (ok && std::mem::take(&mut self.press)) {
-                            ask = Some(Ask::Download(Run { ids: ids.clone(), new_layer: self.new_layer, members: self.members, levels: if self.members { self.levels } else { 0 }, referrers: self.referrers }));
+                            self.asked_from = Some(from.clone());
+                            ask = Some(Ask::Download(Run { ids: ids.clone(), new_layer: self.new_layer, members: self.members, levels: if self.members { self.levels } else { 0 }, referrers: self.referrers, server: from.key() }));
                         }
                     }
                     if ui.button(tr("Close")).clicked() {
@@ -213,7 +261,7 @@ fn outcome_ui(ui: &mut egui::Ui, o: &Outcome, server: &str) -> Option<OsmId> {
                 }
                 let error = crate::theme::error(ui);
                 for id in missing {
-                    ui.horizontal(|ui| line(ui, "circle-x", error, Some(id), trf("never on {server}", &[("server", &server)])));
+                    ui.horizontal(|ui| line(ui, "circle-x", error, Some(id), trf("doesn't exist on {server}", &[("server", &server)])));
                 }
             });
         }

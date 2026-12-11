@@ -1,5 +1,7 @@
+pub mod props;
+
 use crate::dataset::{DataSet, NodeIdx, Prim, RelIdx, WayIdx};
-use crate::geo::LatLon;
+use crate::geo::{BBox, LatLon};
 use crate::{Member, Meta, Tags};
 
 pub struct Builder {
@@ -47,5 +49,33 @@ impl Builder {
     pub fn done(mut self) -> DataSet {
         self.ds.finish_load();
         self.ds
+    }
+}
+
+#[derive(Debug, PartialEq)]
+pub struct Derived {
+    way_boxes: Vec<Option<BBox>>,
+    parent_ways: Vec<Vec<WayIdx>>,
+    relations_of: Vec<Vec<RelIdx>>,
+    node_indexed: Vec<bool>,
+    nodes_in: Vec<Vec<NodeIdx>>,
+    ways_in: Vec<Vec<WayIdx>>,
+}
+
+pub fn derived(ds: &DataSet, boxes: &[BBox]) -> Derived {
+    Derived {
+        way_boxes: ds.way_indices().map(|w| ds.way_bbox(w)).collect(),
+        parent_ways: ds.node_indices().map(|n| ds.parent_ways(n)).collect(),
+        relations_of: ds
+            .prims()
+            .map(|p| {
+                let mut v = ds.relations_of(p).to_vec();
+                v.sort_unstable();
+                v
+            })
+            .collect(),
+        node_indexed: ds.node_indices().map(|n| ds.node_in_index(n)).collect(),
+        nodes_in: boxes.iter().map(|b| ds.nodes_in(b)).collect(),
+        ways_in: boxes.iter().map(|b| ds.ways_in(b)).collect(),
     }
 }

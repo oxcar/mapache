@@ -87,7 +87,7 @@ Mapache lets you keep familiar habits and resources from both editors:
 
 - **Coming from JOSM:**
   - **Shortcuts**: switch to **Settings → Keyboard and mouse → Shortcuts
-    like JOSM** (see the full comparison in
+    like JOSM** (see the full list in
     [Keyboard shortcuts](shortcuts.md#shortcuts-like-josm)).
   - **Remote control**: "Edit in JOSM" buttons on openstreetmap.org,
     Osmose, MapRoulette, and the Tasking Manager open directly in

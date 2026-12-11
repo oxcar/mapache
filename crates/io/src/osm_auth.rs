@@ -198,6 +198,16 @@ impl Server {
         let host = host_of(origin)?;
         servers().into_iter().find(|s| s.sites.iter().any(|site| host_is(&host, site))).map(|s| Server { name: s.name, web: s.web })
     }
+    pub fn of_address(url: &str) -> Option<Server> {
+        let host = host_of(url)?;
+        if host_is(&host, "dev.openstreetmap.org") {
+            return Some(Server::dev());
+        }
+        if host_is(&host, "openstreetmap.org") || host_is(&host, "osm.org") {
+            return Some(Server::live());
+        }
+        servers().into_iter().find(|s| host_of(&s.web).as_deref() == Some(host.as_str()) || s.sites.iter().any(|site| host_is(&host, site))).map(|s| Server { name: s.name, web: s.web })
+    }
     pub fn overpass(&self) -> Option<String> {
         match self.info().overpass {
             OverpassAt::None => None,
@@ -472,6 +482,25 @@ mod tests {
         let gone = Server::by_web("https://fic-t.example.org");
         assert_eq!(gone.key(), "https://fic-t.example.org");
         assert!(gone.is_real() && gone.overpass().is_none() && !same_world(&gone.web, &Server::live().web));
+    }
+
+    #[test]
+    fn the_server_of_an_address() {
+        assert_eq!(Server::of_address("https://www.openstreetmap.org/node/14478871320"), Some(Server::live()));
+        assert_eq!(Server::of_address("https://osm.org/way/1"), Some(Server::live()));
+        assert_eq!(Server::of_address("http://openstreetmap.org/relation/2#map=5/1/2"), Some(Server::live()));
+        assert_eq!(Server::of_address("https://master.apis.dev.openstreetmap.org/way/1"), Some(Server::dev()));
+        assert_eq!(Server::of_address("https://api06.dev.openstreetmap.org/node/3"), Some(Server::dev()));
+        assert_eq!(Server::of_address("https://example.org/node/3"), None);
+        assert_eq!(Server::of_address("n123"), None);
+        let mut fic = ServerInfo::new("fic-a", "Fictionland", "https://fic-a.example.org/", "fic-a");
+        fic.sites = vec!["wiki.fic-a.example.org".into()];
+        set_servers("test-address", vec![fic]);
+        let fic = Server::from_key("fic-a").expect("added");
+        assert_eq!(Server::of_address("https://fic-a.example.org/way/9"), Some(fic.clone()));
+        assert_eq!(Server::of_address("https://wiki.fic-a.example.org/x"), Some(fic));
+        set_servers("test-address", Vec::new());
+        assert_eq!(Server::of_address("https://fic-a.example.org/way/9"), None);
     }
 
     #[test]

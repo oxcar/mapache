@@ -1,0 +1,8 @@
+# Seeds for failure cases proptest has generated in the past. It is
+# automatically read and these particular cases re-run before any
+# novel cases are generated.
+#
+# It is recommended to check this file in to source control so that
+# everyone who runs the test benefits from these saved cases.
+cc 8bdac4814323a7aff33843ae7a34d4678ab59ff1edd142cfa9e305961a8a050b # shrinks to s = "week 20-01 00:00-00:00"
+cc 9283a77f9d90f39781ddc83fb2e0aad78e225825f109e434f308b2440e020e7d # shrinks to s = "00:00-00:00; week 21-21/2 00:00-00:00"

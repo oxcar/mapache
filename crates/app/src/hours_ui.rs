@@ -11,7 +11,7 @@ const SNAP: u16 = 15;
 const DAY: u16 = 1440;
 const PH: usize = 7;
 const TIME_W: f32 = 60.0;
-use mapache_mod_hours::syntax::{approx, is_event, DAWN, DUSK, OPEN_END, SUNRISE, SUNSET};
+use mapache_mod_hours::syntax::{approx, is_event, parse_period, Period, DAWN, DUSK, OPEN_END, SUNRISE, SUNSET};
 
 fn sun_times() -> [(u16, &'static str, &'static str); 4] {
     [(DAWN, "dawn", tr("dawn")), (SUNRISE, "sunrise", tr("sunrise")), (SUNSET, "sunset", tr("sunset")), (DUSK, "dusk", tr("dusk"))]
@@ -259,6 +259,8 @@ fn field(ui: &mut egui::Ui, f: &HoursForm, field: &HoursField, out: &mut Vec<Act
     ui.add_space(space::S);
     let sel_id = scope.with(("hours_days", key));
     let (mut picked, mut anchor): (u8, usize) = ui.data(|d| d.get_temp(sel_id)).unwrap_or_else(|| (std::env::var("MAPACHE_HOURS_PICK").ok().and_then(|s| s.parse().ok()).unwrap_or(0), 0));
+    let days_shown = if season > 0 && parse_period(&seasons[season - 1].months) == Some(Period::Sh) { PH } else { PH + 1 };
+    picked &= ((1u16 << days_shown) - 1) as u8;
 
     let names = names();
     let body = FontId::proportional(theme::size::BODY);
@@ -285,7 +287,7 @@ fn field(ui: &mut egui::Ui, f: &HoursForm, field: &HoursField, out: &mut Vec<Act
     let modifiers = ui.input(|i| i.modifiers);
     ui.scope(|ui| {
         ui.spacing_mut().item_spacing.y = space::XS;
-        for (day, state) in week.iter().enumerate() {
+        for (day, state) in week.iter().enumerate().take(days_shown) {
             let (rect, resp) = ui.allocate_exact_size(Vec2::new(width, theme::ROW), Sense::click_and_drag());
             let (x0, x1) = bar_x(rect);
             let bar = Rect::from_min_max(pos2(x0, rect.top() + 3.0), pos2(x1, rect.bottom() - 3.0));

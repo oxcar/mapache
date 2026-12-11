@@ -404,7 +404,9 @@ impl Props {
                 kr.request_focus();
                 self.tab_to = None;
             }
-            if tab && (vr.has_focus() || vr.lost_focus()) {
+            if tab && kr.has_focus() {
+                vr.request_focus();
+            } else if tab && vr.has_focus() {
                 self.tab_to = Some(i + 1);
             }
             if info.clicked() {
@@ -473,6 +475,9 @@ impl Props {
         if self.tab_to.is_some_and(|i| i >= tags.len()) {
             kr.request_focus();
             self.tab_to = None;
+        }
+        if tab && kr.has_focus() {
+            vr.request_focus();
         }
         if kr.gained_focus() || (kr.has_focus() && kr.changed()) {
             self.suggest = Some(("k:new".into(), kr.rect, kr.id));

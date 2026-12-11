@@ -99,9 +99,12 @@ jobs:
           tool: cargo-about
 
       # Network and local-data tests are #[ignore]d; the loopback one binds
-      # a local port.
+      # a local port. Property tests try the same cases on every run (a
+      # fixed seed), so a change never fails on a case unrelated to it.
       - name: Test
         if: inputs.tests && matrix.target == ''
+        env:
+          PROPTEST_RNG_SEED: 1
         run: cargo test --workspace -- --skip loopback_roundtrip
 
       # The builds handed out use Cargo.toml's dist profile: optimized

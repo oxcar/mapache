@@ -464,7 +464,7 @@ pub fn read(ds: &DataSet, w: WayIdx) -> Lanes {
             let rest = t.saturating_sub(both);
             f = Some(rest.div_ceil(2));
             b = Some(rest / 2);
-            l.split_guessed = oneway == 0;
+            l.split_guessed = oneway == 0 && rest % 2 == 1;
         }
         _ => {}
     }
@@ -811,6 +811,19 @@ mod tests {
     }
 
     #[test]
+    fn only_an_odd_count_alone_is_a_guess() {
+        for (tags, guessed) in [
+            (&[("lanes", "1"), ("lanes:both_ways", "1")][..], false),
+            (&[("lanes", "2")][..], false),
+            (&[("lanes", "3")][..], true),
+            (&[("lanes", "4"), ("lanes:both_ways", "1")][..], true),
+        ] {
+            let (ds, w) = road(tags);
+            assert_eq!(read(&ds, w).split_guessed, guessed, "{tags:?}");
+        }
+    }
+
+    #[test]
     fn access_by_lane() {
         let (ds, w) = road(&[("highway", "primary"), ("oneway", "yes"), ("lanes", "3"), ("hgv:lanes", "||no")]);
         let l = read(&ds, w);
@@ -819,5 +832,96 @@ mod tests {
         let mut l = l;
         l.forward[2].access[2].clear();
         assert_eq!(write(&ds, w, &l), vec![("hgv:lanes".to_string(), None)]);
+    }
+}
+
+#[cfg(test)]
+mod props {
+    use super::*;
+    use crate::test_road;
+    use mapache_core::testkit::props::config;
+    use mapache_core::Edit;
+    use proptest::prelude::*;
+
+    #[derive(Clone, Debug)]
+    struct Road {
+        oneway: i8,
+        forward: usize,
+        backward: usize,
+        both: usize,
+        say_forward: Option<bool>,
+        say_backward: Option<bool>,
+    }
+
+    fn road_tags() -> impl Strategy<Value = Road> {
+        let say = || prop::option::of(any::<bool>());
+        (prop::sample::select(&[0i8, 0, 1, -1][..]), 0usize..4, 0usize..4, prop::bool::weighted(0.2), say(), say()).prop_map(|(oneway, f, b, both, say_forward, say_backward)| {
+            if oneway != 0 {
+                let n = (f + b).max(1);
+                let (forward, backward) = if oneway > 0 { (n, 0) } else { (0, n) };
+                Road { oneway, forward, backward, both: 0, say_forward, say_backward: None }
+            } else {
+                let f = if f + b == 0 && !both { 1 } else { f };
+                Road { oneway, forward: f, backward: b, both: both as usize, say_forward, say_backward }
+            }
+        })
+    }
+
+    fn arrows(n: usize) -> String {
+        vec!["through"; n].join("|")
+    }
+
+    impl Road {
+        fn total(&self) -> usize {
+            self.forward + self.backward + self.both
+        }
+
+        fn tags(&self) -> Vec<(String, String)> {
+            let mut t = vec![("highway".to_string(), "primary".to_string()), ("lanes".to_string(), self.total().to_string())];
+            match self.oneway {
+                1 => t.push(("oneway".into(), "yes".into())),
+                -1 => t.push(("oneway".into(), "-1".into())),
+                _ => {}
+            }
+            if self.oneway != 0 {
+                if let Some(by_number) = self.say_forward {
+                    let (n, dir) = (self.total(), if self.oneway > 0 { "forward" } else { "backward" });
+                    t.push(if by_number { (format!("lanes:{dir}"), n.to_string()) } else { ("turn:lanes".into(), arrows(n)) });
+                }
+                return t;
+            }
+            if self.both > 0 {
+                t.push(("lanes:both_ways".into(), self.both.to_string()));
+            }
+            for (dir, n, say) in [("forward", self.forward, self.say_forward), ("backward", self.backward, self.say_backward)] {
+                match say {
+                    Some(true) => t.push((format!("lanes:{dir}"), n.to_string())),
+                    Some(false) if n > 0 => t.push((format!("turn:lanes:{dir}"), arrows(n))),
+                    _ => {}
+                }
+            }
+            t
+        }
+    }
+
+    proptest! {
+        #![proptest_config(config())]
+
+        #[test]
+        fn lanes_each_way_add_up_to_the_total(road in road_tags()) {
+            let tags = road.tags();
+            let tags: Vec<(&str, &str)> = tags.iter().map(|(k, v)| (k.as_str(), v.as_str())).collect();
+            let (mut ds, w) = test_road(&tags);
+            let l = read(&ds, w);
+            prop_assert_eq!(l.total(), road.total(), "{:?}", l);
+            let said = |s: Option<bool>, n: usize| s == Some(true) || (s == Some(false) && n > 0);
+            if road.oneway == 0 && (said(road.say_forward, road.forward) || said(road.say_backward, road.backward)) {
+                prop_assert_eq!((l.forward.len(), l.backward.len(), l.both_ways as usize), (road.forward, road.backward, road.both));
+            }
+            let changes = write(&ds, w, &l);
+            let t = ds.tags_with(Prim::Way(w), changes);
+            ds.apply_all(vec![Edit::Tags { prim: Prim::Way(w), tags: t }]);
+            prop_assert_eq!(read(&ds, w), l, "{:?}", ds.tag_vec(Prim::Way(w)));
+        }
     }
 }

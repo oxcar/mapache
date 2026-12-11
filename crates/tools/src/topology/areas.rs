@@ -312,7 +312,9 @@ impl SplitArea {
             }
             ([l], []) => {
                 let ln = &ds.way(*l).nodes;
-                let (first, last) = (ln[0], ln[ln.len() - 1]);
+                let (Some(&first), Some(&last)) = (ln.first(), ln.last()) else {
+                    return Err("The way must start and end on the area's outline".into());
+                };
                 if !r.contains(&first) || !r.contains(&last) || first == last {
                     return Err("The way must start and end on the area's outline".into());
                 }
@@ -402,6 +404,16 @@ mod tests {
     fn square(b: &mut B, lat: f64, lon: f64, s: f64, tags: &[(&str, &str)]) -> WayIdx {
         let c = [b.point(lat, lon), b.point(lat, lon + s), b.point(lat + s, lon + s), b.point(lat + s, lon)];
         b.way(&[c[0], c[1], c[2], c[3], c[0]], tags)
+    }
+
+    #[test]
+    fn a_way_with_no_nodes_doesnt_split_an_area() {
+        let mut b = B::new();
+        let q: Vec<_> = [(0.0, 0.0), (0.0, 0.001), (0.001, 0.001), (0.001, 0.0)].iter().map(|&(x, y)| b.point(x, y)).collect();
+        let area = b.way(&[q[0], q[1], q[2], q[3], q[0]], &[("building", "yes")]);
+        let empty = b.way(&[], &[]);
+        let mut ds = b.done();
+        assert!(SplitArea.run(&mut ds, &[w(area), w(empty)], &Value::Null).is_err());
     }
 
     #[test]

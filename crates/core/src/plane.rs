@@ -494,3 +494,56 @@ mod tests {
         assert_eq!(fillet_reach([10.0, 0.0], b, c, 5.0), None);
     }
 }
+
+#[cfg(test)]
+mod props {
+    use super::*;
+    use crate::testkit::props::config;
+    use proptest::prelude::*;
+
+    fn point() -> impl Strategy<Value = P> {
+        prop_oneof![
+            3 => (-1000.0f64..1000.0, -1000.0f64..1000.0).prop_map(|(x, y)| [x, y]),
+            1 => (-3i32..3, -3i32..3).prop_map(|(x, y)| [x as f64, y as f64]),
+        ]
+    }
+
+    fn far(p: P, q: P) -> f64 {
+        (p[0] - q[0]).hypot(p[1] - q[1])
+    }
+
+    proptest! {
+        #![proptest_config(config())]
+
+        #[test]
+        fn the_nearest_point_of_a_segment_is_on_it_and_nearest(p in point(), a in point(), b in point(), others in prop::collection::vec(0.0f64..=1.0, 8)) {
+            let (t, q) = closest_on_segment(p, a, b);
+            prop_assert!((0.0..=1.0).contains(&t), "t = {t}");
+            prop_assert!(far(q, along(a, b, t)) <= 1e-9, "{q:?} isn't at {t} along");
+            let d = far(p, q);
+            prop_assert!((segment_distance(p, a, b) - d).abs() <= 1e-9);
+            for u in others.into_iter().chain([0.0, 1.0]) {
+                let o = along(a, b, u);
+                prop_assert!(d <= far(p, o) + 1e-9, "{o:?} at {u} along is nearer ({} m) than {q:?} ({d} m)", far(p, o));
+            }
+        }
+
+        #[test]
+        fn a_ring_is_the_same_however_it_is_given(ring in prop::collection::vec((-1000.0f64..1000.0, -1000.0f64..1000.0).prop_map(|(x, y)| [x, y]), 3..9), p in (-1000.0f64..1000.0, -1000.0f64..1000.0), start in any::<usize>()) {
+            let p = [p.0, p.1];
+            let area = signed_area(&ring);
+            let inside = ring_contains(&ring, p);
+            let close = |a: f64, b: f64| (a - b).abs() <= 1e-9 * a.abs().max(1.0);
+            let k = start % ring.len();
+            let turned: Vec<P> = ring[k..].iter().chain(&ring[..k]).copied().collect();
+            let reversed: Vec<P> = ring.iter().rev().copied().collect();
+            let closed: Vec<P> = ring.iter().chain(&ring[..1]).copied().collect();
+            prop_assert!(close(signed_area(&turned), area), "started elsewhere");
+            prop_assert!(close(signed_area(&reversed), -area), "the other way");
+            prop_assert!(close(signed_area(&closed), area), "closed");
+            for (how, other) in [("started elsewhere", &turned), ("the other way", &reversed), ("closed", &closed)] {
+                prop_assert_eq!(ring_contains(other, p), inside, "{}", how);
+            }
+        }
+    }
+}

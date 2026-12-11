@@ -1153,6 +1153,7 @@ impl DataSet {
             coord: LatLon::default(),
         });
         self.node_ids.insert(id, n.0);
+        self.note_loaded_id(id);
         n
     }
     pub fn load_way_ref(&mut self, id: i64) -> WayIdx {
@@ -1166,6 +1167,7 @@ impl DataSet {
             nodes: Vec::new(),
         });
         self.way_ids.insert(id, w.0);
+        self.note_loaded_id(id);
         w
     }
     pub fn load_relation_ref(&mut self, id: i64) -> RelIdx {
@@ -1179,6 +1181,7 @@ impl DataSet {
             members: Vec::new(),
         });
         self.rel_ids.insert(id, r.0);
+        self.note_loaded_id(id);
         r
     }
     pub fn load_node(&mut self, meta: Meta, tags: Tags, coord: LatLon) -> NodeIdx {

@@ -469,3 +469,52 @@ mod tests {
         assert_eq!(parse(r#"count(parent_tags(x)) == 0 || tag(a)"#).unwrap().calls(), ["count", "parent_tags", "tag"]);
     }
 }
+
+#[cfg(test)]
+pub(crate) mod props {
+    use super::*;
+    use mapache_core::testkit::props::{broken, config, text};
+    use proptest::prelude::*;
+
+    pub(crate) const PIECES: &[&str] = &[
+        "boolean(", "coalesce(", "concat(", "cond(", "count(", "equal(", "eval(", "get(", "has_tag_key(", "join_list(", "length(",
+        "lower(", "max(", "min(", "mod(", "not(", "number_of_tags(", "prop(", "regexp_match(", "replace(", "round(", "siunit_length(",
+        "split(", "tag(", "tag_regex(", "to_double(", "to_int(", "tr(", "trim(", "uniq_list(", "upper(", "parent_tag(", "(", ")", ",",
+        " ", "+", "-", "*", "/", "%", "==", "!=", "<", ">=", "&&", "||", "!", "?", ":", ".", "0", "1", "-1", "2.5", "1e308", "NaN",
+        "\"a\"", "\"\"", "\"{0}\"", "\"\\\"", "\"", "'b'", "name", "width", "highway", "\"^(a|b)$\"", "\"[\"", "\"5 m\"", "\"x;y\"", "é",
+    ];
+
+    pub(crate) fn expr() -> impl Strategy<Value = String> {
+        let leaf = prop::sample::select(&["0", "1", "-1", "2.5", "1e308", "\"a\"", "\"\"", "\"5 m\"", "\"^(a|b)$\"", "\"{0}\"", "tag(\"name\")", "tag(\"width\")", "prop(\"width\")"][..])
+            .prop_map(String::from);
+        let call = |inner: BoxedStrategy<String>| {
+            let name = prop::sample::select(&PIECES[..31]).prop_map(|f| f.trim_end_matches('(').to_string());
+            (name, prop::collection::vec(inner, 0..4)).prop_map(|(f, args)| format!("{f}({})", args.join(", ")))
+        };
+        let tree = leaf.prop_recursive(4, 24, 4, move |inner| {
+            let op = prop::sample::select(&["+", "-", "*", "/", "%", "==", "!=", "<", ">=", "&&", "||"][..]);
+            prop_oneof![
+                3 => call(inner.clone().boxed()),
+                2 => (inner.clone(), op, inner.clone()).prop_map(|(a, op, b)| format!("{a} {op} {b}")),
+                1 => (inner.clone(), inner.clone(), inner.clone()).prop_map(|(a, b, c)| format!("{a} ? {b} : {c}")),
+                1 => inner.clone().prop_map(|a| format!("({a})")),
+                1 => inner.prop_map(|a| format!("!{a}")),
+            ]
+        });
+        broken(tree, PIECES)
+    }
+
+    const TAGS: &[(&str, &str)] = &[("name", "Calle 5;Main"), ("width", "2.5 m"), ("highway", "a"), ("", "")];
+
+    proptest! {
+        #![proptest_config(config())]
+
+        #[test]
+        fn any_expression_parses_and_evaluates_without_panicking(s in prop_oneof![text(PIECES, 16), expr()]) {
+            if let Ok(e) = parse(&s) {
+                let prop = |_: &str, _: &str| Val::Str("1".into());
+                let _ = eval(&e, &Ctx { tags: TAGS, prop: &prop, obj: &no_obj }).to_text();
+            }
+        }
+    }
+}

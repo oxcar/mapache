@@ -216,7 +216,7 @@ acciones especializadas que aportan los módulos activados.
 | Mi MapCSS | `validator.my_mapcss` |  |  |
 | Guardar mi MapCSS | `validator.set_my_mapcss` | `mapcss` | archivos |
 | Obtener las reglas del validador de JOSM | `validator.get_josm_rules` |  | red, archivos |
-| Historial del objeto | `osm.history` | `id` | red |
+| Historial del objeto | `osm.history` | `id` [`server`] | red |
 | Inspeccionar la selección | `data.inspect` |  |  |
 | Copiar una propiedad de puntos de referencia a vías | `reference.transfer_tag` | `property` [`key`] [`layer`] [`match`] [`meters`] [`overwrite`] |  |
 | Documentación de la etiqueta (sin conexión) | `tag.wiki_card` | `key` [`value`] [`lang`] |  |

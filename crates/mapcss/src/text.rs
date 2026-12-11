@@ -124,7 +124,7 @@ pub fn blocks(src: &str) -> Vec<Block> {
                     break;
                 }
             }
-            let body_end = j.saturating_sub(1).max(body_start).min(b.len());
+            let body_end = if depth == 0 { j - 1 } else { b.len() };
             let head = &src[sel_start..i];
             out.push(Block { selectors: head.trim().to_string(), body: src[body_start..body_end].to_string(), line: own_line(head, sel_line) });
             i = j;
@@ -223,6 +223,13 @@ mod tests {
     }
 
     #[test]
+    fn a_block_never_closed_runs_to_the_end() {
+        assert_eq!(blocks("way { width: 2")[0].body, " width: 2");
+        assert_eq!(blocks("{\u{10a3f}")[0].body, "\u{10a3f}");
+        assert_eq!(blocks("way {}")[0].body, "");
+    }
+
+    #[test]
     fn split_where_plain() {
         assert_eq!(split_at(r#" "a, b", tr("{0}", "x"), [k=","], /a,b/ , "#, b','), [r#""a, b""#, r#"tr("{0}", "x")"#, r#"[k=","]"#, "/a", "b/", ""]);
     }
@@ -235,5 +242,31 @@ mod tests {
         assert_eq!(unquote(" \"a\\\"b\\\\c\" "), "a\"b\\c");
         assert_eq!(unquote("'it\\'s'"), "it's");
         assert_eq!(unquote("plain "), "plain");
+    }
+}
+
+#[cfg(test)]
+mod props {
+    use super::*;
+    use mapache_core::testkit::props::{config, text};
+    use proptest::prelude::*;
+
+    const PIECES: &[&str] = &[
+        "way[highway]", "node", "::casing", "{", "}", ";", ":", ",", " ", "\n", "/*", "*/", "//", "\"", "'", "\\", "\"a;b}\"",
+        "'{'", "width", "color", "#fff", "eval(", ")", "@supports", "@media", "(", "set .x", "url(\"x.svg\")", "é",
+    ];
+
+    proptest! {
+        #![proptest_config(config())]
+
+        #[test]
+        fn any_style_text_reads_without_panicking(s in text(PIECES, 32)) {
+            for b in blocks(&strip_comments(&s)) {
+                let _ = declarations(&b.body);
+                let _ = split_selectors(&b.selectors);
+            }
+            let _ = split_at(&s, b';');
+            let _ = unquote(&s);
+        }
     }
 }

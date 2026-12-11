@@ -312,11 +312,8 @@ impl Extrude {
         let ws = ways(sel);
         let candidates: Vec<mapache_core::WayIdx> = if ws.is_empty() { ds.parent_ways(a).into_iter().filter(|w| ds.way(*w).nodes.contains(&b)).collect() } else { ws };
         for w in candidates {
-            let nodes = &ds.way(w).nodes;
-            for i in 0..nodes.len() - 1 {
-                if (nodes[i] == a && nodes[i + 1] == b) || (nodes[i] == b && nodes[i + 1] == a) {
-                    return Ok((w, i, i + 1));
-                }
+            if let Some(i) = ds.way(w).nodes.windows(2).position(|s| s == [a, b] || s == [b, a]) {
+                return Ok((w, i, i + 1));
             }
         }
         Err("The two nodes aren't next to each other on a way".into())

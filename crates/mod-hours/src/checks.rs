@@ -163,3 +163,44 @@ mod tests {
         assert_eq!(got, [("collection_times", "Invalid collection times"), ("service_times", "Invalid service times")]);
     }
 }
+
+#[cfg(test)]
+mod props {
+    use super::*;
+    use crate::syntax::props::{hours, valid, value, PIECES};
+    use mapache_core::testkit::props::{config, text};
+    use proptest::prelude::*;
+
+    proptest! {
+        #![proptest_config(config())]
+
+        #[test]
+        fn where_any_hours_value_stops_is_inside_it(s in prop_oneof![text(PIECES, 24), value()]) {
+            if let Some(at) = unreadable_at(&s) {
+                prop_assert!(at <= s.len());
+            }
+        }
+
+        #[test]
+        fn any_hours_written_are_read(s in prop_oneof![valid(), value()]) {
+            if let Some(h) = crate::syntax::parse_all(&s) {
+                let written = crate::syntax::format_all(&h);
+                prop_assert_eq!(unreadable_at(&written), None, "{} -> {}", s, written);
+            }
+        }
+
+        #[test]
+        fn hours_the_panel_makes_are_read(h in hours()) {
+            let written = crate::syntax::format_all(&h);
+            prop_assume!(!written.is_empty());
+            prop_assert_eq!(unreadable_at(&written), None, "{:?} -> {}", h, written);
+        }
+
+        #[test]
+        fn where_any_times_value_stops_is_inside_it(s in prop_oneof![text(PIECES, 24), value()]) {
+            if let Some(at) = unreadable_times_at(&s) {
+                prop_assert!(at <= s.len());
+            }
+        }
+    }
+}

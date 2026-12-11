@@ -51,7 +51,9 @@ Cada cambio escribe un valor normalizado y limpio en OSM, por ejemplo
   sobre la semana —*Resto del año* más una pestaña por temporada (**+
   Temporada** añade otra)—. En *Resto del año*, **Sin indicar** omite
   ese día en la etiqueta; dentro de una temporada, **Sin indicar** hace
-  que ese día herede el horario de *Resto del año*.
+  que ese día herede el horario de *Resto del año*. La pestaña de
+  vacaciones escolares no tiene fila de festivos: la sintaxis no permite
+  darles un horario propio durante las vacaciones escolares.
 - **Horas solares**: las horas de salida y puesta de sol se muestran con
   `☀` y se pueden escribir como `sunrise`, `sunset+0:30`, `dawn` o
   `dusk`.

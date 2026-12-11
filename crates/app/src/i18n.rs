@@ -526,6 +526,9 @@ mod tests {
         );
         assert_eq!(tr_msg("Downloaded 5 nodes and 1 ways (5 new, 0 updated, 2 changed on the server since you edited them (kept yours))"), "Descargados 5 nodos y 1 vías (5 nuevos, 0 actualizados, 2 cambiaron en el servidor desde que los editaste (se conservan los tuyos))");
         assert_eq!(tr_msg("Select one way"), "Selecciona una vía");
+        assert_eq!(tr_msg("Copied: 3 relations · 1 way · 20 nodes"), "Copiado: 3 relaciones · 1 vía · 20 nodos");
+        assert_eq!(tr_msg("Copied: 1 way · 20 nodes"), "Copiado: 1 vía · 20 nodos");
+        assert_eq!(tr_msg("Copied: 1 node"), "Copiado: 1 nodo");
         assert_eq!(tr_msg("something nobody wrote"), "something nobody wrote");
         set("en");
         assert_eq!(tr_msg("Join 3 crossings"), "Join 3 crossings");

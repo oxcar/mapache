@@ -179,8 +179,13 @@ See [Keyboard shortcuts](shortcuts.md) for the complete reference.
   other public instances**.
 - **Download Objects** (**File** menu, or **Layers → Add**): paste
   object IDs (`n123, w45, r6`, `way/45`) or openstreetmap.org URLs,
-  each with its type. Before downloading, Mapache shows what it parsed
-  and lets you include:
+  each with its type. Pasting such text on the map (`Ctrl+V` / `⌘V`),
+  copied from another editor or a web page, opens this window with it.
+  An address downloads from its own server: an
+  openstreetmap.org one from OpenStreetMap, even while you work on the
+  development server. IDs alone come from the server in **From**: the
+  active layer's at first, and you can pick another. Before downloading,
+  Mapache shows what it parsed and lets you include:
   - Relation members, plus **Sublevels of member relations** (`∞` fetches
     every nested level of a relation of relations). A superroute's or a
     route master's routes come whole even without sublevels.
@@ -189,8 +194,8 @@ See [Keyboard shortcuts](shortcuts.md) for the complete reference.
 
   The window stays open with progress and a **Cancel** button. If some
   objects fail to download, it reports which ones were deleted on the
-  server (with their last version and a **History** button) or never
-  existed, while still downloading and selecting the rest. You can fix
+  server (with their last version and a **History** button) or don't
+  exist there, while still downloading and selecting the rest. You can fix
   the list and retry, or close the window.
 - **Update Data / Update Selection** (**File** menu): fetch newer
   versions of untouched objects. Use **Download Parent Ways and

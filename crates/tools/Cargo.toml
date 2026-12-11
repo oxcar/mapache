@@ -13,4 +13,5 @@ serde_json.workspace = true
 rustc-hash.workspace = true
 
 [dev-dependencies]
-mapache-core = { workspace = true, features = ["testkit"] }
+mapache-core = { workspace = true, features = ["testkit-proptest"] }
+proptest.workspace = true

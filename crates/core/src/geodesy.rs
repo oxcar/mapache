@@ -327,3 +327,60 @@ mod tests {
         assert!((ea - 10.004).abs() < 0.01, "east {ea}");
     }
 }
+
+#[cfg(test)]
+mod props {
+    use super::*;
+    use crate::testkit::props::{config, coord};
+    use proptest::prelude::*;
+
+    fn point() -> impl Strategy<Value = LatLon> {
+        coord().prop_map(|(lat, lon)| LatLon { lat, lon })
+    }
+
+    fn deg(p: LatLon) -> (f64, f64) {
+        (p.lat(), p.lon())
+    }
+
+    fn ring() -> impl Strategy<Value = (Vec<LatLon>, f64)> {
+        (point(), prop::collection::vec((0.0f64..360.0, 1.0f64..2000.0), 3..10)).prop_map(|(centre, mut at)| {
+            at.sort_by(|a, b| a.0.total_cmp(&b.0));
+            let far = at.iter().map(|a| a.1).fold(0.0, f64::max);
+            (at.iter().map(|&(azi, s)| direct(centre, azi, s)).collect(), far)
+        })
+    }
+
+    proptest! {
+        #![proptest_config(config())]
+
+        #[test]
+        fn going_the_way_from_a_to_b_arrives_at_b(a in point(), b in point()) {
+            let (s, azi) = inverse(a, b);
+            let arrived = direct_deg(deg(a), azi, s);
+            let off = distance_deg(arrived, deg(b));
+            prop_assert!(off < 1e-6, "{off} m off");
+        }
+
+        #[test]
+        fn the_plane_takes_a_point_there_and_back(origin in point(), p in point()) {
+            let plane = Plane::new(origin);
+            let back = plane.to_deg(plane.to_plane(p));
+            let off = distance_deg(back, deg(p));
+            prop_assert!(off < 1e-6, "{off} m off");
+        }
+
+        #[test]
+        fn a_ring_has_one_area_however_it_is_given((pts, far) in ring(), start in any::<usize>()) {
+            let area = ring_area(&pts);
+            prop_assert!(area <= std::f64::consts::PI * far * far * 1.001, "{area} m² in a circle of {far} m");
+            let same = |other: f64| (other - area).abs() <= 1e-9 * area.max(1.0);
+            let k = start % pts.len();
+            let turned: Vec<LatLon> = pts[k..].iter().chain(&pts[..k]).copied().collect();
+            prop_assert!(same(ring_area(&turned)), "started elsewhere: {} m² for {area}", ring_area(&turned));
+            let reversed: Vec<LatLon> = pts.iter().rev().copied().collect();
+            prop_assert!(same(ring_area(&reversed)), "the other way: {} m² for {area}", ring_area(&reversed));
+            let closed: Vec<LatLon> = pts.iter().chain(&pts[..1]).copied().collect();
+            prop_assert!(same(ring_area(&closed)), "closed: {} m² for {area}", ring_area(&closed));
+        }
+    }
+}

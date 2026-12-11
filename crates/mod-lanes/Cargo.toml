@@ -15,3 +15,7 @@ mapache-validator.workspace = true
 mapache-editor.workspace = true
 serde_json.workspace = true
 rustc-hash.workspace = true
+
+[dev-dependencies]
+mapache-core = { workspace = true, features = ["testkit-proptest"] }
+proptest.workspace = true

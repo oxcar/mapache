@@ -489,23 +489,9 @@ mod tests {
     }
 
     #[allow(clippy::type_complexity)]
-    fn indexes(ds: &DataSet) -> (Vec<Option<crate::BBox>>, Vec<Vec<WayIdx>>, Vec<Vec<RelIdx>>, Vec<bool>, Vec<Vec<NodeIdx>>, Vec<Vec<WayIdx>>) {
+    fn indexes(ds: &DataSet) -> crate::testkit::Derived {
         let boxes = [crate::BBox::from_degrees(-90.0, -180.0, 90.0, 180.0), crate::BBox::from_degrees(0.0, -1.0, 0.035, 1.0), crate::BBox::from_degrees(4.0, -1.0, 6.0, 1.0)];
-        let prims = ds.prims();
-        (
-            ds.way_indices().map(|w| ds.way_bbox(w)).collect(),
-            ds.node_indices().map(|n| ds.parent_ways(n)).collect(),
-            prims
-                .map(|p| {
-                    let mut v = ds.relations_of(p).to_vec();
-                    v.sort_unstable();
-                    v
-                })
-                .collect(),
-            ds.node_indices().map(|n| ds.node_in_index(n)).collect(),
-            boxes.iter().map(|b| ds.nodes_in(b)).collect(),
-            boxes.iter().map(|b| ds.ways_in(b)).collect(),
-        )
+        crate::testkit::derived(ds, &boxes)
     }
 
     fn layer_and_download() -> (DataSet, DataSet) {
@@ -771,5 +757,101 @@ mod tests {
         b.apply_all(vec![Edit::Coord { node: n1, coord: LatLon::from_degrees(0.0, 0.2) }]);
         assert_eq!(a.merge_layer(&b).conflicts, 1);
         assert!((a.coord(a.find_node(1).unwrap()).lon() - 0.1).abs() < 1e-9);
+    }
+}
+
+#[cfg(test)]
+mod props {
+    use std::collections::BTreeMap;
+
+    use crate::testkit::props::{command, config, edits, indexes_as_rebuilt, osm_data_and_download};
+    use crate::{flags, DataSet, History, LatLon, Meta, OsmType, Prim, Tags};
+    use proptest::prelude::*;
+
+    fn objects(ds: &DataSet) -> BTreeMap<(OsmType, i64), (Meta, String)> {
+        ds.prims()
+            .filter(|&p| !ds.meta(p).is_incomplete())
+            .map(|p| {
+                let m = ds.meta(p);
+                let what = match p {
+                    Prim::Node(n) => format!("{:?}", ds.node(n).coord),
+                    Prim::Way(w) => format!("{:?}", ds.way(w).nodes.iter().map(|&n| ds.node(n).meta.id).collect::<Vec<_>>()),
+                    Prim::Relation(r) => format!("{:?}", ds.relation(r).members.iter().map(|m| (ds.osm_id(m.prim), ds.str(m.role))).collect::<Vec<_>>()),
+                };
+                let tags: Vec<_> = ds.tag_pairs(p).collect();
+                let line = format!(
+                    "v{} ts {} cs {} {:?} flags {} {tags:?} {what}",
+                    m.version,
+                    m.timestamp,
+                    m.changeset,
+                    ds.str(m.user),
+                    m.flags & (flags::MODIFIED | flags::DELETED)
+                );
+                let id = ds.osm_id(p);
+                ((id.kind, id.id), (m, line))
+            })
+            .collect()
+    }
+
+    proptest! {
+        #![proptest_config(config())]
+
+        #[test]
+        fn a_download_merges_as_the_rules_say(
+            (base, download) in osm_data_and_download(),
+            big in any::<bool>(),
+            commands in edits(),
+            undone in any::<usize>(),
+            live in any::<bool>(),
+        ) {
+            let mut ds = base.build();
+            if big {
+                for i in 0..80 {
+                    ds.load_node(Meta { id: 3000 + i, version: 1, ..Default::default() }, Tags::default(), LatLon::from_degrees(19.435, -99.135));
+                }
+                ds.finish_load();
+            }
+            let mut history = History::default();
+            for ops in &commands {
+                let cmd = command(&mut ds, ops);
+                history.commit(&mut ds, cmd);
+            }
+            for _ in 0..undone % (history.len_done() + 1) {
+                history.undo(&mut ds);
+            }
+
+            let incoming_ds = download.build();
+            let (before, incoming) = (objects(&ds), objects(&incoming_ds));
+            let mut expected = before.clone();
+            let mut replaced = Vec::new();
+            for (k, (m, line)) in &incoming {
+                let take = match before.get(k) {
+                    None => !live || !m.is_deleted(),
+                    Some((l, _)) if l.is_modified() => false,
+                    Some((l, _)) => {
+                        let newer = m.version > l.version;
+                        if newer {
+                            replaced.push(*k);
+                        }
+                        newer
+                    }
+                };
+                if take {
+                    expected.insert(*k, (*m, line.clone()));
+                }
+            }
+            if live { ds.merge_live(&incoming_ds) } else { ds.merge(&incoming_ds) };
+            indexes_as_rebuilt(&mut ds)?;
+            let after = objects(&ds);
+            let lines = |m: &BTreeMap<_, (Meta, String)>| m.iter().map(|(k, (_, l))| (*k, l.clone())).collect::<BTreeMap<_, _>>();
+            prop_assert_eq!(lines(&after), lines(&expected));
+
+            while history.redo(&mut ds).is_some() {}
+            indexes_as_rebuilt(&mut ds)?;
+            let redone = objects(&ds);
+            for k in &replaced {
+                prop_assert_eq!(&redone[k].1, &incoming[k].1, "{:?}: the merge's copy, written over by a redo", k);
+            }
+        }
     }
 }

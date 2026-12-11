@@ -39,8 +39,10 @@ enum Current {
     None,
     Node(Meta, LatLon),
     Way(Meta, Vec<mapache_core::NodeIdx>),
-    Relation(Meta, Vec<Member>),
+    Relation(Meta, Vec<(OsmType, i64, Sym)>),
 }
+
+type ReadRelation = (Meta, Tags, Vec<(OsmType, i64, Sym)>);
 
 struct Attrs<'a> {
     pairs: Vec<(&'a [u8], Cow<'a, str>)>,
@@ -111,7 +113,7 @@ pub fn unescape(s: &str) -> String {
 }
 
 fn meta(a: &Attrs, ds: &mut DataSet) -> Result<Meta, String> {
-    let id: i64 = a.num("id").ok_or("element without id")?;
+    let id = check_id(a.num("id").ok_or("element without id")?)?;
     let mut flags = 0;
     match a.get("action") {
         Some("modify") => flags |= flags::MODIFIED,
@@ -136,6 +138,15 @@ fn meta(a: &Attrs, ds: &mut DataSet) -> Result<Meta, String> {
     })
 }
 
+pub const LOWEST_ID: i64 = -(1 << 53);
+
+pub(crate) fn check_id(id: i64) -> Result<i64, String> {
+    if id < LOWEST_ID {
+        return Err(format!("object id {id} is out of range"));
+    }
+    Ok(id)
+}
+
 pub(crate) fn check_version(id: i64, version: u64) -> Result<u32, String> {
     if version > Meta::MAX_VERSION as u64 {
         return Err(format!("object {id} has version {version}, more than Mapache can keep ({})", Meta::MAX_VERSION));
@@ -156,6 +167,7 @@ pub fn read_with<R: BufRead>(input: R, progress: Option<&Arc<Progress>>) -> Resu
     let mut current = Current::None;
     let mut tags: Vec<(Sym, Sym)> = Vec::new();
     let mut in_remark = false;
+    let mut relations: Vec<ReadRelation> = Vec::new();
 
     loop {
         events = events.wrapping_add(1);
@@ -172,7 +184,7 @@ pub fn read_with<R: BufRead>(input: R, progress: Option<&Arc<Progress>>) -> Resu
             Event::Empty(e) => (e, true),
             Event::End(e) => {
                 match e.name().as_ref() {
-                    "node" | "way" | "relation" => finish(&mut ds, &mut current, &mut tags, &mut stats),
+                    "node" | "way" | "relation" => finish(&mut ds, &mut current, &mut tags, &mut stats, &mut relations),
                     "remark" => in_remark = false,
                     _ => {}
                 }
@@ -222,20 +234,15 @@ pub fn read_with<R: BufRead>(input: R, progress: Option<&Arc<Progress>>) -> Resu
             }
             "nd" => {
                 if let (Current::Way(_, nodes), Some(r)) = (&mut current, a.num::<i64>("ref")) {
-                    nodes.push(ds.load_node_ref(r));
+                    nodes.push(ds.load_node_ref(check_id(r)?));
                 }
             }
             "member" => {
                 if let Current::Relation(_, members) = &mut current {
-                    let id: i64 = a.num("ref").ok_or("member without ref")?;
+                    let id = check_id(a.num("ref").ok_or("member without ref")?)?;
                     let kind = a.get("type").and_then(OsmType::parse).ok_or("bad member type")?;
-                    let prim = match kind {
-                        OsmType::Node => Prim::Node(ds.load_node_ref(id)),
-                        OsmType::Way => Prim::Way(ds.load_way_ref(id)),
-                        OsmType::Relation => Prim::Relation(ds.load_relation_ref(id)),
-                    };
                     let role = ds.intern(a.get("role").unwrap_or(""));
-                    members.push(Member { prim, role });
+                    members.push((kind, id, role));
                 }
             }
             "bounds" => {
@@ -249,11 +256,12 @@ pub fn read_with<R: BufRead>(input: R, progress: Option<&Arc<Progress>>) -> Resu
         }
         drop(a);
         if empty && matches!(name.as_ref(), "node" | "way" | "relation") {
-            finish(&mut ds, &mut current, &mut tags, &mut stats);
+            finish(&mut ds, &mut current, &mut tags, &mut stats, &mut relations);
         }
         buf.clear();
     }
 
+    load_relations(&mut ds, relations);
     if let Some(r) = &mut stats.remark {
         *r = unescape(r.trim());
     }
@@ -269,7 +277,13 @@ pub fn read_with<R: BufRead>(input: R, progress: Option<&Arc<Progress>>) -> Resu
     Ok((ds, stats))
 }
 
-fn finish(ds: &mut DataSet, current: &mut Current, tags: &mut Vec<(Sym, Sym)>, stats: &mut ReadStats) {
+fn finish(
+    ds: &mut DataSet,
+    current: &mut Current,
+    tags: &mut Vec<(Sym, Sym)>,
+    stats: &mut ReadStats,
+    relations: &mut Vec<ReadRelation>,
+) {
     let t: Tags = std::mem::take(tags).into_boxed_slice();
     match std::mem::replace(current, Current::None) {
         Current::Node(m, c) => {
@@ -281,10 +295,30 @@ fn finish(ds: &mut DataSet, current: &mut Current, tags: &mut Vec<(Sym, Sym)>, s
             stats.ways += 1;
         }
         Current::Relation(m, members) => {
-            ds.load_relation(m, t, members);
+            relations.push((m, t, members));
             stats.relations += 1;
         }
         Current::None => {}
+    }
+}
+
+fn load_relations(ds: &mut DataSet, relations: Vec<ReadRelation>) {
+    for (m, _, _) in &relations {
+        ds.load_relation_ref(m.id);
+    }
+    for (m, t, members) in relations {
+        let members = members
+            .into_iter()
+            .map(|(kind, id, role)| {
+                let prim = match kind {
+                    OsmType::Node => Prim::Node(ds.load_node_ref(id)),
+                    OsmType::Way => Prim::Way(ds.load_way_ref(id)),
+                    OsmType::Relation => Prim::Relation(ds.load_relation_ref(id)),
+                };
+                Member { prim, role }
+            })
+            .collect();
+        ds.load_relation(m, t, members);
     }
 }
 
@@ -475,6 +509,23 @@ mod tests {
     }
 
     #[test]
+    fn relations_naming_each_other_keep_their_order() {
+        let xml = r#"<osm version='0.6'>
+  <relation id='1' version='1'><member type='relation' ref='2' role=''/></relation>
+  <relation id='2' version='1'><member type='relation' ref='1' role=''/></relation>
+</osm>"#;
+        let (ds, _) = read(xml.as_bytes()).unwrap();
+        let mut out = Vec::new();
+        write(&ds, &mut out).unwrap();
+        let text = String::from_utf8(out).unwrap();
+        let (one, two) = (text.find("relation id=\"1\"").unwrap(), text.find("relation id=\"2\"").unwrap());
+        assert!(one < two, "{text}");
+        let r1 = ds.find(OsmId { kind: OsmType::Relation, id: 1 }).unwrap();
+        let Prim::Relation(r1) = r1 else { panic!() };
+        assert_eq!(ds.osm_id(ds.relation(r1).members[0].prim).id, 2);
+    }
+
+    #[test]
     fn tags_outside_objects_are_ignored() {
         let xml = r#"<osm version='0.6'>
   <area id='3600000001'><tag k='name' v='Somewhere'/><tag k='boundary' v='administrative'/></area>
@@ -572,10 +623,101 @@ mod tests {
     }
 
     #[test]
+    fn the_lowest_ids_are_refused() {
+        let (mut ds, _) = read(format!("<osm version='0.6'><node id='{LOWEST_ID}' lat='1' lon='2'/></osm>").as_bytes()).unwrap();
+        assert!(ds.find(OsmId { kind: OsmType::Node, id: LOWEST_ID }).is_some());
+        let n = ds.alloc_node(mapache_core::LatLon::from_degrees(1.0, 2.0));
+        assert_eq!(ds.node(n).meta.id, LOWEST_ID - 1);
+        let (layer, _) = read(format!("<osm version='0.6'><node id='{LOWEST_ID}' lat='1' lon='2'/></osm>").as_bytes()).unwrap();
+        ds.merge_layer(&layer);
+        for id in [LOWEST_ID - 1, i64::MIN + 1, i64::MIN] {
+            for kind in ["node lat='1' lon='2'", "way", "relation"] {
+                let Err(err) = read(format!("<osm version='0.6'><{kind} id='{id}'/></osm>").as_bytes()) else { panic!("{kind} {id} read") };
+                assert!(err.contains("out of range"), "{err}");
+            }
+            for refs in [format!("<way id='1'><nd ref='{id}'/></way>"), format!("<relation id='1'><member type='node' ref='{id}' role=''/></relation>")] {
+                let Err(err) = read(format!("<osm version='0.6'>{refs}</osm>").as_bytes()) else { panic!("{refs} read") };
+                assert!(err.contains("out of range"), "{err}");
+            }
+        }
+    }
+
+    #[test]
+    fn new_objects_skip_the_ids_of_objects_not_loaded() {
+        let xml = "<osm version='0.6'><way id='-1'><nd ref='-5'/></way><relation id='-2'><member type='relation' ref='-7' role=''/></relation></osm>";
+        let (mut ds, _) = read(xml.as_bytes()).unwrap();
+        let n = ds.alloc_node(mapache_core::LatLon::from_degrees(1.0, 2.0));
+        assert_eq!(ds.node(n).meta.id, -8);
+    }
+
+    #[test]
     fn coord_formatting() {
         assert_eq!(coord(15_000_000), "1.5");
         assert_eq!(coord(-5_000_000), "-0.5");
         assert_eq!(coord(0), "0");
         assert_eq!(coord(123), "0.0000123");
+    }
+}
+
+#[cfg(test)]
+pub(crate) mod props {
+    use super::*;
+    use mapache_core::testkit::props::{broken, config, text};
+    use proptest::prelude::*;
+
+    pub(crate) const PIECES: &[&str] = &[
+        "<", ">", "/>", "</", "<?xml version='1.0'?>", "<osm version='0.6'>", "</osm>", "<node", "</node>", "<way", "</way>",
+        "<relation", "</relation>", "<tag", "<nd", "<member", "<bounds", " id='1'", " lat='1.5'", " lon='2.5'", " ref='1'",
+        " k='a'", " v='b'", " type='way'", " role=''", " action='delete'", " version='2'", " visible='false'", "'", "\"", "=", " ",
+        "&amp;", "&lt;", "&bogus;", "&#0;", "&#x10FFFF;", "&#xD800;", "<![CDATA[", "]]>", "<!--", "-->", "\u{0}", "é",
+    ];
+
+    const VALUES: &[&str] = &[
+        "1", "-1", "0", "2.5", "-90", "90.0000001", "180", "-180.5", "1e999", "NaN", "inf", "", "abc", "99999999999999999999",
+        "-9223372036854775808", "4294967296", "2020-01-02T03:04:05Z", "2020-13-45", "a&amp;b", "&lt;x&gt;", "&#233;", "true",
+    ];
+
+    fn attr(names: &'static [&'static str]) -> impl Strategy<Value = String> {
+        prop::collection::vec((prop::sample::select(names), prop::sample::select(VALUES)), 0..names.len() + 1)
+            .prop_map(|a| a.iter().map(|(k, v)| format!(" {k}=\"{v}\"")).collect())
+    }
+
+    pub(crate) fn element() -> impl Strategy<Value = String> {
+        const META: &[&str] = &["id", "version", "timestamp", "changeset", "user", "uid", "action", "visible"];
+        const NODE: &[&str] = &["id", "lat", "lon", "version", "timestamp", "changeset", "user", "uid", "action", "visible"];
+        let tags = prop::collection::vec(attr(&["k", "v"]).prop_map(|a| format!("<tag{a}/>")), 0..3).prop_map(|t| t.concat()).boxed();
+        let nds = prop::collection::vec(attr(&["ref"]).prop_map(|a| format!("<nd{a}/>")), 0..4).prop_map(|t| t.concat());
+        let members = prop::collection::vec(
+            (prop::sample::select(&["node", "way", "relation", "area", ""][..]), attr(&["ref", "role"]))
+                .prop_map(|(t, a)| format!("<member type=\"{t}\"{a}/>")),
+            0..4,
+        )
+        .prop_map(|m| m.concat());
+        prop_oneof![
+            (attr(NODE), tags.clone()).prop_map(|(a, t)| if t.is_empty() { format!("<node{a}/>") } else { format!("<node{a}>{t}</node>") }),
+            (attr(META), nds, tags.clone()).prop_map(|(a, n, t)| format!("<way{a}>{n}{t}</way>")),
+            (attr(META), members, tags).prop_map(|(a, m, t)| format!("<relation{a}>{m}{t}</relation>")),
+        ]
+    }
+
+    fn file() -> impl Strategy<Value = String> {
+        let bounds = prop::option::of(attr(&["minlat", "minlon", "maxlat", "maxlon"]).prop_map(|a| format!("<bounds{a}/>")));
+        let doc = (bounds, prop::collection::vec(element(), 0..6))
+            .prop_map(|(b, e)| format!("<?xml version='1.0'?><osm version='0.6'>{}{}</osm>", b.unwrap_or_default(), e.concat()));
+        broken(doc, PIECES)
+    }
+
+    proptest! {
+        #![proptest_config(config())]
+
+        #[test]
+        fn any_osm_file_reads_without_panicking(s in prop_oneof![text(PIECES, 24), file()]) {
+            let _ = read(s.as_bytes());
+        }
+
+        #[test]
+        fn any_bytes_read_without_panicking(b in prop::collection::vec(any::<u8>(), 0..256)) {
+            let _ = read(&b[..]);
+        }
     }
 }

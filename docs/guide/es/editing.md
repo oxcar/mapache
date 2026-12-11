@@ -195,8 +195,13 @@ ambos editores. Consulta la referencia completa en
   públicas**.
 - **Descargar objetos** (menú **Archivo** o **Capas → Añadir**): pega ID
   de objetos (`n123, w45, r6`, `way/45`) o URL de openstreetmap.org,
-  cada uno con su tipo. Antes de descargar te muestra lo que ha
-  interpretado y te permite incluir:
+  cada uno con su tipo. Si pegas ese texto en el mapa (`Ctrl+V` /
+  `⌘V`), copiado de otro editor o de una página web, se abre esta
+  ventana con él. Una URL descarga de su propio servidor: una de
+  openstreetmap.org, de OpenStreetMap, aunque estés trabajando con el
+  servidor de desarrollo. Los ID solos vienen del servidor de **Desde**:
+  al principio el de la capa activa, y puedes elegir otro. Antes de
+  descargar te muestra lo que ha interpretado y te permite incluir:
   - Los miembros de las relaciones, junto con **Subniveles de las
     relaciones miembro** (`∞` descarga todos los niveles de una relación
     de relaciones). Las rutas de una superruta o de una ruta maestra
@@ -206,8 +211,8 @@ ambos editores. Consulta la referencia completa en
 
   La ventana permanece abierta con el progreso y un botón **Cancelar**.
   Si algún objeto no se puede descargar, indica si fue borrado en el
-  servidor (con su última versión y un botón **Historial**) o si nunca
-  existió, mientras descarga y selecciona igualmente el resto. Puedes
+  servidor (con su última versión y un botón **Historial**) o si no
+  existe ahí, mientras descarga y selecciona igualmente el resto. Puedes
   corregir la lista y volver a intentarlo, o cerrar la ventana.
 - **Actualizar datos / Actualizar selección** (menú **Archivo**): trae
   versiones más recientes de los objetos que no has tocado. Usa

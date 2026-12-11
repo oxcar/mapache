@@ -1125,3 +1125,55 @@ mod count_tests {
         assert!(ds.value_counts("nope").is_empty());
     }
 }
+
+#[cfg(test)]
+mod props {
+    use super::*;
+    use crate::testkit::props::{broken, config, text};
+    use crate::testkit::Builder;
+    use proptest::prelude::*;
+
+    const TERMS: &[&str] = &[
+        "highway=footway|path", "kerb", "-name", "|incline|>8%", "width<=1.2m", "lanes>2", "maxspeed<30km/h", "incline>=0",
+        "ref~/^A-?\\d+$/i", "name~main", "type:way", "closed", "untagged", "only:type,name", "in:way", "-in:relation",
+        "in:type=route", "name!=Main", "surface!=asphalt|concrete", "name!~main", "ref!~/^A/i", "turn:lanes=\"left|through\"",
+        "name=\"Main Street\"", "name:*", "new", "n-1", "id:5", "user:a",
+    ];
+    const PIECES: &[&str] = &[
+        "=", "!=", "~", "!~", "<", "<=", ">", ">=", "|", "-", ":", "*", "/", "/i", "(", ")", "\"", "%", "m", "km/h", "1.2", "-0",
+        "1e400", " ", " OR ", " | ", "highway", "in:", "only:", "type:", "é",
+    ];
+
+    fn data() -> &'static DataSet {
+        static DATA: std::sync::OnceLock<DataSet> = std::sync::OnceLock::new();
+        DATA.get_or_init(|| {
+            let mut b = Builder::new();
+            let n = b.node(1.0, 2.0, &[("highway", "footway"), ("width", "1.2 m"), ("incline", "-8%")]);
+            let m = b.point(1.0, 2.001);
+            let w = b.way(&[n, m], &[("name", "Main Street"), ("lanes", "x")]);
+            b.rel(&[(Prim::Way(w), "outer"), (Prim::Node(n), "")], &[("type", "route")]);
+            b.done()
+        })
+    }
+
+    fn query() -> impl Strategy<Value = String> {
+        let group = prop::collection::vec(prop::sample::select(TERMS), 1..4).prop_map(|t| t.join(" "));
+        let sep = prop::sample::select(&[" | ", " OR "][..]);
+        let q = (group.clone(), prop::collection::vec((sep, group), 0..3))
+            .prop_map(|(first, rest)| rest.into_iter().fold(first, |q, (sep, g)| q + sep + &g));
+        broken(q, PIECES)
+    }
+
+    proptest! {
+        #![proptest_config(config())]
+
+        #[test]
+        fn any_query_parses_and_runs_without_panicking(s in prop_oneof![text(PIECES, 16), query()]) {
+            let _ = Query::looks_like_query(&s);
+            if let Ok(q) = Query::parse(&s) {
+                let _ = q.run(data());
+                let _ = q.to_overpass("{{bbox}}");
+            }
+        }
+    }
+}

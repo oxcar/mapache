@@ -211,7 +211,7 @@ enabled modules.
 | My MapCSS | `validator.my_mapcss` |  |  |
 | Set my MapCSS | `validator.set_my_mapcss` | `mapcss` | files |
 | Get JOSM's validator rules | `validator.get_josm_rules` |  | network, files |
-| Object history | `osm.history` | `id` | network |
+| Object history | `osm.history` | `id` [`server`] | network |
 | Inspect the selection | `data.inspect` |  |  |
 | Copy a property from reference points to ways | `reference.transfer_tag` | `property` [`key`] [`layer`] [`match`] [`meters`] [`overwrite`] |  |
 | Tag documentation (offline) | `tag.wiki_card` | `key` [`value`] [`lang`] |  |

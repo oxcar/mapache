@@ -34,15 +34,16 @@ pub fn shortcut(s: &str) -> String {
     if cfg!(target_os = "macos") {
         mac_shortcut(s)
     } else {
-        s.split('+').map(|p| if p == "Cmd" { "Ctrl" } else { key_symbol(p) }).collect::<Vec<_>>().join("+")
+        s.split('+').map(|p| if p == "Cmd" || p == "Control" { "Ctrl" } else { key_symbol(p) }).collect::<Vec<_>>().join("+")
     }
 }
 
 fn mac_shortcut(s: &str) -> String {
     let rank = |p: &str| match p {
-        "Alt" => Some(0),
-        "Shift" => Some(1),
-        "Cmd" | "Ctrl" => Some(2),
+        "Control" => Some(0),
+        "Alt" => Some(1),
+        "Shift" => Some(2),
+        "Cmd" | "Ctrl" => Some(3),
         _ => None,
     };
     let mut mods: Vec<&str> = s.split('+').filter(|p| rank(p).is_some()).collect();
@@ -56,6 +57,7 @@ fn mac_shortcut(s: &str) -> String {
     });
     mods.iter()
         .map(|p| match *p {
+            "Control" => "⌃",
             "Alt" => "⌥",
             "Shift" => "⇧",
             _ => "⌘",

@@ -17,8 +17,7 @@ varias capas de imágenes, cada una con su propia opacidad.
   flechas para subirla o bajarla. Para alternar entre dos capas (por
   ejemplo, una ortofoto antigua y una reciente), ejecuta **Rotar las
   capas de imágenes** desde la paleta de comandos para pasar la superior
-  debajo de las demás (con **Atajos al estilo de JOSM**, es la tecla a
-  la izquierda del `1`).
+  debajo de las demás.
 - **Atenuar mapas basados en OSM**: los mapas dibujados a partir de OSM
   (como OpenStreetMap Carto) se atenúan automáticamente sobre las zonas
   descargadas para que tus datos destaquen con claridad (en un archivo

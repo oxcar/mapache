@@ -220,6 +220,9 @@ impl Tool for Combine {
         if ws.len() < 2 {
             return Err("Select at least two ways".into());
         }
+        if ws.iter().any(|&w| ds.way(w).nodes.len() < 2) {
+            return Err("Each way needs two nodes or more".into());
+        }
         chain(ds, &ws).map(|_| ())
     }
     fn run(&self, ds: &mut DataSet, sel: &[Prim], _: &Value) -> Result<Output, String> {
@@ -354,6 +357,19 @@ impl Tool for Unglue {
 mod tests {
     use super::*;
     use crate::testutil::*;
+
+    #[test]
+    fn ways_with_no_nodes_are_refused_not_a_crash() {
+        let mut b = B::new();
+        let (x, y) = (b.point(0.0, 0.0), b.point(0.0, 0.001));
+        let (empty, line) = (b.way(&[], &[]), b.way(&[x, y], &[]));
+        let mut ds = b.done();
+        for sel in [[w(empty), w(line)], [w(line), w(empty)]] {
+            assert!(Combine.run(&mut ds, &sel, &Value::Null).is_err());
+        }
+        let ext = crate::geometry::Extrude;
+        assert!(ext.run(&mut ds, &[n(x), n(y), w(empty)], &Value::Null).is_err());
+    }
 
     #[test]
     fn split_open_way_in_two() {

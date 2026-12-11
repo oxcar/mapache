@@ -64,7 +64,8 @@ fn perpendicular_pair(ds: &DataSet, sel: &[Prim]) -> Result<(WayIdx, WayIdx), St
         return Err("Select two ways. The first stays, the second turns".into());
     }
     let (a, b) = (ws[0], ws[1]);
-    if ds.way(a).nodes.len() < 2 || ds.way(b).nodes.len() < 2 {
+    let distinct = |w: WayIdx| ds.way(w).nodes.iter().collect::<std::collections::HashSet<_>>().len();
+    if distinct(a) < 2 || distinct(b) < 2 {
         return Err("Each way needs two nodes or more".into());
     }
     let shared = ds.way(b).nodes.iter().filter(|n| ds.way(a).nodes.contains(n)).collect::<std::collections::HashSet<_>>().len();
@@ -303,6 +304,17 @@ mod tests {
     fn lat_lon(ds: &DataSet, x: NodeIdx) -> (f64, f64) {
         let c = ds.coord(x);
         (c.lat(), c.lon())
+    }
+
+    #[test]
+    fn a_way_of_one_node_repeated_isnt_turned() {
+        let mut b = B::new();
+        let (x, y, z) = (b.point(0.0, 0.0), b.point(0.0, 0.001), b.point(0.001, 0.0));
+        let first = b.way(&[x, y], &[]);
+        let same = b.way(&[z, z, z, z], &[]);
+        let mut ds = b.done();
+        let err = Perpendicular.run(&mut ds, &[w(first), w(same)], &Value::Null).err().unwrap();
+        assert!(err.contains("two nodes or more"), "{err}");
     }
 
     #[test]

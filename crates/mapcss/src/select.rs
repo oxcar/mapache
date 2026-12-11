@@ -527,3 +527,65 @@ mod tests {
         assert!(parse_selector("way[a] > node > node", Options::default()).is_err());
     }
 }
+
+#[cfg(test)]
+pub(crate) mod props {
+    use super::*;
+    use mapache_core::testkit::props::{broken, config, from_pieces, text};
+    use proptest::prelude::*;
+
+    pub(crate) const PIECES: &[&str] = &[
+        "node", "way", "area", "relation", "*", "canvas", "meta", "[", "]", "highway", "name", "\"a b\"", "=", "!=", "^=", "$=", "*=",
+        "~=", "=~", "!~", "<", ">=", "/a|b/", "/[/", "/x/i", "?", "?!", "!", "prop(", "eval(", "tag(", ")", ":closed", ":new",
+        ":selected", ":sameTags", ":righthandtraffic", "!:", "::casing", "::", ".x", "!.y", "|z14-", "|z-16", "|z14-17", "|z", "|z99999-",
+        " > ", " >", "[role=stop]", " ∈ ", " ⊆ ", " ", ",", "5", "-3", "2.5", "é",
+    ];
+
+    fn cond() -> impl Strategy<Value = String> {
+        let key = prop::sample::select(&["highway", "name", "\"a b\"", "building:levels", "prop(x)"][..]);
+        let op = prop::sample::select(&["=", "!=", "^=", "$=", "*=", "~=", "<", ">=", "=~", "!~"][..]);
+        let value = prop::sample::select(&["5", "-3", "2.5", "yes", "\"a b\"", "/a|b/", "/x/i", "*", ""][..]);
+        prop_oneof![
+            key.clone().prop_map(|k| format!("[{k}]")),
+            key.clone().prop_map(|k| format!("[!{k}]")),
+            key.clone().prop_map(|k| format!("[{k}?]")),
+            (key, op, value).prop_map(|(k, op, v)| format!("[{k}{op}{v}]")),
+            crate::eval::props::expr().prop_map(|e| format!("[eval({e})]")),
+        ]
+    }
+
+    pub(crate) fn selector() -> impl Strategy<Value = String> {
+        let kind = prop::sample::select(&["node", "way", "area", "relation", "*", "canvas", "meta"][..]);
+        let zoom = prop::sample::select(&["|z14-", "|z-16", "|z14-17", "|z15"][..]);
+        let pseudo = prop::sample::select(&[":closed", ":new", ":selected", "!:righthandtraffic", ".x", "!.y"][..]);
+        let simple = (kind, prop::collection::vec(cond(), 0..3), prop::option::of(zoom), prop::collection::vec(pseudo, 0..2))
+            .prop_map(|(k, c, z, p)| format!("{k}{}{}{}", c.concat(), z.unwrap_or(""), p.concat()))
+            .boxed();
+        let link = prop::sample::select(&[" > ", " ", " >[role=stop] ", " ∈ ", " ⊆ "][..]);
+        let chain = (simple.clone(), prop::collection::vec((link, simple), 0..3), prop::option::of(Just("::casing")))
+            .prop_map(|(first, rest, layer)| {
+                let mut s = first;
+                for (l, x) in rest {
+                    s.push_str(l);
+                    s.push_str(&x);
+                }
+                s + layer.unwrap_or("")
+            });
+        broken(chain, PIECES)
+    }
+
+    proptest! {
+        #![proptest_config(config())]
+
+        #[test]
+        fn any_selector_parses_without_panicking(s in prop_oneof![text(PIECES, 16), selector()], approximate: bool, props: bool) {
+            let _ = parse_selector(&s, Options { approximate, props });
+        }
+
+        #[test]
+        fn any_condition_parses_without_panicking(s in prop_oneof![text(PIECES, 8), from_pieces(PIECES, 8).prop_map(|c| format!("[{c}]")), broken(cond(), PIECES)]) {
+            let _ = parse_cond(&s);
+            let _ = parse_cond(s.trim_start_matches('[').trim_end_matches(']'));
+        }
+    }
+}
