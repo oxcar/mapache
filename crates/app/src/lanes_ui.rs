@@ -1,3 +1,4 @@
+use crate::props::PanelCx;
 use eframe::egui::{self, Color32, Pos2, RichText, Sense, Shape, Stroke, Vec2};
 use mapache_editor::module::{ConnectivityPanel, LanesPanel, PanelLane};
 use mapache_editor::ActionCall;
@@ -320,28 +321,17 @@ fn sides(ui: &mut egui::Ui, m: f32, label: impl Into<egui::WidgetText>, mut cell
 }
 
 fn middle_width(ui: &egui::Ui, labels: &[&str]) -> f32 {
-    let font = egui::TextStyle::Body.resolve(ui.style());
-    labels.iter().map(|t| ui.fonts_mut(|f| f.layout_no_wrap(t.to_string(), font.clone(), egui::Color32::WHITE).size().x)).fold(0.0, f32::max) + 2.0 * crate::theme::space::S
+    crate::ui::col_width(ui, labels, false) + 2.0 * crate::theme::space::S
 }
 
 fn pick_combo(ui: &mut egui::Ui, id: impl std::hash::Hash + std::fmt::Debug, w: f32, blank: bool, now: Option<&str>, options: &[(&str, &str)]) -> Option<Option<String>> {
-    let shown = match now {
-        None => "—".to_string(),
-        Some(v) => options.iter().find(|c| c.0 == v).map_or(v.to_string(), |c| tr(c.1).to_string()),
-    };
-    let mut pick = now.map(str::to_string);
-    egui::ComboBox::from_id_salt(id).width(w).truncate().selected_text(shown).show_ui(ui, |ui| {
-        if blank {
-            ui.selectable_value(&mut pick, None, "—");
-        }
-        for (v, n) in options {
-            ui.selectable_value(&mut pick, Some(v.to_string()), tr(n));
-        }
-    });
-    (pick.as_deref() != now).then_some(pick)
+    let names: Vec<(&str, egui::WidgetText)> = options.iter().map(|(v, n)| (*v, tr(n).into())).collect();
+    let combo = crate::ui::ValueCombo::new(id, now).width(w);
+    if blank { combo.blank() } else { combo }.show(ui, &names)
 }
 
-pub fn show(ui: &mut egui::Ui, p: &LanesPanel, ds: &mapache_core::DataSet, summary: &str, out: &mut Vec<ActionCall>) {
+pub fn show(ui: &mut egui::Ui, p: &LanesPanel, ds: &mapache_core::DataSet, summary: &str, cx: &mut PanelCx) {
+    let out = &mut *cx.out;
     let key = pick_key(&p.way);
     let mut pick: Option<(String, usize)> = ui.data(|d| d.get_temp(key)).flatten();
     let call = |dir: &str, k: &str, lane: Option<usize>, v: Option<String>| ActionCall::new(&p.action, json!({ "way": p.way, "direction": dir, "key": k, "lane": lane, "value": v }));
@@ -738,7 +728,7 @@ pub fn show(ui: &mut egui::Ui, p: &LanesPanel, ds: &mapache_core::DataSet, summa
         let one_lane = p.tagged && p.oneway == 0 && nf + nb + nc as usize == 1;
         let undividable = p.oneway != 0 || one_lane;
         let painted_line = p.divider.as_deref().is_some_and(|d| mapache_mod_lanes::tags::PAINTED_DIVIDERS.contains(&d));
-        egui::Grid::new(("lanes_paint", p.way.as_str())).num_columns(2).show(ui, |ui| {
+        crate::ui::FormGrid::new(("lanes_paint", p.way.as_str())).tight().show(ui, |ui| {
             ui.label(tr("Lane markings")).on_hover_text("lane_markings");
             if let Some(v) = crate::ui::segmented_pick(ui, !unpainted, &[(true, tr("Yes")), (false, tr("No"))]) {
                 out.push(call("forward", "markings", None, Some(if v { "yes" } else { "no" }.into())));
@@ -746,17 +736,8 @@ pub fn show(ui: &mut egui::Ui, p: &LanesPanel, ds: &mapache_core::DataSet, summa
             ui.end_row();
             if !undividable && (!centre || p.divider.is_some()) {
                 ui.label(tr("Center line")).on_hover_text("divider");
-                let names = [("no", tr("None")), ("dashed_line", trc("centre line", "Dashed")), ("solid_line", trc("centre line", "Solid")), ("double_solid_line", trc("centre line", "Double solid"))];
-                let now = p.divider.as_deref();
-                let shown = now.map_or("—".to_string(), |v| names.iter().find(|n| n.0 == v).map_or(v.to_string(), |n| n.1.to_string()));
-                let mut pick = now.map(str::to_string);
-                egui::ComboBox::from_id_salt(("lanes_divider", p.way.as_str())).selected_text(shown).show_ui(ui, |ui| {
-                    ui.selectable_value(&mut pick, None, "—");
-                    for (v, n) in &names {
-                        ui.selectable_value(&mut pick, Some(v.to_string()), *n);
-                    }
-                });
-                if pick.as_deref() != now {
+                let names = [("no", tr("None").into()), ("dashed_line", trc("centre line", "Dashed").into()), ("solid_line", trc("centre line", "Solid").into()), ("double_solid_line", trc("centre line", "Double solid").into())];
+                if let Some(pick) = crate::ui::ValueCombo::new(("lanes_divider", p.way.as_str()), p.divider.as_deref()).blank().show(ui, &names) {
                     out.push(call("forward", "divider", None, pick));
                 }
                 ui.end_row();
@@ -764,7 +745,7 @@ pub fn show(ui: &mut egui::Ui, p: &LanesPanel, ds: &mapache_core::DataSet, summa
         });
         if unpainted && painted_line && !undividable {
             ui.horizontal_wrapped(|ui| {
-                crate::theme::problem(ui, tr("A painted center line on a road without lane markings"));
+                crate::ui::notice(ui, crate::ui::Status::Warning, tr("A painted center line on a road without lane markings"));
                 if ui.button(tr("Remove the center line")).clicked() {
                     out.push(call("forward", "divider", None, None));
                 }
@@ -775,8 +756,8 @@ pub fn show(ui: &mut egui::Ui, p: &LanesPanel, ds: &mapache_core::DataSet, summa
         }
         if undividable && p.divider.is_some() {
             ui.horizontal_wrapped(|ui| {
-                let says = if p.oneway != 0 { tr("divider on a one-way road: it is the line between two ways") } else { tr("divider on a road with one lane: it is the line between two ways") };
-                crate::theme::problem(ui, says);
+                let says = if p.oneway != 0 { tr("divider on a one-way road (it is the line between two ways)") } else { tr("divider on a road with one lane (it is the line between two ways)") };
+                crate::ui::notice(ui, crate::ui::Status::Warning, says);
                 if ui.button(tr("Remove divider")).clicked() {
                     out.push(call("forward", "divider", None, None));
                 }
@@ -784,7 +765,7 @@ pub fn show(ui: &mut egui::Ui, p: &LanesPanel, ds: &mapache_core::DataSet, summa
         }
         if p.lanes_zero {
             ui.horizontal_wrapped(|ui| {
-                crate::theme::problem(ui, tr("lanes=0 isn't a count: a road without lane markings says lane_markings=no"));
+                crate::ui::notice(ui, crate::ui::Status::Warning, tr("lanes=0 isn't a count. A road without lane markings says lane_markings=no"));
                 if ui.button(tr("Use lane_markings=no")).clicked() {
                     out.push(call("forward", "markings", None, Some("no".into())));
                 }
@@ -797,8 +778,7 @@ pub fn show(ui: &mut egui::Ui, p: &LanesPanel, ds: &mapache_core::DataSet, summa
         Some((dir, i, lane)) => {
             ui.add_space(crate::theme::space::S);
             let mut back = false;
-            crate::theme::block_frame(ui).show(ui, |ui| {
-                ui.set_width(ui.available_width());
+            crate::theme::block(ui, |ui| {
                 if ui.button(icons::with("arrow-left", tr("Whole road"))).on_hover_text(tr("Back to what belongs to the whole road")).clicked() {
                     back = true;
                 }
@@ -812,13 +792,12 @@ pub fn show(ui: &mut egui::Ui, p: &LanesPanel, ds: &mapache_core::DataSet, summa
                     ui.label(tr("Width"));
                     let now = lane.width.unwrap_or(p.lane_width);
                     let step = |m: f32| Some(format!("{}", ((m * 4.0).round() / 4.0).clamp(1.0, 8.0)));
-                    if ui.add_enabled(now > 1.0, egui::Button::new(icons::icon("minus"))).clicked() {
-                        out.push(call(&dir, "width", Some(i), step(now - 0.25)));
-                    }
                     let text = trf("{m} m", &[("m", &format!("{:.2}", now))]);
-                    ui.label(if lane.width.is_some() { RichText::new(text).strong() } else { RichText::new(text).weak() });
-                    if ui.add_enabled(now < 8.0, egui::Button::new(icons::icon("plus"))).clicked() {
-                        out.push(call(&dir, "width", Some(i), step(now + 0.25)));
+                    let by = crate::ui::stepper(ui, now > 1.0, now < 8.0, |ui| {
+                        ui.label(if lane.width.is_some() { RichText::new(text).strong() } else { RichText::new(text).weak() });
+                    });
+                    if by != 0 {
+                        out.push(call(&dir, "width", Some(i), step(now + by as f32 * 0.25)));
                     }
                     if lane.width.is_some() && crate::theme::icon_button(ui, "x").on_hover_text(tr("Width not said")).clicked() {
                         out.push(call(&dir, "width", Some(i), None));
@@ -865,19 +844,13 @@ pub fn show(ui: &mut egui::Ui, p: &LanesPanel, ds: &mapache_core::DataSet, summa
                 }
                 let said = lane.access.iter().filter(|v| !v.is_empty()).count();
                 if crate::theme::collapsible_with(ui, "lanes.access", tr("Who can use it"), (said > 0).then_some(said), said > 0, |_| {}) {
-                    egui::Grid::new(("lanes_access", p.way.as_str(), dir.as_str(), i)).num_columns(2).show(ui, |ui| {
+                    crate::ui::FormGrid::new(("lanes_access", p.way.as_str(), dir.as_str(), i)).tight().show(ui, |ui| {
                         for (m, mode) in mapache_mod_lanes::tags::MODES.iter().enumerate() {
                             ui.label(tr(MODE_NAMES[m])).on_hover_text(format!("{mode}:lanes"));
-                            let now = lane.access.get(m).map(String::as_str).unwrap_or("");
-                            let mut pick = now.to_string();
-                            egui::ComboBox::from_id_salt(("lane_access", m)).selected_text(if now.is_empty() { "—".to_string() } else { now.to_string() }).show_ui(ui, |ui| {
-                                ui.selectable_value(&mut pick, String::new(), "—");
-                                for v in mapache_mod_lanes::tags::ACCESS_VALUES {
-                                    ui.selectable_value(&mut pick, v.to_string(), *v);
-                                }
-                            });
-                            if pick != now {
-                                out.push(ActionCall::new(&p.action, json!({ "way": p.way, "direction": dir, "key": "access", "mode": mode, "lane": i, "value": (!pick.is_empty()).then_some(pick) })));
+                            let now = lane.access.get(m).map(String::as_str).filter(|v| !v.is_empty());
+                            let values: Vec<(&str, egui::WidgetText)> = mapache_mod_lanes::tags::ACCESS_VALUES.iter().map(|v| (*v, (*v).into())).collect();
+                            if let Some(pick) = crate::ui::ValueCombo::new(("lane_access", m), now).blank().show(ui, &values) {
+                                out.push(ActionCall::new(&p.action, json!({ "way": p.way, "direction": dir, "key": "access", "mode": mode, "lane": i, "value": pick })));
                             }
                             ui.end_row();
                         }
@@ -897,7 +870,8 @@ pub(crate) fn turned(painter: &egui::Painter, text: String, c: Pos2, travel: Vec
     crate::theme::turned(painter.layout_no_wrap(text, egui::FontId::proportional(size), color), c, travel.x.atan2(-travel.y), color)
 }
 
-pub fn show_connectivity(ui: &mut egui::Ui, c: &ConnectivityPanel, out: &mut Vec<ActionCall>) {
+pub fn show_connectivity(ui: &mut egui::Ui, c: &ConnectivityPanel, cx: &mut PanelCx) {
+    let out = &mut *cx.out;
     use mapache_mod_lanes::connectivity::{format, parse, LaneId, Links};
     if c.through > 0 {
         ui.label(crate::theme::hint(tr("A road goes through the junction. Split it here to connect its lanes.")));
@@ -907,7 +881,7 @@ pub fn show_connectivity(ui: &mut egui::Ui, c: &ConnectivityPanel, out: &mut Vec
     }
     let ins: Vec<usize> = (0..c.arms.len()).filter(|&i| c.arms[i].lanes_in > 0).collect();
     if ins.is_empty() {
-        ui.label(crate::theme::hint(tr("No lanes come into this junction.")));
+        crate::ui::empty_state(ui, tr("No lanes come into this junction."));
         return;
     }
     let key = egui::Id::unique(("lanes_conn_from", c.node.as_str()));

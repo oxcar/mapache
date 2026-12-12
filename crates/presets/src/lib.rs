@@ -506,6 +506,21 @@ pub fn geometries_for(ds: &DataSet, p: Prim) -> Vec<Geometry> {
     }
 }
 
+pub fn selection_geometries(ds: &DataSet, sel: &[Prim]) -> Vec<Vec<Geometry>> {
+    let mut sets: Vec<Vec<Geometry>> = Vec::new();
+    for &p in sel.iter().take(300) {
+        let g = geometries_for(ds, p);
+        if !sets.contains(&g) {
+            sets.push(g);
+        }
+    }
+    sets
+}
+
+pub fn fits_all(preset: &[Geometry], sets: &[Vec<Geometry>]) -> bool {
+    sets.iter().all(|s| preset.iter().any(|g| s.contains(g)))
+}
+
 fn fits(preset: &[Geometry], geom: Geometry, p: Prim) -> bool {
     preset.contains(&geom) || (geom == Geometry::Area && matches!(p, Prim::Relation(_)) && preset.contains(&Geometry::Relation))
 }
@@ -946,6 +961,29 @@ mod tests {
         assert_eq!(geoms(&[], false), [Geometry::Line]);
         assert_eq!(geoms(&[("building", "yes")], true), [Geometry::Area]);
         assert_eq!(geoms(&[("area", "no")], true), [Geometry::Line]);
+    }
+
+    #[test]
+    fn a_preset_fits_a_selection_when_every_object_takes_it() {
+        let mut ds = DataSet::new();
+        let m = |id| Meta { id, ..Default::default() };
+        let a = ds.load_node(m(1), Tags::default(), LatLon::from_degrees(0.0, 0.0));
+        let b = ds.load_node(m(2), Tags::default(), LatLon::from_degrees(0.0, 0.001));
+        let c = ds.load_node(m(3), Tags::default(), LatLon::from_degrees(0.001, 0.0));
+        let poi = ds.load_node(m(4), Tags::default(), LatLon::from_degrees(0.002, 0.002));
+        let round = ds.load_way(m(10), Tags::default(), vec![a, b, c, a]);
+        let open = ds.load_way(m(11), Tags::default(), vec![a, b]);
+        ds.finish_load();
+        let (poi, round, open) = (Prim::Node(poi), Prim::Way(round), Prim::Way(open));
+        let fits = |preset: &[Geometry], sel: &[Prim]| fits_all(preset, &selection_geometries(&ds, sel));
+        assert!(!fits(&[Geometry::Area], &[poi]));
+        assert!(fits(&[Geometry::Point, Geometry::Area], &[poi]));
+        assert!(fits(&[Geometry::Line], &[round, open]));
+        assert!(!fits(&[Geometry::Area], &[round, open]));
+        assert!(fits(&[Geometry::Area], &[round]));
+        assert!(!fits(&[Geometry::Point], &[poi, open]));
+        assert!(fits(&[Geometry::Point, Geometry::Line], &[poi, open]));
+        assert_eq!(selection_geometries(&ds, &[round, round, open]).len(), 2);
     }
 
     fn ds_with(tags: &[(&str, &str)], closed: bool) -> (DataSet, Prim) {

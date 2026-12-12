@@ -1,3 +1,4 @@
+use crate::props::PanelCx;
 use eframe::egui::{self, pos2, Color32, Pos2, RichText, Sense, Shape, Stroke, Vec2};
 use mapache_editor::module::BuildingForm;
 use mapache_editor::ActionCall;
@@ -110,7 +111,9 @@ fn label(s: &str) -> String {
     .to_string()
 }
 
-pub fn show(ui: &mut egui::Ui, f: &BuildingForm, out: &mut Vec<ActionCall>) -> Option<ActionCall> {
+pub fn show(ui: &mut egui::Ui, f: &BuildingForm, cx: &mut PanelCx) {
+    let scope = cx.scope;
+    let out = &mut *cx.out;
     let set = |k: &str, v: Option<String>| ActionCall::new(&f.action, json!({ "key": k, "value": v }));
     side_view(ui, f, out);
     ui.add_space(crate::theme::space::S);
@@ -119,9 +122,8 @@ pub fn show(ui: &mut egui::Ui, f: &BuildingForm, out: &mut Vec<ActionCall>) -> O
     }
     let shape = f.value("roof:shape");
     let sloped = shape.is_some_and(|s| s != "flat") || f.mixed("roof:shape");
-    let body = egui::TextStyle::Body.resolve(ui.style());
     let labels = [tr("Levels"), tr("Height"), tr("Below ground"), tr("Roof"), tr("Roof levels"), tr("Roof size"), tr("Roof faces"), tr("Ridge"), tr("Starts at level"), tr("Starts at height"), tr("Wall color"), tr("Roof color"), tr("Wall material"), tr("Roof material")];
-    let label_w = labels.iter().map(|t| ui.painter().layout_no_wrap(t.to_string(), body.clone(), Color32::WHITE).size().x).fold(0.0f32, f32::max) + crate::theme::space::M;
+    let label_w = crate::ui::col_width(ui, &labels, false) + crate::theme::space::M;
     let label_w = label_w.min(ui.available_width() * 0.45);
     let row = |ui: &mut egui::Ui, name: &str, content: &mut dyn FnMut(&mut egui::Ui)| {
         ui.horizontal_top(|ui| {
@@ -143,7 +145,7 @@ pub fn show(ui: &mut egui::Ui, f: &BuildingForm, out: &mut Vec<ActionCall>) -> O
     row(ui, tr("Roof"), &mut |ui| roof_picker(ui, f, out, &set));
     if sloped || f.value("roof:levels").is_some() || f.value("roof:height").is_some() || f.value("roof:angle").is_some() {
         row(ui, tr("Roof levels"), &mut |ui| stepper(ui, f, "roof:levels", out, &set));
-        row(ui, tr("Roof size"), &mut |ui| roof_size(ui, f, out, &set));
+        row(ui, tr("Roof size"), &mut |ui| roof_size(ui, f, scope, out, &set));
     }
     if shape.is_some_and(has_ridge) || f.value("roof:direction").is_some() || f.value("roof:orientation").is_some() {
         row(ui, tr("Roof faces"), &mut |ui| direction(ui, f, out, &set));
@@ -164,38 +166,24 @@ pub fn show(ui: &mut egui::Ui, f: &BuildingForm, out: &mut Vec<ActionCall>) -> O
     row(ui, tr("Roof color"), &mut |ui| swatches(ui, f, "roof:colour", out, &set));
     row(ui, tr("Wall material"), &mut |ui| material(ui, f, "building:material", mapache_mod_buildings::WALL_MATERIALS, out, &set));
     row(ui, tr("Roof material"), &mut |ui| material(ui, f, "roof:material", mapache_mod_buildings::ROOF_MATERIALS, out, &set));
-    drawing_helps(ui, f, out)
+    drawing_helps(ui, f, cx);
 }
 
-fn drawing_helps(ui: &mut egui::Ui, f: &BuildingForm, out: &mut Vec<ActionCall>) -> Option<ActionCall> {
-    let mut preview = None;
+fn drawing_helps(ui: &mut egui::Ui, f: &BuildingForm, cx: &mut PanelCx) {
     ui.add_space(crate::theme::space::S);
     ui.horizontal_wrapped(|ui| {
         if f.splittable {
-            let id = egui::Id::unique("building_split_parts");
+            let id = cx.scope.with("building_split_parts");
             let mut parts: u32 = ui.data(|d| d.get_temp(id)).unwrap_or(3);
-            let call = ActionCall::new("tool.building_split_row", json!({ "parts": parts }));
             let r = ui.button(icons::with("columns-3", &trf("Split into {n} houses", &[("n", &parts)]))).on_hover_text(tr("Equal houses along its long side, sharing their walls"));
-            if r.hovered() {
-                preview = Some(call.clone());
-            }
-            if r.clicked() {
-                out.push(call);
-            }
+            cx.offer(&r, ActionCall::new("tool.building_split_row", json!({ "parts": parts })));
             if ui.add(crate::theme::Number::new(&mut parts).range(2..=40).speed(0.1)).changed() {
                 ui.data_mut(|d| d.insert_temp(id, parts));
             }
         }
-        let call = ActionCall::new("tool.building_align_street", json!({}));
         let r = ui.button(icons::with("align-horizontal-justify-center", tr("Square to the street"))).on_hover_text(tr("Turn it so its sides run along the nearest street"));
-        if r.hovered() {
-            preview = Some(call.clone());
-        }
-        if r.clicked() {
-            out.push(call);
-        }
+        cx.offer(&r, ActionCall::new("tool.building_align_street", json!({})));
     });
-    preview
 }
 
 fn text(ui: &mut egui::Ui, f: &BuildingForm, key: &str, width: f32, hint: Option<&str>, out: &mut Vec<ActionCall>, set: &dyn Fn(&str, Option<String>) -> ActionCall) {
@@ -209,19 +197,13 @@ fn text(ui: &mut egui::Ui, f: &BuildingForm, key: &str, width: f32, hint: Option
 }
 
 fn stepper(ui: &mut egui::Ui, f: &BuildingForm, key: &str, out: &mut Vec<ActionCall>, set: &dyn Fn(&str, Option<String>) -> ActionCall) {
-    ui.horizontal(|ui| {
-        ui.spacing_mut().item_spacing.x = crate::theme::space::XS;
-        let n: Option<u32> = f.value(key).and_then(|v| v.trim().parse().ok());
-        let mixed = f.mixed(key);
-        let side = Vec2::splat(crate::theme::ROW);
-        if ui.add_enabled(!mixed && n.is_some_and(|n| n > 0), egui::Button::new(icons::icon("minus")).min_size(side)).clicked() {
-            out.push(set(key, Some((n.unwrap_or(1) - 1).to_string())));
-        }
-        text(ui, f, key, 40.0, None, out, set);
-        if ui.add_enabled(!mixed, egui::Button::new(icons::icon("plus")).min_size(side)).clicked() {
-            out.push(set(key, Some(n.map_or(1, |n| n + 1).to_string())));
-        }
-    });
+    let n: Option<u32> = f.value(key).and_then(|v| v.trim().parse().ok());
+    let mixed = f.mixed(key);
+    match crate::ui::stepper(ui, !mixed && n.is_some_and(|n| n > 0), !mixed, |ui| text(ui, f, key, 40.0, None, out, set)) {
+        -1 => out.push(set(key, Some((n.unwrap_or(1) - 1).to_string()))),
+        1 => out.push(set(key, Some(n.map_or(1, |n| n + 1).to_string()))),
+        _ => {}
+    }
 }
 
 fn roof_picker(ui: &mut egui::Ui, f: &BuildingForm, out: &mut Vec<ActionCall>, set: &dyn Fn(&str, Option<String>) -> ActionCall) {
@@ -260,8 +242,8 @@ fn roof_picker(ui: &mut egui::Ui, f: &BuildingForm, out: &mut Vec<ActionCall>, s
     });
 }
 
-fn roof_size(ui: &mut egui::Ui, f: &BuildingForm, out: &mut Vec<ActionCall>, set: &dyn Fn(&str, Option<String>) -> ActionCall) {
-    let id = egui::Id::unique("building_roof_by_angle");
+fn roof_size(ui: &mut egui::Ui, f: &BuildingForm, scope: egui::Id, out: &mut Vec<ActionCall>, set: &dyn Fn(&str, Option<String>) -> ActionCall) {
+    let id = scope.with("building_roof_by_angle");
     let (angle, height) = (f.value("roof:angle").is_some(), f.value("roof:height").is_some());
     let mut by_angle: bool = if height { false } else if angle { true } else { ui.data(|d| d.get_temp(id)).unwrap_or(false) };
     ui.horizontal(|ui| {
@@ -306,7 +288,7 @@ fn direction(ui: &mut egui::Ui, f: &BuildingForm, out: &mut Vec<ActionCall>, set
         if let Some(deg) = shown {
             let a = (deg as f32).to_radians();
             let dir = Vec2::new(a.sin(), -a.cos());
-            ui.painter().arrow(c - dir * (radius * 0.55), dir * (radius * 1.2), Stroke::new(2.0, v.selection.bg_fill));
+            ui.painter().arrow(c - dir * (radius * 0.55), dir * (radius * 1.2), Stroke::new(2.0, crate::ui::indicator(ui)));
         }
         if (r.drag_stopped() || r.clicked())
             && let Some(deg) = pointed.filter(|d| Some(*d) != current)
@@ -379,7 +361,7 @@ fn swatches(ui: &mut egui::Ui, f: &BuildingForm, key: &str, out: &mut Vec<Action
             let (rect, r) = ui.allocate_exact_size(Vec2::splat(18.0), Sense::click());
             ui.painter().circle_filled(rect.center(), 7.0, colour(Some(name)).unwrap_or(Color32::GRAY));
             let hot = r.hovered();
-            let ring = if on { ui.visuals().selection.bg_fill } else if hot { ui.visuals().strong_text_color() } else { ui.visuals().weak_text_color().gamma_multiply(0.6) };
+            let ring = if on { crate::ui::indicator(ui) } else if hot { ui.visuals().strong_text_color() } else { ui.visuals().weak_text_color().gamma_multiply(0.6) };
             ui.painter().circle_stroke(rect.center(), if on || hot { 8.5 } else { 7.0 }, Stroke::new(if on || hot { 2.0 } else { 1.0 }, ring));
             if r.on_hover_text(label(name)).clicked() {
                 out.push(set(key, if on { None } else { Some(name.to_string()) }));
@@ -390,18 +372,10 @@ fn swatches(ui: &mut egui::Ui, f: &BuildingForm, key: &str, out: &mut Vec<Action
 }
 
 fn material(ui: &mut egui::Ui, f: &BuildingForm, key: &str, options: &[&str], out: &mut Vec<ActionCall>, set: &dyn Fn(&str, Option<String>) -> ActionCall) {
-    let current = f.value(key);
-    let shown = if f.mixed(key) { tr("mixed").to_string() } else { current.map(label).unwrap_or_else(|| "—".into()) };
-    egui::ComboBox::from_id_salt(("building_material", key)).selected_text(shown).show_ui(ui, |ui| {
-        if ui.selectable_label(current.is_none() && !f.mixed(key), "—").clicked() {
-            out.push(set(key, None));
-        }
-        for &m in options {
-            if ui.selectable_label(current == Some(m), label(m)).clicked() {
-                out.push(set(key, Some(m.to_string())));
-            }
-        }
-    });
+    let names: Vec<(&str, egui::WidgetText)> = options.iter().map(|&m| (m, label(m).into())).collect();
+    if let Some(pick) = crate::ui::ValueCombo::new(("building_material", key), f.value(key)).blank().mixed(f.mixed(key)).show(ui, &names) {
+        out.push(set(key, pick));
+    }
 }
 
 fn side_view(ui: &mut egui::Ui, f: &BuildingForm, out: &mut Vec<ActionCall>) {
@@ -467,7 +441,7 @@ fn side_view(ui: &mut egui::Ui, f: &BuildingForm, out: &mut Vec<ActionCall>) {
     let flat = top - base < 0.05;
     if flat {
         p.line_segment([pos2(l, ground - 1.0), pos2(r, ground - 1.0)], Stroke::new(3.0, ink));
-        p.text(pos2(rect.center().x, ground - 14.0), egui::Align2::CENTER_CENTER, tr("No height: drawn flat in 3D"), small.clone(), weak);
+        p.text(pos2(rect.center().x, ground - 14.0), egui::Align2::CENTER_CENTER, tr("No height, so drawn flat in 3D"), small.clone(), weak);
         handles(ui, f, (l, r), (k, ground), [base, eaves, top], out);
         return;
     }

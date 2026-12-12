@@ -12,14 +12,18 @@ conectadas de verdad (compartiendo nodos), no solo tocándose.
 
 - **Panel izquierdo (`Ctrl+B` / `⌘B`)**: pestañas de **Capas**,
   **Vista**, **Problemas**, **Cambios por subir**, **Historial** y
-  **Análisis** (cuando el módulo de análisis está activado). En
+  **Análisis** (cuando el módulo de análisis está activado). Las
+  pestañas siguen a la vista con el panel oculto: haz clic en una para
+  abrir el panel en ella, o en la pestaña abierta para ocultarlo. En
   **Capas**, las capas de datos, de referencia y de imágenes comparten
   una misma lista: haz clic en el ojo para mostrarlas u ocultarlas,
   doble clic para renombrarlas, `X` para cerrarlas (el archivo no se
   borra) y clic derecho para más opciones.
 - **Panel derecho (`Ctrl+Alt+B` / `⌥⌘B`)**: muestra las propiedades,
-  campos del preajuste y etiquetas de la selección actual. Pulsa
-  `Ctrl+\` / `⌘\` para mostrar u ocultar ambos paneles a la vez.
+  campos del preajuste y etiquetas de la selección actual. Sin nada
+  seleccionado muestra consejos de atajos; **Ayuda > Consejos de
+  atajos** los oculta o los vuelve a mostrar. Pulsa `Ctrl+\` / `⌘\`
+  para mostrar u ocultar ambos paneles a la vez.
 - **Herramientas**: las que se aplican a la selección aparecen en una
   columna arriba a la izquierda del mapa. Al pasar el puntero por
   encima —ahí o en el menú radial— ves una vista previa del resultado
@@ -137,18 +141,24 @@ ambos editores. Consulta la referencia completa en
 - **Colocar un punto suelto (PDI)**: haz **doble clic** en una zona
   vacía del mapa para crear un nodo y pulsa **Intro** o **Esc** al
   instante (o haz clic de nuevo en el nodo) para terminar sin dibujar
-  una vía. Luego elige un preajuste en el panel derecho para etiquetarlo
-  (una cafetería, un banco, una parada de autobús).
+  una vía.
 - **Dibujar o continuar una vía**: haz **doble clic** en una zona vacía
   para empezar una vía, o en el extremo de una vía existente para
   continuarla. Cada clic añade un nodo y se engancha a nodos y vías
   cercanos. Pulsa **Intro** o **Esc** (o haz clic en el último nodo)
   para terminar; haz clic en el primero para cerrarla como área.
+- **Decir qué es**: al terminar un punto, una línea o un área nuevos, se
+  abre la búsqueda de tipos en el panel derecho, lista para escribir.
+  Escribe qué es (`cafe`, `bench`, `bus stop`) y pulsa **Intro**, o
+  **Esc** para dejarlo sin etiquetas por ahora.
 - **Restricciones al dibujar**: mantén **Mayús** para fijar ángulos en
   pasos de 15°, o **escribe un número** para situar el siguiente nodo a
   esa distancia exacta en metros. Si tus dos últimos nodos están sobre
   una vía existente, pulsa **F** para seguirla nodo a nodo (*Seguir la
   línea*).
+- **Quitar un nodo mientras dibujas**: **Retroceso** o **Deshacer**
+  (`Ctrl+Z` / `⌘Z`) quita el último nodo que pusiste, sin tocar tus
+  ediciones anteriores.
 - **Mover y conectar nodos**: **arrastra un nodo** sobre otro para
   fusionarlos, o sobre una vía para unirlo a ella. Mantén **Alt / ⌥**
   para moverlo libremente sin enganche, o **Mayús** para deslizarlo a lo
@@ -158,6 +168,11 @@ ambos editores. Consulta la referencia completa en
   redondeas la esquina (**Redondear esquinas**). El arco sigue al puntero
   y muestra su radio, **Mayús** lo ajusta a medios metros y se detiene en
   el mayor radio que cabe.
+- **Arrastres largos**: si un arrastre mueve lo que lleva más de 100 m,
+  primero te pregunta (**Mover** o **Cancelar**), porque casi siempre es
+  un nodo que tomaste sin querer cuando ibas a mover el mapa. En
+  **Ajustes > Teclado y ratón > Ratón y panel táctil**, **Arrastres
+  largos** cambia la distancia o quita la pregunta.
 - **Mejorar la forma de una vía** (como *Improve Way Accuracy* de JOSM,
   sin perder la selección): con la vía seleccionada, **Alt / ⌥ + clic**
   en uno de sus nodos lo elimina y **Ctrl / ⌘ + clic** en uno de sus
@@ -339,7 +354,22 @@ Al seleccionar una relación, sus miembros aparecen en el panel derecho:
   navegan (`Mayús` amplía la selección), `Alt` / `⌥` + flechas mueven
   los miembros seleccionados, `Ctrl+Alt` / `⌥⌘` + flechas los llevan al
   principio o al final, `Supr` los quita, `Intro` edita el rol y `Esc`
-  limpia la selección.
+  limpia la selección. Un rol escrito en el campo de rol de uno de los
+  seleccionados se aplica a todos.
+- **Copiar y pegar miembros**: `Ctrl+C` / `⌘C` en la lista (o Copiar
+  en el menú del clic derecho de un miembro) copia los miembros
+  seleccionados con sus roles, también los que no están descargados. En
+  otra relación, `Ctrl+V` / `⌘V` en su lista los pega debajo de los
+  miembros seleccionados o, si no hay, al final; el menú del clic
+  derecho de un miembro los pega arriba o abajo de él, y el botón de
+  pegar junto a Miembros sirve aunque la relación aún no tenga ninguno.
+  Se deshace en un solo paso.
+- **Sugerencias de rol**: al entrar al campo de rol de un miembro
+  aparece una lista de roles que se va acotando mientras escribes:
+  primero los de relaciones parecidas en los datos (mismo `type` y mismo
+  valor de la clave que nombra, como `route=hiking`), luego los del
+  preset y después los más usados en taginfo para ese `type`. Haz clic
+  en uno o elígelo con las flechas e `Intro`.
 - **Arrastrar para reordenar**: arrastra cualquier miembro (o un grupo
   seleccionado) a su nueva posición; la lista se desplaza sola cerca de
   los bordes y `Esc` cancela.
@@ -365,7 +395,11 @@ Al seleccionar una relación, sus miembros aparecen en el panel derecho:
 - **Modo enfocado**: la cabecera del panel derecho muestra el tipo de la
   selección (**Varios tipos** si difieren), cuántos objetos hay
   seleccionados y sus medidas (longitud, área y perímetro, o
-  coordenadas). Haz clic encima en **Enfocar este objeto** —o usa
+  la latitud y longitud de un punto: arrastra cualquiera de lado, o
+  haz clic en sus flechas, para mover el punto poco a poco, unos 10 cm
+  por paso, diez veces más con `Mayús`; o haz doble clic para escribir,
+  o pega un par en cualquiera de los dos; el botón que les sigue las
+  intercambia si vienen al revés). Haz clic encima en **Enfocar este objeto** —o usa
   **Vista → Enfocar la selección**— para dejar en el mapa solo la
   selección. Mientras está activo, la parte superior del panel derecho
   indica cuántos objetos están enfocados, con botones para **Seleccionar

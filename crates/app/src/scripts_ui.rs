@@ -38,6 +38,7 @@ impl SaveWindow {
         }
         let mut save = None;
         let mut open = self.open;
+        let mut cancelled = false;
         crate::theme::window(ctx, tr("Save Steps as Macro"), egui::Id::unique("save_script")).open(&mut open).default_width(520.0).show(ctx, |ui| {
             ui.horizontal(|ui| {
                 ui.label(crate::theme::strong(tr("Steps of this session"), crate::theme::size::SECTION));
@@ -67,13 +68,19 @@ impl SaveWindow {
                     });
                 }
             });
-            ui.add_space(crate::theme::space::S);
             let n = self.picks.iter().filter(|p| **p).count();
-            if ui.add_enabled(n > 0, egui::Button::new(icons::with("file-code", &trn("Save {n} action…", "Save {n} actions…", n)))).clicked() {
-                save = Some(journal.iter().zip(&self.picks).filter(|(_, p)| **p).map(|(c, _)| c.clone()).collect());
-            }
+            let cancel = crate::theme::dialog_buttons(
+                ui,
+                |ui| ui.button(tr("Cancel")).clicked(),
+                |ui| {
+                    if crate::ui::primary_button_if(ui, n > 0, icons::with("file-code", &trn("Save {n} action…", "Save {n} actions…", n))).clicked() {
+                        save = Some(journal.iter().zip(&self.picks).filter(|(_, p)| **p).map(|(c, _)| c.clone()).collect());
+                    }
+                },
+            );
+            cancelled = cancel;
         });
-        self.open = open && save.is_none();
+        self.open = open && !cancelled && save.is_none();
         save
     }
 }
@@ -112,7 +119,7 @@ impl RunWindow {
         let mut run = false;
         let mut close = false;
         let mut open = true;
-        crate::theme::window(ctx, trf("Macro {name}", &[("name", name)]), egui::Id::unique("run_script")).open(&mut open).default_width(480.0).show(ctx, |ui| {
+        crate::theme::window(ctx, trf("Macro {name}", &[("name", name)]), egui::Id::unique("run_script")).open(&mut open).default_width(crate::ui::width::MODAL_MD).show(ctx, |ui| {
             ui.label(trn("{n} action", "{n} actions", calls.len()));
             let reach = match (access.iter().any(|a| a == "files"), access.iter().any(|a| a == "network")) {
                 (true, true) => Some(tr("It opens or saves files and uses the network.")),
@@ -121,7 +128,7 @@ impl RunWindow {
                 (false, false) => None,
             };
             match reach {
-                Some(r) => ui.label(RichText::new(icons::with("triangle-alert", r)).color(crate::theme::warning(ui))),
+                Some(r) => crate::ui::notice_raw(ui, crate::ui::Status::Warning, r),
                 None => ui.label(crate::theme::hint(tr("It only works on the data you have open."))),
             };
             ui.add_space(crate::theme::space::S);
@@ -133,22 +140,29 @@ impl RunWindow {
             ui.add_space(crate::theme::space::S);
             match result {
                 Some(said) => {
-                    let bad = said.starts_with('⚠');
-                    let color = if bad { crate::theme::warning(ui) } else { crate::theme::good(ui) };
-                    ui.label(RichText::new(said).color(color));
+                    match said.strip_prefix('⚠') {
+                        Some(why) => crate::ui::notice_raw(ui, crate::ui::Status::Warning, why.trim_start()),
+                        None => crate::ui::notice_raw(ui, crate::ui::Status::Good, said),
+                    };
                     if *changed >= crate::review::MANY_AT_ONCE {
                         crate::review::automated_edit_hint(ui);
                     }
-                    if ui.button(tr("Close")).clicked() {
-                        close = true;
-                    }
+                    crate::theme::dialog_buttons(
+                        ui,
+                        |_| false,
+                        |ui| {
+                            if crate::ui::primary_button(ui, tr("Close")).clicked() {
+                                close = true;
+                            }
+                        },
+                    );
                 }
                 None => {
                     if crate::theme::dialog_buttons(
                         ui,
                         |ui| ui.button(tr("Cancel")).clicked(),
                         |ui| {
-                            if ui.button(icons::with("play", tr("Run"))).clicked() {
+                            if crate::ui::primary_button(ui, icons::with("play", tr("Run"))).clicked() {
                                 run = true;
                             }
                         },

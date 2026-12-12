@@ -8,7 +8,7 @@ pub enum Entry {
     Header(String),
 }
 
-pub const TOGGLES: &[&str] = &["ui.toggle_left", "ui.toggle_right", "ui.toggle_download_bounds", "ui.toggle_osm_map_veil", "ui.toggle_way_direction", "ui.toggle_right_angles", "ui.toggle_oneway_arrows", "ui.toggle_new_highlight", "ui.toggle_wireframe"];
+pub const TOGGLES: &[&str] = &["ui.toggle_left", "ui.toggle_right", "ui.toggle_download_bounds", "ui.toggle_osm_map_veil", "ui.toggle_way_direction", "ui.toggle_right_angles", "ui.toggle_oneway_arrows", "ui.toggle_new_highlight", "ui.toggle_wireframe", "ui.toggle_shortcut_tips"];
 
 pub struct Menu {
     pub title: &'static str,
@@ -84,7 +84,6 @@ pub fn spec(editor: &Editor, keys: &crate::keymap::Keymap) -> Vec<Menu> {
                 item("osm.download_referrers", tr("Download Parent Ways and Relations"), None, Some("cloud-download")),
                 Entry::Separator,
                 item("app.review", tr("Review & Upload Changes…"), Some("Cmd+Shift+U"), Some("cloud-upload")),
-                item("app.review_selection", tr("Upload Selection…"), None, Some("cloud-upload")),
                 item("app.changesets", tr("Your Changesets"), None, Some("git-commit-horizontal")),
                 item("app.export_changes", tr("Export Changes (.osc)…"), None, Some("file-down")),
                 Entry::Separator,
@@ -193,6 +192,11 @@ pub fn egui_bar(ui: &mut egui::Ui, menus: &[Menu], enabled: impl Fn(&str) -> boo
                 if ui.button(label).clicked() {
                     clicked = Some(id.into());
                 }
+            }
+            ui.separator();
+            let tips = if checked("ui.toggle_shortcut_tips") == Some(true) { "check" } else { "" };
+            if ui.button(crate::icons::with(tips, tr("Shortcut Tips"))).clicked() {
+                clicked = Some("ui.toggle_shortcut_tips".into());
             }
             ui.separator();
             if ui.button(tr("About Mapache")).clicked() {
@@ -375,7 +379,11 @@ pub mod native {
                 &MenuItem::with_id("app.user_guide", tr("User Guide"), true, None),
                 &MenuItem::with_id("app.query_help", tr("Tag Query Reference"), true, None),
                 &MenuItem::with_id("app.report_problem", tr("Report a Problem"), true, None),
+                &PredefinedMenuItem::separator(),
             ]);
+            let tips = CheckMenuItem::with_id("ui.toggle_shortcut_tips", tr("Shortcut Tips"), true, false, None);
+            let _ = help.append(&tips);
+            items.push(("ui.toggle_shortcut_tips".into(), Item::Check(tips)));
             let _ = bar.append(&help);
             bar.init_for_nsapp();
             window.set_as_windows_menu_for_nsapp();

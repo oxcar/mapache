@@ -22,6 +22,11 @@ pub fn notice_raw(ui: &mut egui::Ui, status: Status, text: &str) -> egui::Respon
     ui.add(egui::Label::new(RichText::new(label).color(ink)).wrap())
 }
 
+pub fn notice_small(ui: &mut egui::Ui, status: Status, text: &str) -> egui::Response {
+    let ink = color::status_ink(ui, status);
+    let label = crate::icons::with(status_icon(status), text);
+    ui.add(egui::Label::new(RichText::new(label).color(ink).size(super::tokens::size::SMALL)).wrap())
+}
 pub fn notice_with(ui: &mut egui::Ui, status: Status, text: &str, actions: impl FnOnce(&mut egui::Ui)) {
     let ink = color::status_ink(ui, status);
     let label = crate::icons::with(status_icon(status), text);
@@ -50,6 +55,27 @@ pub fn loading_row(ui: &mut egui::Ui, text: impl Into<String>) {
     ui.horizontal(|ui| {
         ui.spinner();
         ui.label(hint(text));
+    });
+}
+
+pub fn legend(ui: &mut egui::Ui, items: impl IntoIterator<Item = (egui::Color32, String)>) {
+    ui.scope(|ui| {
+        ui.spacing_mut().interact_size.y = 0.0;
+        legend_lines(ui, items);
+    });
+}
+
+fn legend_lines(ui: &mut egui::Ui, items: impl IntoIterator<Item = (egui::Color32, String)>) {
+    ui.horizontal_wrapped(|ui| {
+        ui.spacing_mut().item_spacing = egui::Vec2::new(super::tokens::space::S, super::tokens::space::XS);
+        let font = egui::FontId::proportional(size::SMALL);
+        let ink = ui.visuals().weak_text_color();
+        for (c, label) in items {
+            let mut job = egui::text::LayoutJob::default();
+            job.append("■", 0.0, egui::TextFormat::simple(font.clone(), c));
+            job.append(&label, super::tokens::space::XS, egui::TextFormat::simple(font.clone(), ink));
+            ui.add(egui::Label::new(job).wrap_mode(egui::TextWrapMode::Extend));
+        }
     });
 }
 

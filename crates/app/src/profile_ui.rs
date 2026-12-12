@@ -1,3 +1,4 @@
+use crate::props::PanelCx;
 use eframe::egui::{self, Color32, Sense, Stroke, Vec2};
 use mapache_editor::module::{StreetProfile, StreetSide};
 use mapache_editor::ActionCall;
@@ -51,8 +52,8 @@ fn pick_key(p: &StreetProfile) -> egui::Id {
     egui::Id::unique(("street_profile_side", p.way.as_str()))
 }
 
-pub fn show(ui: &mut egui::Ui, p: &StreetProfile, ds: &mapache_core::DataSet, onto: bool, out: &mut Vec<ActionCall>, hover: &mut Vec<mapache_core::Prim>) -> Option<ActionCall> {
-    let mut preview = None;
+pub fn show(ui: &mut egui::Ui, p: &StreetProfile, ds: &mapache_core::DataSet, onto: bool, cx: &mut PanelCx) {
+    let (out, hover, preview) = (&mut *cx.out, &mut *cx.hover, &mut *cx.preview);
     let key = pick_key(p);
     let mut pick: usize = ui.data(|d| d.get_temp(key)).unwrap_or(2);
     let call = |side: &str, k: &str, v: Option<&str>| ActionCall::new(&p.action, json!({ "way": p.way, "side": side, "key": k, "value": v }));
@@ -184,13 +185,13 @@ pub fn show(ui: &mut egui::Ui, p: &StreetProfile, ds: &mapache_core::DataSet, on
     if shown.presence == "separate" {
         ui.label(crate::theme::hint(tr("Its surface, width and state go on the sidewalk's own way.")));
         separate(ui, &shown.separate, ds, onto, out, hover);
-        return preview;
+        return;
     }
     if shown.presence == "no" {
-        return preview;
+        return;
     }
     let label_w = label_width(ui, [tr("Surface"), tr("Width"), tr("State"), tr("Distance from street"), tr("Distance from buildings")]);
-    egui::Grid::new(("sidewalk_attrs", p.way.as_str(), pick)).num_columns(2).min_col_width(label_w).spacing(Vec2::new(crate::theme::space::M, crate::theme::space::XS)).show(ui, |ui| {
+    crate::ui::FormGrid::new(("sidewalk_attrs", p.way.as_str(), pick)).tight().label_width(label_w).show(ui, |ui| {
         let swatch = |ui: &egui::Ui, s: &str, c: [u8; 3]| {
             let mut job = egui::text::LayoutJob::default();
             let font = egui::FontId::proportional(crate::theme::size::BODY);
@@ -199,21 +200,10 @@ pub fn show(ui: &mut egui::Ui, p: &StreetProfile, ds: &mapache_core::DataSet, on
             job
         };
         ui.label(crate::theme::hint(tr("Surface")));
-        let current = shown.surface.as_deref();
-        let selected: egui::WidgetText = match current.and_then(|s| mapache_mod_sidewalks::SURFACES.iter().find(|(x, _)| *x == s)) {
-            Some((s, c)) => swatch(ui, s, *c).into(),
-            None => current.map(surface_label).unwrap_or_else(|| "—".into()).into(),
-        };
-        egui::ComboBox::from_id_salt(("surface", p.way.as_str(), pick)).selected_text(selected).show_ui(ui, |ui| {
-            if ui.selectable_label(current.is_none(), "—").clicked() && current.is_some() {
-                out.push(call(side_name, "surface", None));
-            }
-            for (s, c) in mapache_mod_sidewalks::SURFACES {
-                if ui.selectable_label(current == Some(*s), swatch(ui, s, *c)).clicked() && current != Some(*s) {
-                    out.push(call(side_name, "surface", Some(*s)));
-                }
-            }
-        });
+        let surfaces: Vec<(&str, egui::WidgetText)> = mapache_mod_sidewalks::SURFACES.iter().map(|(s, c)| (*s, swatch(ui, s, *c).into())).collect();
+        if let Some(v) = crate::ui::ValueCombo::new(("surface", p.way.as_str(), pick), shown.surface.as_deref()).blank().show(ui, &surfaces) {
+            out.push(call(side_name, "surface", v.as_deref()));
+        }
         ui.end_row();
         ui.label(crate::theme::hint(tr("Width")));
         ui.horizontal(|ui| {
@@ -226,17 +216,10 @@ pub fn show(ui: &mut egui::Ui, p: &StreetProfile, ds: &mapache_core::DataSet, on
         });
         ui.end_row();
         ui.label(crate::theme::hint(tr("State")));
-        let state = shown.smoothness.as_deref().map(|s| tr(&s.replace('_', " ")).to_string()).unwrap_or_else(|| "—".into());
-        egui::ComboBox::from_id_salt(("smoothness", p.way.as_str(), pick)).selected_text(state).show_ui(ui, |ui| {
-            if ui.selectable_label(shown.smoothness.is_none(), "—").clicked() && shown.smoothness.is_some() {
-                out.push(call(side_name, "smoothness", None));
-            }
-            for s in mapache_mod_sidewalks::SMOOTHNESS {
-                if ui.selectable_label(shown.smoothness.as_deref() == Some(*s), tr(&s.replace('_', " "))).clicked() {
-                    out.push(call(side_name, "smoothness", Some(s)));
-                }
-            }
-        });
+        let states: Vec<(&str, egui::WidgetText)> = mapache_mod_sidewalks::SMOOTHNESS.iter().map(|s| (*s, tr(&s.replace('_', " ")).into())).collect();
+        if let Some(v) = crate::ui::ValueCombo::new(("smoothness", p.way.as_str(), pick), shown.smoothness.as_deref()).blank().show(ui, &states) {
+            out.push(call(side_name, "smoothness", v.as_deref()));
+        }
         ui.end_row();
     });
     if pick == 2 && shown.presence == "mixed" {
@@ -250,7 +233,7 @@ pub fn show(ui: &mut egui::Ui, p: &StreetProfile, ds: &mapache_core::DataSet, on
     let mut c: GenerateChoices = crate::theme::pref(GENERATE_KEY).unwrap_or_default();
     let mut focus = Focus::None;
     let mut hot = false;
-    egui::Grid::new(("sidewalk_draw", p.way.as_str())).num_columns(2).min_col_width(label_w).spacing(Vec2::new(crate::theme::space::M, crate::theme::space::XS)).show(ui, |ui| {
+    crate::ui::FormGrid::new(("sidewalk_draw", p.way.as_str())).tight().label_width(label_w).show(ui, |ui| {
         let mut number = |ui: &mut egui::Ui, label: &str, tip: &str, v: &mut f32, default: f32, back: &str, range: std::ops::RangeInclusive<f32>, f: Focus| {
             if meters_cell(ui, label, tip, v, default, back, range) {
                 focus = f;
@@ -291,15 +274,14 @@ pub fn show(ui: &mut egui::Ui, p: &StreetProfile, ds: &mapache_core::DataSet, on
         json!({ "way": p.way, "side": side_name, "offset": r(dist), "crossings": with_crossings, "building_clearance": r(c.buildings) }),
     );
     if hot {
-        preview = Some(call.clone());
+        *preview = Some(call.clone());
     }
     if b.clicked() {
         out.push(call);
     }
-    preview
 }
 
-const METERS_W: f32 = 84.0;
+const METERS_W: f32 = crate::ui::width::NUM_MD;
 
 const GENERATE_KEY: &str = "sidewalks.generate";
 
@@ -347,7 +329,8 @@ fn meters_cell(ui: &mut egui::Ui, label: &str, tip: &str, v: &mut f32, default: 
     on
 }
 
-pub fn show_generate(ui: &mut egui::Ui, g: &mapache_editor::module::GenerateForm, out: &mut Vec<ActionCall>) -> Option<ActionCall> {
+pub fn show_generate(ui: &mut egui::Ui, g: &mapache_editor::module::GenerateForm, cx: &mut PanelCx) {
+    let out = &mut *cx.out;
     const KEY: &str = GENERATE_KEY;
     let mut c: GenerateChoices = crate::theme::pref(KEY).unwrap_or_default();
     let focus_key = egui::Id::unique("sidewalks_generate_focus");
@@ -357,7 +340,7 @@ pub fn show_generate(ui: &mut egui::Ui, g: &mapache_editor::module::GenerateForm
         ui.label(crate::theme::hint(tr("Sidewalks drawn apart along each selected street, on both sides, joined at the corners.")));
         let mut hot = false;
         let label_w = label_width(ui, [tr("Distance from curb"), tr("Distance from buildings"), tr("Sides with no sidewalk info")]);
-        egui::Grid::new("sidewalks_generate").num_columns(2).min_col_width(label_w).spacing(Vec2::new(crate::theme::space::M, crate::theme::space::XS)).show(ui, |ui| {
+        crate::ui::FormGrid::new("sidewalks_generate").tight().label_width(label_w).show(ui, |ui| {
             if meters_cell(ui, tr("Distance from curb"), tr("From each street's curb (half its width, from width, lanes or else its kind) to the sidewalk's axis"), &mut c.beyond, 1.5, &trf("Back to {v} m", &[("v", &"1.5")]), 0.3..=20.0) {
                 focus = Focus::Beyond;
                 hot = true;
@@ -424,5 +407,7 @@ pub fn show_generate(ui: &mut egui::Ui, g: &mapache_editor::module::GenerateForm
     if go {
         out.push(call.clone());
     }
-    (hot || form.response.hovered() || form.response.contains_pointer()).then_some(call)
+    if hot || form.response.hovered() || form.response.contains_pointer() {
+        *cx.preview = Some(call);
+    }
 }

@@ -14,8 +14,8 @@ pub const CODE_OF_CONDUCT: &str = "https://wiki.openstreetmap.org/wiki/Automated
 
 pub fn automated_edit_hint(ui: &mut egui::Ui) {
     ui.horizontal_wrapped(|ui| {
-        ui.label(RichText::new(icons::with("triangle-alert", tr("Changing many objects at once is an automated edit, so OpenStreetMap expects it documented and agreed first."))).color(crate::theme::warning(ui)));
-        ui.hyperlink_to(tr("Automated Edits code of conduct"), CODE_OF_CONDUCT).on_hover_text(CODE_OF_CONDUCT);
+        crate::ui::notice_raw(ui, crate::ui::Status::Warning, tr("Changing many objects at once is an automated edit, so OpenStreetMap expects it documented and agreed first."));
+        crate::ui::web_link(ui, tr("Automated Edits code of conduct"), CODE_OF_CONDUCT).on_hover_text(CODE_OF_CONDUCT);
     });
 }
 
@@ -84,13 +84,11 @@ pub struct ReviewPanel {
     review_requested: bool,
     extra_tags: Vec<(String, String)>,
     focus_tag: Option<usize>,
+    foot: f32,
     filter: Option<ChangeKind>,
-    pub only_selection: bool,
-    key: Option<(u64, u64, u64)>,
+    key: Option<(u64, u64)>,
     review: Review,
     pub changes: Changes,
-    total: usize,
-    in_selection: usize,
     pub last_changesets: Vec<(u64, String)>,
     pub upload_into: Option<u64>,
     pub upload_as: Option<String>,
@@ -139,17 +137,15 @@ pub struct AccountView<'a> {
     pub can_match: Option<String>,
     pub imagery_used: &'a [String],
     pub open_changesets: Vec<(u64, String, usize)>,
+    pub recent_comments: &'a [String],
+    pub recent_sources: &'a [String],
+    pub recent_tags: &'a [String],
 }
 
 impl ReviewPanel {
     pub fn open(&mut self) {
         self.open = true;
         self.key = None;
-    }
-
-    pub fn open_with(&mut self, only_selection: bool) {
-        self.only_selection = only_selection;
-        self.open();
     }
 
     pub fn close(&mut self) {
@@ -165,17 +161,12 @@ impl ReviewPanel {
             self.changes = Changes::default();
             return had;
         };
-        let sel = crate::cache::hash_of(&(l.selection_version(), self.only_selection));
-        let key = (l.uid, l.ds.generation(), sel);
+        let key = (l.uid, l.ds.generation());
         if self.key == Some(key) {
             return false;
         }
         self.key = Some(key);
-        let all = l.ds.changes();
-        let selected = if l.selection().is_empty() { Changes::default() } else { l.ds.changes_of(l.selection().iter().copied()) };
-        self.total = all.len();
-        self.in_selection = selected.len();
-        self.changes = if self.only_selection { selected } else { all };
+        self.changes = l.ds.changes();
         self.review = mapache_editor::review::review(&l.ds, &editor.presets, &self.changes);
         if !self.comment_edited {
             self.comment = self.review.comment.clone();
@@ -199,16 +190,20 @@ impl ReviewPanel {
         &self.extra_tags
     }
 
+    pub fn comment_written(&self) -> bool {
+        self.comment_edited
+    }
+
     pub fn keep_open(&self) -> bool {
         self.keep_open
     }
 
-    fn changeset_tags(&mut self, ui: &mut egui::Ui) {
+    fn changeset_tags(&mut self, ui: &mut egui::Ui, recent: &[String]) {
         crate::theme::section_title(ui, tr("Tags"), Some(self.extra_tags.len() + 2), |_| {});
-        ui.scope(|ui| self.changeset_tag_rows(ui));
+        ui.scope(|ui| self.changeset_tag_rows(ui, recent));
     }
 
-    fn changeset_tag_rows(&mut self, ui: &mut egui::Ui) {
+    fn changeset_tag_rows(&mut self, ui: &mut egui::Ui, recent: &[String]) {
         let made = mapache_io::upload::default_tags(&self.comment, &self.source, self.review_requested);
         let mono = egui::TextStyle::Monospace;
         let gap = crate::theme::space::S;
@@ -255,9 +250,20 @@ impl ReviewPanel {
             self.focus_tag = None;
         }
         ui.add_space(crate::theme::space::S);
-        if ui.small_button(icons::with("plus", tr("Add a tag"))).on_hover_text(tr("hashtags, locale, imagery_used… (one with the same key as above replaces it)")).clicked() {
-            self.extra_tags.push((String::new(), String::new()));
-        }
+        ui.horizontal(|ui| {
+            if ui.small_button(icons::with("plus", tr("Add a tag"))).on_hover_text(tr("hashtags, locale, imagery_used… (one with the same key as above replaces it)")).clicked() {
+                self.extra_tags.push((String::new(), String::new()));
+            }
+            if !recent.is_empty()
+                && let (Some(i), _) = crate::ui::recent_menu(ui, recent, true, true)
+                && let Some((k, v)) = recent[i].split_once('=')
+            {
+                match self.extra_tags.iter_mut().find(|(ek, _)| ek.trim() == k) {
+                    Some(row) => row.1 = v.to_string(),
+                    None => self.extra_tags.push((k.to_string(), v.to_string())),
+                }
+            }
+        });
     }
 
     pub fn set_hints(&mut self, comment: Option<String>) {
@@ -275,10 +281,9 @@ impl ReviewPanel {
     fn account_ui(&mut self, ui: &mut egui::Ui, acc: &AccountView, out: &mut Vec<Out>) {
         egui::Frame::group(ui.style()).inner_margin(crate::theme::space::M).show(ui, |ui| {
             ui.set_width(ui.available_width());
-            let server = if acc.real { RichText::new(tr(acc.server)).color(ink(ui, DELETED)).strong() } else { RichText::new(tr(acc.server)) };
             ui.horizontal(|ui| {
                 ui.label(RichText::new(icons::icon(crate::servers::icon(&mapache_io::osm_auth::Server::by_web(acc.web)))));
-                ui.label(server);
+                ui.label(tr(acc.server));
             });
             if offers_pick(&acc.accounts, acc.default) {
                 ui.horizontal(|ui| {
@@ -314,14 +319,14 @@ impl ReviewPanel {
     pub fn ui(&mut self, ui: &mut egui::Ui, editor: &Editor, acc: &AccountView) -> Vec<Out> {
         let mut out = Vec::new();
         let Some(l) = editor.layer() else {
-            ui.label(RichText::new(tr("No data layer")).weak());
+            crate::ui::empty_state(ui, tr("No data layer"));
             return out;
         };
         let (c, m, d) = self.review.counts;
         if c + m + d == 0 && !self.last_changesets.is_empty() {
             ui.label(RichText::new(icons::with("circle-check", tr("Uploaded"))).color(ink(ui, CREATED)));
             for (id, url) in &self.last_changesets {
-                ui.hyperlink_to(trf("Changeset {id} ↗", &[("id", id)]), url);
+                crate::ui::web_link(ui, &trf("Changeset {id}", &[("id", id)]), url);
             }
             if let Some((task, _)) = editor.task_check() {
                 ui.add_space(crate::theme::space::S);
@@ -330,26 +335,21 @@ impl ReviewPanel {
             }
             ui.add_space(crate::theme::space::M);
         }
-        if self.only_selection || (self.in_selection > 0 && self.in_selection < self.total) {
-            let label = trf("Only the selection: {n} of {total} changes", &[("n", &self.in_selection), ("total", &self.total)]);
-            if ui
-                .checkbox(&mut self.only_selection, label)
-                .on_hover_text(tr("Upload the selected objects' changes, with the new objects they need (a new way's nodes…); the rest stays to upload later"))
-                .changed()
-            {
-                self.key = None;
-            }
-            ui.add_space(crate::theme::space::S);
-        }
         if c + m + d == 0 {
-            let empty = if self.only_selection { tr("The selected objects have no changes to upload.") } else { tr("This layer has no changes to upload.") };
-            ui.label(RichText::new(empty).weak());
+            ui.label(RichText::new(tr("This layer has no changes to upload.")).weak());
+            if crate::theme::dialog_buttons(ui, |ui| ui.button(tr("Close")).clicked(), |_| {}) {
+                out.push(Out::App("app.review_close"));
+            }
             return out;
         }
 
-        let h = ui.available_height();
+        let issues = editor.issues();
+        let errors = issues.iter().filter(|i| i.severity == Severity::Error).count();
+        let warnings = issues.iter().filter(|i| i.severity == Severity::Warning).count();
+
+        let h = (ui.available_height() - self.foot).max(120.0);
         let left_w = (ui.available_width() * 0.5).clamp(300.0, 460.0);
-        ui.horizontal_top(|ui| {
+        ui.allocate_ui(Vec2::new(ui.available_width(), h), |ui| ui.horizontal_top(|ui| {
             ui.allocate_ui_with_layout(Vec2::new(left_w, h), egui::Layout::top_down(egui::Align::Min), |ui| {
                 crate::ui::Scroll::vertical().id_salt("review_summary").auto_shrink([false, false]).show(ui, |ui| {
                     kind_filters(ui, self.review.listed(), &mut self.filter);
@@ -360,10 +360,6 @@ impl ReviewPanel {
                         ui.add_space(crate::theme::space::M);
                     }
 
-                    let sent: std::collections::HashSet<Prim> = self.changes.created.iter().chain(&self.changes.modified).chain(&self.changes.deleted).copied().collect();
-                    let issues: Vec<_> = editor.issues().iter().filter(|i| !self.only_selection || i.prims.is_empty() || i.prims.iter().any(|p| sent.contains(p))).collect();
-                    let errors = issues.iter().filter(|i| i.severity == Severity::Error).count();
-                    let warnings = issues.iter().filter(|i| i.severity == Severity::Warning).count();
                     let (icon, color, text) = if errors > 0 {
                         ("circle-x", DELETED, trn("{n} error must be fixed before uploading", "{n} errors must be fixed before uploading", errors))
                     } else if warnings > 0 {
@@ -401,6 +397,12 @@ impl ReviewPanel {
                             self.comment = self.review.comment.clone();
                             self.comment_edited = false;
                         }
+                        if !acc.recent_comments.is_empty()
+                            && let (Some(i), _) = crate::ui::recent_menu(ui, acc.recent_comments, false, true)
+                        {
+                            self.comment = acc.recent_comments[i].clone();
+                            self.comment_edited = true;
+                        }
                     });
                     let agents = l.history.agents().join(", ");
                     if !agents.is_empty() && !self.comment.contains(&agents) {
@@ -416,8 +418,8 @@ impl ReviewPanel {
                     let at_once = l.history.touched_mechanically().len();
                     if at_once >= MANY_AT_ONCE && !says_mechanical(&self.extra_tags) {
                         ui.horizontal_wrapped(|ui| {
-                            ui.label(RichText::new(icons::with("triangle-alert", &trf("{n} objects were changed at once (Find and replace, a macro). The code of conduct asks to mark the changeset as mechanical and link where it's documented.", &[("n", &at_once)]))).color(crate::theme::warning(ui)));
-                            ui.hyperlink_to(tr("Code of conduct"), CODE_OF_CONDUCT).on_hover_text(CODE_OF_CONDUCT);
+                            crate::ui::notice_raw(ui, crate::ui::Status::Warning, &crate::i18n::trn("{n} object was changed at once (Find and replace, a macro). The code of conduct asks to mark the changeset as mechanical and link where it's documented.", "{n} objects were changed at once (Find and replace, a macro). The code of conduct asks to mark the changeset as mechanical and link where it's documented.", at_once));
+                            crate::ui::web_link(ui, tr("Code of conduct"), CODE_OF_CONDUCT).on_hover_text(CODE_OF_CONDUCT);
                             if ui.small_button(tr("Mark as mechanical")).on_hover_text(tr("Adds mechanical=yes and a description tag for the link")).clicked() {
                                 self.focus_tag = mark_mechanical(&mut self.extra_tags);
                             }
@@ -425,6 +427,11 @@ impl ReviewPanel {
                     }
                     crate::theme::section_title(ui, tr("Source"), None, |_| {});
                     ui.add(egui::TextEdit::singleline(&mut self.source).desired_width(f32::INFINITY).hint_text(tr("survey; Esri World Imagery; …")));
+                    if !acc.recent_sources.is_empty()
+                        && let (Some(i), _) = crate::ui::recent_menu(ui, acc.recent_sources, false, true)
+                    {
+                        self.source = acc.recent_sources[i].clone();
+                    }
                     let missing: Vec<&String> = acc.imagery_used.iter().filter(|n| !in_source(&self.source, n)).collect();
                     if !missing.is_empty() {
                         ui.horizontal_wrapped(|ui| {
@@ -441,7 +448,7 @@ impl ReviewPanel {
                         });
                     }
                     section_rule(ui);
-                    self.changeset_tags(ui);
+                    self.changeset_tags(ui, acc.recent_tags);
                     ui.add_space(crate::theme::space::M);
                     if !acc.open_changesets.is_empty() || self.upload_into.is_some() {
                         if self.upload_into.is_some_and(|id| !acc.open_changesets.iter().any(|o| o.0 == id)) {
@@ -476,7 +483,7 @@ impl ReviewPanel {
                             if ui.button(icons::with("refresh-cw", tr("Check the changeset again"))).on_hover_text(tr("Read the changeset from the server. If the part is there, this layer gets its ids; if not, uploads go on")).clicked() {
                                 out.push(Out::Call(ActionCall::new("osm.upload_check", json!({}))));
                             }
-                            ui.hyperlink_to(trf("Changeset {id} on the server", &[("id", &u.changeset)]), mapache_io::url::changeset_page(&u.server, u.changeset));
+                            crate::ui::web_link(ui, &trf("Changeset {id} on the server", &[("id", &u.changeset)]), mapache_io::url::changeset_page(&u.server, u.changeset));
                             if ui.small_button(tr("I looked, upload anyway")).on_hover_text(tr("Only once you know from the server, because if the part did arrive, uploading again creates its new objects twice")).clicked() {
                                 out.push(Out::Call(ActionCall::new("osm.upload_check", json!({ "discard": true }))));
                             }
@@ -489,50 +496,6 @@ impl ReviewPanel {
                         .on_hover_text(tr("To add more to it later (Your changesets closes it, or the server after an hour without changes)"));
                     ui.checkbox(&mut self.review_requested, tr("I'd like someone to review my edits"))
                         .on_hover_text(tr("Adds review_requested=yes to the changeset, so other mappers looking for edits to check will find it"));
-                    ui.add_space(crate::theme::space::S);
-                    ui.horizontal(|ui| {
-                        let why = if acc.blocker.is_some() {
-                            Some(tr("Can't upload, see why above the changes"))
-                        } else if errors > 0 {
-                            Some(tr("Fix the errors first"))
-                        } else if self.comment.trim().is_empty() {
-                            Some(tr("Write a comment first"))
-                        } else if self.comment.chars().count() > 255 {
-                            Some(tr("The comment is longer than 255 characters"))
-                        } else if !editor.conflicts.is_empty() {
-                            Some(tr("Resolve the conflicts first"))
-                        } else if acc.user.is_none() {
-                            Some(tr("Sign in first"))
-                        } else if acc.busy {
-                            Some(tr("Busy"))
-                        } else {
-                            None
-                        };
-                        let label = if acc.live {
-                            "Upload to OpenStreetMap".to_string()
-                        } else if acc.real {
-                            trf("Upload to {server}", &[("server", &tr(acc.server))])
-                        } else {
-                            "Upload".to_string()
-                        };
-                        let up = egui::Button::new(icons::with("cloud-upload", &label)).min_size(Vec2::new(96.0, 0.0));
-                        let r = ui.add_enabled(why.is_none(), up);
-                        if let Some(w) = why {
-                            let _ = r.on_disabled_hover_text(w);
-                        } else if r.on_hover_text(crate::i18n::trnf("Send {n} change to {server}", "Send {n} changes to {server}", c + m + d, &[("server", &tr(acc.server))])).clicked() {
-                            out.push(Out::App("app.upload"));
-                        }
-                        if ui.add(egui::Button::new(icons::with("file-down", tr("Export .osc…")))).clicked() {
-                            out.push(Out::App("app.export_changes"));
-                        }
-                        if ui
-                            .add_enabled(acc.user.is_some() && !acc.busy, egui::Button::new(icons::icon("git-compare")).min_size(Vec2::new(crate::theme::ROW, 0.0)))
-                            .on_hover_text(tr("Check the server for newer versions of what you edited, and merge them"))
-                            .clicked()
-                        {
-                            out.push(Out::App("app.check_conflicts"));
-                        }
-                    });
                     let n = c + m + d;
                     if n > mapache_io::upload::PART {
                         let parts = n.div_ceil(mapache_io::upload::PART);
@@ -550,8 +513,8 @@ impl ReviewPanel {
             ui.vertical(|ui| {
                 if let Some(b) = &acc.blocker {
                     let red = ink(ui, DELETED);
-                    crate::theme::block_frame(ui).stroke(egui::Stroke::new(1.0, red)).show(ui, |ui| {
-                        ui.set_width(ui.available_width());
+                    let frame = crate::theme::block_frame(ui).stroke(egui::Stroke::new(1.0, red));
+                    crate::theme::block_in(ui, frame, |ui| {
                         ui.label(RichText::new(icons::with("ban", &trf("Can't upload: {why}.", &[("why", &crate::i18n::tr_msg(b))]))).color(red));
                         if let Some(key) = &acc.can_match {
                             ui.add_space(crate::theme::space::S);
@@ -566,7 +529,59 @@ impl ReviewPanel {
                 let items: Vec<&ChangeItem> = self.review.items.iter().filter(|i| self.filter.is_none_or(|f| i.kind == f)).collect();
                 change_rows(ui, l, &editor.data_server().web, &items, &mut out);
             });
-        });
+        }));
+
+        let why = if acc.blocker.is_some() {
+            Some(tr("Can't upload, see why above the changes"))
+        } else if errors > 0 {
+            Some(tr("Fix the errors first"))
+        } else if self.comment.trim().is_empty() {
+            Some(tr("Write a comment first"))
+        } else if self.comment.chars().count() > 255 {
+            Some(tr("The comment is longer than 255 characters"))
+        } else if !editor.conflicts.is_empty() {
+            Some(tr("Resolve the conflicts first"))
+        } else if acc.user.is_none() {
+            Some(tr("Sign in first"))
+        } else if acc.busy {
+            Some(tr("Busy"))
+        } else {
+            None
+        };
+        let top = ui.cursor().top();
+        let cancel = crate::theme::dialog_buttons(
+            ui,
+            |ui| ui.button(tr("Cancel")).clicked(),
+            |ui| {
+                let label = if acc.live {
+                    tr("Upload to OpenStreetMap").to_string()
+                } else if acc.real {
+                    trf("Upload to {server}", &[("server", &tr(acc.server))])
+                } else {
+                    tr("Upload").to_string()
+                };
+                let r = crate::ui::primary_button_if(ui, why.is_none(), icons::with("cloud-upload", &label));
+                if let Some(w) = why {
+                    let _ = r.on_disabled_hover_text(w);
+                } else if r.on_hover_text(crate::i18n::trnf("Send {n} change to {server}", "Send {n} changes to {server}", c + m + d, &[("server", &tr(acc.server))])).clicked() {
+                    out.push(Out::App("app.upload"));
+                }
+                if ui.button(icons::with("file-down", tr("Export .osc…"))).clicked() {
+                    out.push(Out::App("app.export_changes"));
+                }
+                if ui
+                    .add_enabled(acc.user.is_some() && !acc.busy, egui::Button::new(icons::icon("git-compare")).min_size(Vec2::new(crate::theme::ROW, 0.0)))
+                    .on_hover_text(tr("Check the server for newer versions of what you edited, and merge them"))
+                    .clicked()
+                {
+                    out.push(Out::App("app.check_conflicts"));
+                }
+            },
+        );
+        self.foot = ui.cursor().top() - top;
+        if cancel {
+            out.push(Out::App("app.review_close"));
+        }
         out
     }
 }
@@ -655,7 +670,9 @@ pub fn change_rows(ui: &mut egui::Ui, l: &mapache_editor::Layer, web: &str, item
             if both {
                 tail = format!("{} {tail}", icons::icon("user"));
             }
-            let room = (rect.width() - 34.0 - 12.0).max(40.0);
+            let revert = (item.kind == ChangeKind::Modified && ui.rect_contains_pointer(rect) && l.revert(item.prim).is_some()).then(|| egui::Rect::from_min_max(egui::pos2(rect.right() - 28.0, rect.top()), rect.right_bottom()));
+            let right = revert.map_or(rect.right(), |r| r.left());
+            let room = (right - rect.left() - 34.0 - 12.0).max(40.0);
             let line = |text: String, font: egui::FontId, color: Color32, width: f32| {
                 let mut job = egui::text::LayoutJob::simple_singleline(text, font, color);
                 job.wrap = egui::text::TextWrapping::truncate_at_width(width);
@@ -667,13 +684,18 @@ pub fn change_rows(ui: &mut egui::Ui, l: &mapache_editor::Layer, web: &str, item
             let tail_cut = tail_g.elided;
             let g = line(title, egui::FontId::proportional(crate::theme::size::BODY), ui.visuals().text_color(), (room - tail_g.size().x).max(30.0));
             p.galley(egui::pos2(rect.left() + 32.0, rect.center().y - g.size().y / 2.0), g, Color32::WHITE);
-            p.galley(egui::pos2(rect.right() - 4.0 - tail_g.size().x, rect.center().y - tail_g.size().y / 2.0), tail_g, Color32::WHITE);
+            p.galley(egui::pos2(right - 4.0 - tail_g.size().x, rect.center().y - tail_g.size().y / 2.0), tail_g, Color32::WHITE);
             let resp = if tail_cut { resp.on_hover_text(tail) } else { resp };
             let resp = if both { resp.on_hover_text(tr("Changed by an AI agent and by you")) } else if agent { resp.on_hover_text(tr("Changed by an AI agent")) } else { resp };
             if let Some(c) = crate::object_menu::show(&resp, &l.ds, web, item.prim) {
                 out.push(Out::Call(c));
             }
-            if resp.hovered() && item.kind == ChangeKind::Modified {
+            if let Some(r) = revert
+                && ui.put(r, egui::Button::new(RichText::new(icons::icon("rotate-ccw")).size(crate::theme::size::ROW_ICON)).frame(false)).on_hover_text(tr("Revert")).clicked()
+            {
+                out.push(Out::Call(ActionCall::new("edit.revert", json!({ "ids": [item.id] }))));
+            }
+            if ui.rect_contains_pointer(rect) && item.kind == ChangeKind::Modified {
                 out.push(Out::Hover(item.prim));
             }
             if resp.clicked() {
@@ -732,7 +754,7 @@ fn conflicts_ui(ui: &mut egui::Ui, editor: &Editor, out: &mut Vec<Out>) {
                     }
                 });
             });
-            egui::Grid::new(("clashes", i)).num_columns(3).spacing([crate::theme::space::M, crate::theme::space::S]).show(ui, |ui| {
+            crate::ui::FormGrid::new(("clashes", i)).columns(3).show(ui, |ui| {
                 for cl in &c.clashes {
                     ui.label(RichText::new(cl.part.label()).monospace());
                     use mapache_editor::conflict::Side;
@@ -760,7 +782,7 @@ fn task_row(ui: &mut egui::Ui, ds: &mapache_core::DataSet, task: &mapache_editor
     ui.horizontal_wrapped(|ui| {
         ui.label(icons::with("square-dashed", &trf("Task {tasks} of Tasking Manager project #{project}", &[("tasks", &task.task_list()), ("project", &task.project)])));
         if let Some(page) = task.page()
-            && ui.small_button(icons::with("external-link", tr("Open"))).on_hover_text(tr("The project's tasks in the Tasking Manager: lock, mark as mapped or validate them there")).clicked()
+            && ui.small_button(icons::with("external-link", tr("Open"))).on_hover_text(tr("The project's tasks in the Tasking Manager (lock, mark as mapped or validate them there)")).clicked()
         {
             ui.ctx().open_url(egui::OpenUrl::new_tab(page));
         }

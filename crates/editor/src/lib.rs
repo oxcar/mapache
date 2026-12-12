@@ -90,6 +90,22 @@ impl Layer {
         true
     }
 
+    pub fn revert(&self, p: Prim) -> Option<Vec<Edit>> {
+        let (ds, h) = (&self.ds, &self.history);
+        let modified = |p: Prim| ds.meta(p).flags & mapache_core::flags::MODIFIED != 0;
+        let mut edits = if modified(p) { h.revert(ds, p)? } else { Vec::new() };
+        if let Prim::Way(w) = p {
+            let mut seen = rustc_hash::FxHashSet::default();
+            for &n in &ds.way(w).nodes {
+                let np = Prim::Node(n);
+                if seen.insert(n) && ds.tags(np).is_empty() && modified(np) {
+                    edits.extend(h.revert(ds, np)?);
+                }
+            }
+        }
+        (!edits.is_empty()).then_some(edits)
+    }
+
     pub fn prune_selection(&mut self) {
         let (ds, n) = (&self.ds, self.selection.len());
         self.selection.retain(|&p| ds.is_live(p));
@@ -297,7 +313,7 @@ impl Editor {
 }
 
 pub fn upload_errors(ds: &DataSet, changes: &mapache_core::Changes) -> usize {
-    let sent: std::collections::HashSet<Prim> = changes.created.iter().chain(&changes.modified).chain(&changes.deleted).copied().collect();
+    let sent: std::collections::HashSet<Prim> = changes.all().collect();
     mapache_validator::validate(ds, mapache_validator::Scope::Changes)
         .iter()
         .filter(|i| i.severity == mapache_validator::Severity::Error && (i.prims.is_empty() || i.prims.iter().any(|p| sent.contains(p))))
@@ -854,7 +870,9 @@ impl Editor {
         }
         let Some(l) = self.layer_mut() else { return };
         l.ds.apply_upload(results, user);
+        let base = l.history.base_of(&l.ds);
         l.history = mapache_core::History::default();
+        l.history.set_base(base);
         l.prune_selection();
         let n = results.len();
         self.invalidate_issues();
@@ -992,6 +1010,81 @@ mod tests {
         let plain = |message: &str| issue(Severity::Warning, "fixme", message, String::new(), vec![w(3)], None);
         ignored.insert(issue_key(&ds, &plain("Marked fixme"), true));
         assert!(is_ignored(&ds, &ignored, &plain("Marked fixme")) && !is_ignored(&ds, &ignored, &plain("Other")));
+    }
+
+    #[test]
+    fn reverting_puts_back_tags_and_places_only() {
+        use serde_json::json;
+        let mut ed = Editor::new();
+        ed.add_layer(Layer::new("work", data(r#"<osm>
+          <node id="1" version="1" lat="1" lon="1"><tag k="name" v="A"/></node>
+          <node id="2" version="1" lat="2" lon="2" action="modify"><tag k="name" v="B"/></node>
+          <node id="3" version="1" lat="3" lon="3"/>
+          <way id="5" version="1"><nd ref="1"/><nd ref="2"/><tag k="highway" v="path"/></way>
+          <way id="6" version="1"><nd ref="1"/><nd ref="3"/></way>
+          <node id="8" version="1" lat="8" lon="8"/><node id="9" version="1" lat="9" lon="9"/>
+          <way id="7" version="1"><nd ref="8"/><nd ref="9"/></way>
+        </osm>"#), None));
+        let l = ed.layer().unwrap();
+        let Some(Prim::Node(n1)) = l.ds.find("n1".parse().unwrap()) else { panic!() };
+        let was = l.ds.coord(n1);
+        ed.run_id("edit.set_tags", json!({"ids": ["n1", "n2", "w5", "w6"], "tags": {"name": "C"}})).unwrap();
+        ed.run_id("edit.set_coords", json!({"coords": {"n1": [1.5, 1.5]}})).unwrap();
+        ed.run_id("edit.extend_way", json!({"way": "w5", "nodes": ["n3"]})).unwrap();
+        ed.run_id("edit.revert", json!({"ids": ["n1"]})).unwrap();
+        let l = ed.layer().unwrap();
+        assert_eq!(l.ds.tag(Prim::Node(n1), "name"), Some("A"));
+        assert_eq!(l.ds.coord(n1), was);
+        assert!(!l.ds.changes().modified.contains(&Prim::Node(n1)));
+        assert!(ed.run_id("edit.revert", json!({"ids": ["w5"]})).unwrap_err().contains("w5"));
+        ed.run_id("edit.revert", json!({"ids": ["w6"]})).unwrap();
+        assert!(ed.layer().unwrap().ds.tag(Prim::Way(ed.resolve("w6").unwrap().way().unwrap()), "name").is_none());
+        let n8 = ed.resolve("n8").unwrap();
+        let at = ed.layer().unwrap().ds.coord(n8.node().unwrap());
+        ed.run_id("edit.set_coords", json!({"coords": {"n8": [8.5, 8.5]}})).unwrap();
+        ed.run_id("edit.revert", json!({"ids": ["w7"]})).unwrap();
+        let l = ed.layer().unwrap();
+        assert_eq!(l.ds.coord(n8.node().unwrap()), at);
+        assert!(!l.ds.changes().modified.contains(&n8));
+        assert!(l.revert(ed.resolve("w7").unwrap()).is_none(), "nothing left to put back");
+        ed.run_id("edit.undo", json!({})).unwrap();
+        ed.run_id("edit.undo", json!({})).unwrap();
+        assert!(ed.run_id("edit.revert", json!({"ids": ["n2"]})).is_err());
+        ed.run_id("edit.undo", json!({})).unwrap();
+        ed.run_id("edit.undo", json!({})).unwrap();
+        let l = ed.layer().unwrap();
+        assert_eq!(l.ds.tag(Prim::Node(n1), "name"), Some("C"));
+        assert!(l.ds.changes().modified.contains(&Prim::Node(n1)));
+        ed.run_id("edit.revert", json!({"ids": ["n1"]})).unwrap();
+        ed.run_id("edit.set_tags", json!({"ids": ["n1"], "tags": {"name": "D"}})).unwrap();
+        ed.run_id("edit.revert", json!({"ids": ["n1"]})).unwrap();
+        let l = ed.layer().unwrap();
+        assert_eq!((l.ds.tag(Prim::Node(n1), "name"), l.ds.coord(n1)), (Some("A"), was));
+        assert!(!l.ds.changes().modified.contains(&Prim::Node(n1)));
+    }
+
+    #[test]
+    fn what_an_upload_left_still_shows_what_changed() {
+        use mapache_core::{Edit, LatLon, OsmType, UploadResult};
+        let mut ed = Editor::new();
+        ed.add_layer(Layer::new("work", data(r#"<osm><node id="1" version="1" lat="1" lon="1"><tag k="name" v="A"/></node><node id="2" version="1" lat="2" lon="2"><tag k="name" v="B"/></node></osm>"#), None));
+        let l = ed.layer_mut().unwrap();
+        let (Some(Prim::Node(n1)), Some(Prim::Node(n2))) = (l.ds.find("n1".parse().unwrap()), l.ds.find("n2".parse().unwrap())) else { panic!() };
+        let was = l.ds.coord(n2);
+        let (t1, t2) = (l.ds.tags_with(Prim::Node(n1), &[("name", Some("C"))]), l.ds.tags_with(Prim::Node(n2), &[("name", Some("D"))]));
+        let mut cmd = Command::new("edit");
+        cmd.push(Edit::Tags { prim: Prim::Node(n1), tags: t1 });
+        cmd.push(Edit::Tags { prim: Prim::Node(n2), tags: t2 });
+        cmd.push(Edit::Coord { node: n2, coord: LatLon::from_degrees(2.5, 2.5) });
+        ed.commit(cmd, None);
+        ed.finish_upload(&[7], &[UploadResult { kind: OsmType::Node, old_id: 1, new_id: Some(1), new_version: Some(2), changeset: 7 }], "me");
+        let l = ed.layer().unwrap();
+        assert!(!l.history.can_undo());
+        assert!(l.history.original_tags(Prim::Node(n1)).is_none(), "uploaded: as it is now");
+        let tags = l.history.original_tags(Prim::Node(n2)).unwrap();
+        assert_eq!(tags.iter().map(|(k, v)| (l.ds.str(*k), l.ds.str(*v))).collect::<Vec<_>>(), [("name", "B")]);
+        assert_eq!(l.history.original_coord(n2), Some(was));
+        assert!(l.history.original_coord(n1).is_none());
     }
 
     #[test]

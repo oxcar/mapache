@@ -32,6 +32,6 @@ pub use dataset::{is_ring, AllocMark, Trial, flags, DataSet, Member, Meta, Node,
 pub use changes::{Changes, UploadResult};
 pub use edit::{Command, Edit};
 pub use geo::{BBox, EastNorth, LatLon};
-pub use history::History;
+pub use history::{Base, History};
 pub use merge::MergeStats;
 pub use interner::Sym;

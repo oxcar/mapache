@@ -15,6 +15,10 @@ impl FileDialog {
         FileDialog(self.0.set_file_name(name))
     }
 
+    pub fn set_directory(self, dir: impl AsRef<std::path::Path>) -> Self {
+        FileDialog(self.0.set_directory(dir))
+    }
+
     pub fn set_title(self, title: impl Into<String>) -> Self {
         FileDialog(self.0.set_title(title))
     }

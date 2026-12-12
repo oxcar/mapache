@@ -70,6 +70,9 @@ el resultado del validador (los errores impiden subir) y propone un
 comentario para el conjunto de cambios. Bajo **Fuente**, sugiere las
 imágenes de fondo que tuviste visibles mientras editabas (sin incluir
 mapas dibujados a partir de OSM): haz clic en una para añadirla.
+**Recientes**, bajo el comentario, la fuente y las etiquetas, ofrece los
+últimos diez que usaste al subir a ese servidor; no se rellena nada
+hasta que eliges uno.
 
 - **Inspeccionar cambios**: pasa el puntero sobre un objeto modificado
   en **Revisar y subir** o en la pestaña **Cambios por subir** para ver
@@ -77,9 +80,20 @@ mapas dibujados a partir de OSM): haz clic en una para añadirla.
   discontinua), los vértices añadidos (en verde), los eliminados (con
   una `✕` roja) y los desplazados (en naranja, con una línea desde su
   posición anterior).
-- **Subidas parciales y exportación `.osc`**: **Archivo → Subir
-  selección…** envía únicamente los cambios de los objetos
-  seleccionados. **Exportar .osc…** guarda los cambios en un archivo en
+- **Revertir un objeto**: la flecha a la derecha de su fila (aparece al
+  pasar el puntero) lo deja como estaba al cargarlo, sin nada suyo por
+  subir y sin deshacer lo que hiciste después. Aparece cuando solo
+  cambiaron sus etiquetas o su posición (en una vía, sus etiquetas y los
+  vértices sin etiquetas que se movieron) durante esta sesión: no en una
+  vía a la que se le añadieron o quitaron vértices, una relación cuyos
+  miembros cambiaron, objetos nuevos o borrados, ni en los cambios de
+  una sesión recuperada. **Deshacer** devuelve el cambio.
+- **Todos los cambios van juntos**: una subida envía todos los cambios
+  pendientes de la capa, así una edición que tocó varios objetos (una
+  división, una unión) nunca llega al mapa a medias. Para separar
+  trabajos distintos en conjuntos de cambios distintos, sube al terminar
+  cada uno.
+- **Exportación `.osc`**: **Exportar .osc…** guarda los cambios en un archivo en
   lugar de subirlos. Si abres un archivo de otro editor que no indica a
   qué servidor pertenecen sus objetos, usa **Comprobarlo con** para
   verificar sus versiones en el servidor destino antes de subir.

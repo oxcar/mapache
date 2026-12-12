@@ -24,7 +24,6 @@ pub mod size {
     pub const TITLE: f32 = 15.0;
     pub const ROW_ICON: f32 = 14.0;
     pub const ICON: f32 = 15.0;
-    pub const TOOL_ICON: f32 = 18.0;
 }
 
 #[allow(dead_code)]
@@ -41,7 +40,6 @@ pub mod control {
     pub const ROW: f32 = 24.0;
     pub const ROW_TALL: f32 = 30.0;
     pub const BTN_TOOLBAR: f32 = 28.0;
-    pub const BTN_TOOL: f32 = 32.0;
 }
 
 #[allow(dead_code)]
@@ -251,6 +249,16 @@ pub fn ink_on(fill: Color32) -> Color32 {
     if lum > 0.18 { Color32::from_rgb(0x1d, 0x1d, 0x20) } else { Color32::WHITE }
 }
 
+pub fn contrast(a: Color32, b: Color32) -> f32 {
+    let lum = |c: Color32| {
+        let l = mapache_core::colour::linear;
+        0.2126 * l(c.r()) + 0.7152 * l(c.g()) + 0.0722 * l(c.b())
+    };
+    let (la, lb) = (lum(a), lum(b));
+    let (hi, lo) = if la > lb { (la, lb) } else { (lb, la) };
+    (hi + 0.05) / (lo + 0.05)
+}
+
 pub fn parse_hex(s: &str) -> Option<Color32> {
     mapache_core::colour::hex(s).map(|[r, g, b, _]| Color32::from_rgb(r, g, b))
 }
@@ -261,11 +269,6 @@ pub fn to_hex(c: Color32) -> String {
 
 pub fn warning(ui: &egui::Ui) -> Color32 {
     if ui.visuals().dark_mode { WARNING } else { Color32::from_rgb(0xa8, 0x6a, 0x00) }
-}
-
-pub fn problem(ui: &mut egui::Ui, msg: &str) -> egui::Response {
-    let c = warning(ui);
-    ui.label(egui::RichText::new(crate::i18n::tr_msg(msg)).color(c))
 }
 
 pub fn error(ui: &egui::Ui) -> Color32 {
@@ -331,18 +334,6 @@ mod tests {
     use super::*;
     use crate::ui::style;
 
-    fn relative_luminance(c: Color32) -> f32 {
-        let l = mapache_core::colour::linear;
-        0.2126 * l(c.r()) + 0.7152 * l(c.g()) + 0.0722 * l(c.b())
-    }
-
-    fn contrast_ratio(a: Color32, b: Color32) -> f32 {
-        let la = relative_luminance(a);
-        let lb = relative_luminance(b);
-        let (hi, lo) = if la > lb { (la, lb) } else { (lb, la) };
-        (hi + 0.05) / (lo + 0.05)
-    }
-
     #[test]
     fn tokens_maintain_contrast_in_both_themes() {
         for setting in ["dark", "light"] {
@@ -351,17 +342,17 @@ mod tests {
             style::set_theme(&ctx, setting);
             let mut out = ctx.run_ui(egui::RawInput::default(), |ui| {
                 let panel = color::surface_panel(ui);
-                assert!(contrast_ratio(color::accent_indicator(ui), panel) >= 4.5, "{setting}: indicator on panel");
+                assert!(contrast(color::accent_indicator(ui), panel) >= 4.5, "{setting}: indicator on panel");
                 for st in [Status::Good, Status::Warning, Status::Error] {
-                    assert!(contrast_ratio(color::status_ink(ui, st), panel) >= 3.5, "{setting}: {st:?} ink on panel");
+                    assert!(contrast(color::status_ink(ui, st), panel) >= 3.5, "{setting}: {st:?} ink on panel");
                 }
                 let asphalt = diagram::asphalt(ui);
-                assert!(contrast_ratio(diagram::marking_white(), asphalt) >= 4.5, "{setting}: white markings on asphalt");
-                assert!(contrast_ratio(diagram::selection_on_dark(), asphalt) >= 4.5, "{setting}: selection on asphalt");
-                assert!(contrast_ratio(diagram::focus_on_dark(), asphalt) >= 4.5, "{setting}: focus on asphalt");
-                assert!(contrast_ratio(diagram::sidewalk_path(ui), color::surface_subtle(ui)) >= 3.5, "{setting}: sidewalk on ground");
-                assert!(contrast_ratio(diagram::info_accent(ui), diagram::canvas_bg(ui)) >= 4.5, "{setting}: info accent on canvas");
-                assert!(contrast_ratio(diagram::highlight_amber(ui), diagram::canvas_bg(ui)) >= 3.5, "{setting}: amber on canvas");
+                assert!(contrast(diagram::marking_white(), asphalt) >= 4.5, "{setting}: white markings on asphalt");
+                assert!(contrast(diagram::selection_on_dark(), asphalt) >= 4.5, "{setting}: selection on asphalt");
+                assert!(contrast(diagram::focus_on_dark(), asphalt) >= 4.5, "{setting}: focus on asphalt");
+                assert!(contrast(diagram::sidewalk_path(ui), color::surface_subtle(ui)) >= 3.5, "{setting}: sidewalk on ground");
+                assert!(contrast(diagram::info_accent(ui), diagram::canvas_bg(ui)) >= 4.5, "{setting}: info accent on canvas");
+                assert!(contrast(diagram::highlight_amber(ui), diagram::canvas_bg(ui)) >= 3.5, "{setting}: amber on canvas");
             });
             out.textures_delta.clear();
         }

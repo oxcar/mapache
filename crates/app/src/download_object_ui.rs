@@ -117,10 +117,10 @@ impl ObjectWindow {
         }
         let mut ask = None;
         let mut open = true;
-        crate::theme::window(ctx, tr("Download objects"), egui::Id::unique("download_object_window")).open(&mut open).collapsible(false).default_width(520.0).min_width(420.0).show(ctx, |ui| {
+        crate::theme::window(ctx, tr("Download objects"), egui::Id::unique("download_object_window")).open(&mut open).collapsible(false).default_width(520.0).min_width(crate::ui::width::MODAL_SM).show(ctx, |ui| {
             ui.horizontal(|ui| {
                 ui.label(tr("Ids or addresses of objects"));
-                crate::theme::info(ui, tr("Each with its type: n123, w45, r6, node/123, way 45, or an openstreetmap.org address. Separated by commas, spaces or lines."));
+                crate::theme::info(ui, tr("Each with its type (n123, w45, r6, node/123, way 45, or an openstreetmap.org address), separated by commas, spaces or lines."));
             });
             ui.add_space(space::S);
             let r = ui.add(egui::TextEdit::multiline(&mut self.text).font(egui::TextStyle::Monospace).desired_rows(3).desired_width(f32::INFINITY).hint_text("w123, n456, https://www.openstreetmap.org/relation/789"));
@@ -140,8 +140,7 @@ impl ObjectWindow {
                 ui.label(crate::theme::hint(format!("{} · {list}", trn("{n} object", "{n} objects", ids.len()))));
             }
             if !bad.is_empty() {
-                let c = crate::theme::warning(ui);
-                ui.label(RichText::new(trf("Not understood (an id needs n, w or r before it): {text}", &[("text", &bad.join(", "))])).small().color(c));
+                crate::ui::notice_small(ui, crate::ui::Status::Warning, &trf("Not understood (an id needs n, w or r before it): {text}", &[("text", &bad.join(", "))]));
             }
             let (claimed, off) = claims(&self.text);
             let locked = claimed.first().filter(|_| claimed.len() == 1).cloned();
@@ -154,8 +153,7 @@ impl ObjectWindow {
                 locked.as_ref().filter(|s| !choices.contains(s)).map(|s| trf("{map} is another map than the one in use. Switch to it first in Settings → Services", &[("map", &servers::label(s))]))
             };
             if let Some(p) = &problem {
-                let c = crate::theme::warning(ui);
-                ui.label(RichText::new(p).small().color(c));
+                crate::ui::notice_small(ui, crate::ui::Status::Warning, p);
             }
             ui.add_space(space::L);
             ui.checkbox(&mut self.members, tr("Relations with their members"));
@@ -195,28 +193,31 @@ impl ObjectWindow {
                     });
                 });
                 if self.waiting.is_some() {
-                    ui.spinner();
-                    ui.label(crate::theme::hint(stage.map_or_else(|| tr("Waiting for another download to finish").to_string(), str::to_string)));
+                    crate::ui::loading_row(ui, stage.map_or_else(|| tr("Waiting for another download to finish").to_string(), str::to_string));
                 }
-                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    if stage.is_some() {
-                        if ui.button(tr("Cancel")).on_hover_text(icons::shortcut("Escape")).clicked() {
-                            ask = Some(Ask::Cancel);
-                        }
-                    } else {
-                        let ok = !ids.is_empty() && bad.is_empty() && problem.is_none() && self.waiting.is_none();
-                        let go = crate::ui::primary_button_if(ui, ok, icons::with("cloud-download", tr("Download"))).on_hover_text(trf("{keys} in the field", &[("keys", &icons::shortcut("Cmd+Enter"))])).clicked();
-                        let enter = ok && r.has_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter) && i.modifiers.command);
-                        if go || enter || (ok && std::mem::take(&mut self.press)) {
-                            self.asked_from = Some(from.clone());
-                            ask = Some(Ask::Download(Run { ids: ids.clone(), new_layer: self.new_layer, members: self.members, levels: if self.members { self.levels } else { 0 }, referrers: self.referrers, server: from.key() }));
-                        }
-                    }
-                    if ui.button(tr("Close")).clicked() {
-                        self.open = false;
-                    }
-                })
             });
+            {
+                let close = crate::theme::dialog_buttons(
+                    ui,
+                    |ui| ui.button(tr("Close")).clicked(),
+                    |ui| {
+                        if stage.is_some() {
+                            if ui.button(tr("Cancel")).on_hover_text(icons::shortcut("Escape")).clicked() {
+                                ask = Some(Ask::Cancel);
+                            }
+                        } else {
+                            let ok = !ids.is_empty() && bad.is_empty() && problem.is_none() && self.waiting.is_none();
+                            if crate::ui::submit_button(ui, ok, icons::with("cloud-download", tr("Download")), &r) || (ok && std::mem::take(&mut self.press)) {
+                                self.asked_from = Some(from.clone());
+                                ask = Some(Ask::Download(Run { ids: ids.clone(), new_layer: self.new_layer, members: self.members, levels: if self.members { self.levels } else { 0 }, referrers: self.referrers, server: from.key() }));
+                            }
+                        }
+                    },
+                );
+                if close {
+                    self.open = false;
+                }
+            }
         });
         if !open {
             self.open = false;
@@ -229,7 +230,7 @@ fn outcome_ui(ui: &mut egui::Ui, o: &Outcome, server: &str) -> Option<OsmId> {
     let mut history = None;
     match o {
         Outcome::Failed(why) => {
-            crate::theme::problem(ui, &trf("Couldn't download them: {why}", &[("why", &crate::i18n::tr_msg(why))]));
+            crate::ui::notice(ui, crate::ui::Status::Warning, &trf("Couldn't download them: {why}", &[("why", &crate::i18n::tr_msg(why))]));
         }
         Outcome::Done { downloaded, deleted, missing } => {
             let line = |ui: &mut egui::Ui, icon: &str, color: egui::Color32, id: Option<&OsmId>, text: String| {

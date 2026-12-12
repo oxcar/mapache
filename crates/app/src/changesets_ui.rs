@@ -97,7 +97,9 @@ impl ChangesetsWindow {
         }
         crate::theme::window(ctx, tr("Your changesets"), egui::Id::unique("changesets_window")).open(&mut open).default_width(460.0).default_height(520.0).show(ctx, |ui| {
             let Some(account) = account else {
-                crate::ui::empty_state(ui, tr("Sign in (Review & Upload) to see your changesets."));
+                if crate::ui::sign_in_prompt(ui, tr("Sign in to see your changesets."), tr("Sign in…")) {
+                    ask = Some(Ask::SignInForComments);
+                }
                 return;
             };
             ui.horizontal(|ui| {
@@ -152,6 +154,7 @@ impl ChangesetsWindow {
                     });
                     if r.clicked() {
                         self.shown = if unfolded { None } else { Some(c.id) };
+                        self.draft.clear();
                         self.note = None;
                         if !unfolded && !self.details.contains_key(&c.id) {
                             self.fetch_detail(editor, ctx, c.id);
@@ -172,9 +175,8 @@ impl ChangesetsWindow {
 
     fn detail(&mut self, editor: &Editor, ui: &mut egui::Ui, server: &Server, account: &mapache_editor::Account, c: &Changeset) -> Option<Ask> {
         let mut ask = None;
-        crate::theme::block_frame(ui).show(ui, |ui| {
-            ui.set_width(ui.available_width());
-            egui::Grid::new(("cs_tags", c.id)).num_columns(2).spacing([crate::theme::space::M, crate::theme::space::XS]).show(ui, |ui| {
+        crate::theme::block(ui, |ui| {
+            crate::ui::FormGrid::new(("cs_tags", c.id)).tight().show(ui, |ui| {
                 for (k, v) in &c.tags {
                     ui.label(RichText::new(k).monospace().weak());
                     ui.label(RichText::new(v).monospace());
@@ -188,7 +190,7 @@ impl ChangesetsWindow {
             });
             ui.add_space(crate::theme::space::S);
             ui.horizontal_wrapped(|ui| {
-                ui.hyperlink_to(icons::with("external-link", tr("On the website")), mapache_io::url::changeset_page(&server.web, c.id));
+                crate::ui::web_link(ui, tr("On the website"), mapache_io::url::changeset_page(&server.web, c.id));
                 if let Some(b) = c.bbox
                     && ui.small_button(icons::with("scan", tr("Frame"))).on_hover_text(tr("Show where its edits are")).clicked()
                 {
@@ -208,7 +210,7 @@ impl ChangesetsWindow {
             ui.label(crate::theme::strong(tr("Discussion"), crate::theme::size::BODY));
             match self.details.get(&c.id) {
                 None => {
-                    ui.spinner();
+                    crate::ui::loading_row(ui, tr("Loading…"));
                 }
                 Some(Err(e)) => {
                     crate::ui::notice(ui, crate::ui::Status::Warning, e);

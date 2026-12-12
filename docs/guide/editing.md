@@ -12,13 +12,16 @@ shared nodes, rather than merely touching.
 
 - **Left panel (`Ctrl+B` / `⌘B`)**: tabs for **Layers**, **View**,
   **Issues**, **Changes to upload**, **History**, and **Analysis** (when
-  the Analysis module is enabled). In **Layers**, data, reference, and
+  the Analysis module is enabled). The tabs stay when the panel is
+  hidden: click one to open the panel there, or click the open tab to
+  hide the panel. In **Layers**, data, reference, and
   imagery layers share a single list: click the eye icon to show or hide
   a layer, double-click to rename it, click `X` to close it (the file on
   disk is untouched), or right-click for more actions.
 - **Right panel (`Ctrl+Alt+B` / `⌥⌘B`)**: shows the properties, preset
-  fields, and tags of the current selection. Press `Ctrl+\` / `⌘\` to
-  toggle both side panels at once.
+  fields, and tags of the current selection. With nothing selected it
+  shows shortcut tips; **Help > Shortcut Tips** hides or shows them.
+  Press `Ctrl+\` / `⌘\` to toggle both side panels at once.
 - **Tools**: tools that apply to the current selection appear in a
   column at the top left of the map. Hovering over a tool — there or in
   the radial menu — previews its result directly on the map.
@@ -125,17 +128,23 @@ See [Keyboard shortcuts](shortcuts.md) for the complete reference.
 
 - **Place a standalone point (POI)**: **double-click** on empty map to
   drop a node, then press **Enter** or **Esc** immediately (or click the
-  node again) to finish without drawing a way. Pick a preset in the
-  right panel to tag it (a café, a bench, a bus stop).
+  node again) to finish without drawing a way.
 - **Draw or continue a way**: **double-click** on empty map to start a
   way, or double-click a way's endpoint to continue it. Each click adds
   a node and snaps to nearby nodes and ways. Press **Enter** or **Esc**
   (or click the last node) to finish; click the first node to close it
   into an area.
+- **Say what it is**: once a new point, line or area is drawn, the type
+  search opens in the right panel with the keyboard in it. Type what it
+  is (`cafe`, `bench`, `bus stop`) and press **Enter**, or **Esc** to
+  leave it untagged for now.
 - **Constraints while drawing**: hold **⇧** to snap angles to 15° steps,
   or **type a number** to place the next node at that exact distance in
   meters. When your last two nodes lie on an existing way, press **F**
   to follow it one node at a time (*Follow line*).
+- **Take back a node while drawing**: **Backspace** or **Undo**
+  (`Ctrl+Z` / `⌘Z`) removes the last node placed, without touching
+  your earlier edits.
 - **Move and connect nodes**: **drag a node** onto another to merge
   them, or onto a way to create a junction. Hold **Alt / ⌥** to move
   freely without snapping, or **⇧** to slide the node along its way.
@@ -144,6 +153,11 @@ See [Keyboard shortcuts](shortcuts.md) for the complete reference.
   rounds the corner when dragged (**Round corners**): the arc follows
   the pointer and shows its radius, **⇧** keeps it to half meters, and it
   stops at the largest radius that fits.
+- **Drags that go far**: a drag that moves what it holds more than
+  100 m asks first (**Move** or **Cancel**), since that is usually a
+  node grabbed when you meant to move the map. **Long drags** in
+  **Settings > Keyboard and mouse > Mouse and trackpad** changes the
+  distance or turns the question off.
 - **Improve a way's shape** (like JOSM's Improve Way Accuracy, without
   leaving your selection): with a way selected, **Alt / ⌥ + click** a
   node to remove it, or **Ctrl / ⌘ + click** a segment to add a node.
@@ -313,7 +327,20 @@ Selecting a relation lists its members in the right panel:
   (`⇧` extends selection), `Alt` / `⌥` + arrows move selected members,
   `Ctrl+Alt` / `⌥⌘` + arrows move them to the top or bottom, `Delete`
   removes them, `Enter` edits the role, and `Esc` clears the list
-  selection.
+  selection. A role typed in one of the selected members' role field
+  goes to all of them.
+- **Copy and paste members**: `Ctrl+C` / `⌘C` in the list (or Copy in
+  a member's right-click menu) copies the selected members with their
+  roles, also those not downloaded. In another relation, `Ctrl+V` /
+  `⌘V` in its list pastes them below the selected members, else at the
+  end; a member's right-click menu pastes them above or below it, and
+  the paste button by Members works with no member there yet. One undo
+  step.
+- **Role suggestions**: a member's role field lists roles as it gets
+  focus, narrowed as you type: first those of similar relations in the
+  data (same `type`, and the same value of the key it names, such as
+  `route=hiking`), then the preset's, then the most used for that
+  `type` on taginfo. Click one, or pick it with the arrows and `Enter`.
 - **Drag to reorder**: drag any member (or a group of selected members)
   to a new position; the list auto-scrolls near the edges, and `Esc`
   cancels.
@@ -338,7 +365,11 @@ Selecting a relation lists its members in the right panel:
 
 - **Focus mode**: the right-panel header displays the selection's type
   (**Mixed types** when mixed), count, and measurements (length, area
-  and perimeter, or coordinates). Click **Focus on this object** above
+  and perimeter, or a point's latitude and longitude: drag either
+  sideways, or click its arrows, to nudge the point, about 10 cm a
+  step, ten times as much with `Shift`; or double-click to type, or
+  paste a pair into either; the button after them swaps them when they
+  came the other way round). Click **Focus on this object** above
   it — or use **View → Focus on the Selection** — to hide everything
   else on the map while you work. While focus mode is active, the top of
   the right panel shows how many objects are in focus, with **Select

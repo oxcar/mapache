@@ -1217,7 +1217,7 @@ impl Imagery {
                 crate::ui::search_field(ui, &mut self.browser.search, tr("Search"), 180.0);
                 for (label, icon, _) in CATEGORIES {
                     let on = self.browser.category == Some(*label);
-                    if ui.add(egui::Button::new(crate::icons::with(icon, label)).selected(on)).clicked() {
+                    if ui.add(egui::Button::new(crate::icons::with(icon, tr(label))).selected(on)).clicked() {
                         self.browser.category = if on { None } else { Some(label) };
                     }
                 }
@@ -1225,14 +1225,11 @@ impl Imagery {
             ui.add_space(crate::theme::space::S);
             let list = match &catalog {
                 None => {
-                    ui.horizontal(|ui| {
-                        ui.add(egui::Spinner::new());
-                        ui.label(tr("Loading the imagery index…"));
-                    });
+                    crate::ui::loading_row(ui, tr("Loading the imagery index…"));
                     return;
                 }
                 Some(Err(e)) => {
-                    crate::theme::problem(ui, e);
+                    crate::ui::notice(ui, crate::ui::Status::Warning, e);
                     return;
                 }
                 Some(Ok(l)) => l.clone(),
@@ -1248,7 +1245,7 @@ impl Imagery {
             here.sort_by_key(|s| (!s.best, s.bbox.is_none(), s.category != "photo", s.name.to_lowercase()));
             ui.label(crate::theme::hint(crate::i18n::trn("{n} source covers this place · from the editor-layer-index", "{n} sources cover this place · from the editor-layer-index", here.len())));
             if let Some(n) = &self.browser.note {
-                ui.label(RichText::new(n).color(crate::theme::warning(ui)).size(crate::theme::size::SMALL));
+                crate::ui::notice_small(ui, crate::ui::Status::Warning, n);
             }
             crate::ui::Scroll::vertical().auto_shrink([false, false]).show_rows(ui, 30.0, here.len(), |ui, range| {
                 for s in &here[range] {
@@ -1291,7 +1288,7 @@ impl Imagery {
         let mut open = true;
         let mut apply = None;
         let name = self.layers.get(w.layer).map(|l| l.name.clone()).unwrap_or_default();
-        crate::theme::window(ctx, tr("Offsets others measured"), egui::Id::unique("imagery_offsets")).open(&mut open).default_width(420.0).show(ctx, |ui| {
+        crate::theme::window(ctx, tr("Offsets others measured"), egui::Id::unique("imagery_offsets")).open(&mut open).default_width(crate::ui::width::MODAL_SM).show(ctx, |ui| {
             ui.horizontal(|ui| {
                 ui.label(crate::theme::strong(&name, crate::theme::size::SECTION));
                 crate::theme::info(ui, trf("For {name}, within 10 km of the map's middle, from the Imagery Offset Database (offsets.textual.ru, as JOSM's plugin)", &[("name", &name)]));
@@ -1299,17 +1296,17 @@ impl Imagery {
             ui.add_space(crate::theme::space::S);
             match &w.list {
                 None => {
-                    ui.spinner();
+                    crate::ui::loading_row(ui, tr("Loading…"));
                 }
                 Some(Err(e)) => {
-                    crate::theme::problem(ui, e);
+                    crate::ui::notice(ui, crate::ui::Status::Warning, e);
                 }
                 Some(Ok(all)) => {
                     let dist = |o: &mapache_io::offsets::Offset| mapache_core::measure::distance(w.at, LatLon::from_degrees(o.lat, o.lon));
                     let mut mine: Vec<&mapache_io::offsets::Offset> = all.iter().filter(|o| mapache_io::offsets::same_imagery(o, &w.imagery)).collect();
                     mine.sort_by(|a, b| a.deprecated.is_some().cmp(&b.deprecated.is_some()).then(dist(a).total_cmp(&dist(b))));
                     if mine.is_empty() {
-                        ui.label(RichText::new(tr("No offsets for this imagery here.")).weak());
+                        crate::ui::empty_state(ui, tr("No offsets for this imagery here."));
                     }
                     crate::ui::Scroll::vertical().max_height(360.0).auto_shrink([false, false]).show(ui, |ui| {
                         for o in mine {
@@ -1333,7 +1330,7 @@ impl Imagery {
                     });
                     let others = all.len() - all.iter().filter(|o| mapache_io::offsets::same_imagery(o, &w.imagery)).count();
                     if others > 0 {
-                        ui.label(crate::theme::hint(trf("{n} more for other imagery", &[("n", &others)])));
+                        ui.label(crate::theme::hint(crate::i18n::trn("{n} more for other imagery", "{n} more for other imagery", others)));
                     }
                 }
             }
@@ -1351,17 +1348,18 @@ impl Imagery {
             return;
         }
         let mut open = true;
+        let mut cancelled = false;
         let mut add = None;
         let title = if self.address.editing.is_some() { tr("Edit imagery") } else { tr("Imagery from an address") };
         crate::theme::window(ctx, title, egui::Id::unique("imagery_address_window")).open(&mut open).default_width(460.0).collapsible(false).show(ctx, |ui| {
             let f = &mut self.address;
 
-            egui::Grid::new("imagery_address").num_columns(2).spacing([crate::theme::space::M, crate::theme::space::S]).show(ui, |ui| {
+            crate::ui::form_grid(ui, "imagery_address", |ui| {
                 ui.horizontal(|ui| {
                     ui.label(tr("Address"));
                     crate::theme::info(ui, tr("A tile address with {zoom}, {x} and {y} (or {quadkey}), or a WMS one with {bbox}. JOSM's form (tms[22]:https://…) works too. Use only imagery whose terms allow mapping for OSM."));
                 });
-                if ui.add(egui::TextEdit::singleline(&mut f.url).hint_text("https://…/{zoom}/{x}/{y}.png").desired_width(340.0).font(egui::TextStyle::Monospace)).changed() {
+                if ui.add(egui::TextEdit::singleline(&mut f.url).hint_text("https://…/{zoom}/{x}/{y}.png").desired_width(crate::ui::width::INPUT_LG).font(egui::TextStyle::Monospace)).changed() {
                     let (url, wms, zoom) = parse_address(&f.url);
                     if url != f.url.trim() || wms {
                         f.wms = wms;
@@ -1374,7 +1372,7 @@ impl Imagery {
                 ui.end_row();
                 ui.label(tr("Name"));
                 let host = f.url.split("://").nth(1).and_then(|r| r.split('/').next()).unwrap_or("").to_string();
-                ui.add(egui::TextEdit::singleline(&mut f.name).hint_text(host).desired_width(340.0));
+                ui.add(egui::TextEdit::singleline(&mut f.name).hint_text(host).desired_width(crate::ui::width::INPUT_LG));
                 ui.end_row();
                 ui.label(tr("Kind"));
                 crate::theme::switch(ui, &mut f.wms, tr("Tiles"), tr("WMS"));
@@ -1383,22 +1381,32 @@ impl Imagery {
                 ui.add(crate::theme::Number::new(&mut f.max_zoom).range(1..=24));
                 ui.end_row();
                 ui.label(tr("HTTP headers"));
-                ui.add(egui::TextEdit::multiline(&mut f.headers).hint_text("referer = https://…").desired_rows(2).desired_width(340.0).font(egui::TextStyle::Monospace))
+                ui.add(egui::TextEdit::multiline(&mut f.headers).hint_text("referer = https://…").desired_rows(2).desired_width(crate::ui::width::INPUT_LG).font(egui::TextStyle::Monospace))
                     .on_hover_text(tr("Some servers only answer with these (one key = value per line), as JOSM's custom HTTP headers"));
                 ui.end_row();
             });
             ui.add_space(crate::theme::space::S);
             let problem = (!f.url.trim().is_empty()).then(|| address_problem(f.url.trim(), f.wms)).flatten();
             if let Some(p) = problem {
-                ui.label(RichText::new(tr(p)).color(crate::theme::warning(ui)).size(crate::theme::size::SMALL));
+                crate::ui::notice_small(ui, crate::ui::Status::Warning, tr(p));
             }
             let button = if f.editing.is_some() { crate::icons::with("check", tr("Save")) } else { crate::icons::with("plus", tr("Add")) };
-            if ui.add_enabled(!f.url.trim().is_empty() && problem.is_none(), egui::Button::new(button)).clicked() {
-                let url = f.url.trim().to_string();
-                let name = Some(f.name.trim()).filter(|n| !n.is_empty()).map(str::to_string).unwrap_or_else(|| url.split("://").nth(1).and_then(|r| r.split('/').next()).unwrap_or(&url).to_string());
-                add = Some(mapache_editor::config::CustomImagery { name, url, wms: f.wms, max_zoom: f.max_zoom, headers: parse_headers(&f.headers) });
-            }
+            let cancel = crate::theme::dialog_buttons(
+                ui,
+                |ui| ui.button(tr("Cancel")).clicked(),
+                |ui| {
+                    if crate::ui::primary_button_if(ui, !f.url.trim().is_empty() && problem.is_none(), button).clicked() {
+                        let url = f.url.trim().to_string();
+                        let name = Some(f.name.trim()).filter(|n| !n.is_empty()).map(str::to_string).unwrap_or_else(|| url.split("://").nth(1).and_then(|r| r.split('/').next()).unwrap_or(&url).to_string());
+                        add = Some(mapache_editor::config::CustomImagery { name, url, wms: f.wms, max_zoom: f.max_zoom, headers: parse_headers(&f.headers) });
+                    }
+                },
+            );
+            cancelled = cancel;
         });
+        if cancelled {
+            open = false;
+        }
         if let Some(c) = add {
             match self.address.editing {
                 Some(i) => self.replace_custom(i, c),

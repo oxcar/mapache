@@ -144,6 +144,14 @@ pub struct History {
     undo: Vec<Entry>,
     redo: Vec<Entry>,
     redo_basis: u64,
+    base: Base,
+}
+
+#[derive(Default, Clone)]
+pub struct Base {
+    pub tags: rustc_hash::FxHashMap<Prim, crate::dataset::Tags>,
+    pub coords: rustc_hash::FxHashMap<crate::NodeIdx, crate::LatLon>,
+    pub nodes: rustc_hash::FxHashMap<crate::WayIdx, Vec<crate::NodeIdx>>,
 }
 
 impl History {
@@ -189,23 +197,113 @@ impl History {
     }
 
     pub fn original_tags(&self, p: Prim) -> Option<&crate::dataset::Tags> {
-        self.original(|x| match x {
-            Edit::Tags { prim, tags } if *prim == p => Some(tags),
-            _ => None,
+        self.base.tags.get(&p).or_else(|| {
+            self.original(|x| match x {
+                Edit::Tags { prim, tags } if *prim == p => Some(tags),
+                _ => None,
+            })
         })
     }
 
+    pub fn set_base(&mut self, base: Base) {
+        self.base = base;
+    }
+
+    pub fn revert(&self, ds: &DataSet, p: Prim) -> Option<Vec<Edit>> {
+        let meta = ds.meta(p);
+        if meta.is_new() || meta.flags & (flags::MODIFIED | flags::DELETED) != flags::MODIFIED {
+            return None;
+        }
+        let first = |pick: &dyn Fn(&Edit) -> bool| self.undo.iter().find_map(|e| e.edits.iter().rev().find(|&x| pick(x)));
+        let Some(&Edit::Flags { flags: before, .. }) = first(&|x| matches!(x, Edit::Flags { prim, .. } if *prim == p)) else { return None };
+        if before & flags::MODIFIED != 0 {
+            return None;
+        }
+        for x in [
+            first(&|x| matches!(x, Edit::WayNodes { way, .. } if p == Prim::Way(*way))),
+            first(&|x| matches!(x, Edit::Members { rel, .. } if p == Prim::Relation(*rel))),
+            first(&|x| matches!(x, Edit::Version { prim, .. } if *prim == p)),
+        ]
+        .into_iter()
+        .flatten()
+        {
+            let same = match x {
+                Edit::WayNodes { way, nodes } => ds.way(*way).nodes == *nodes,
+                Edit::Members { rel, members } => ds.relation(*rel).members == *members,
+                _ => false,
+            };
+            if !same {
+                return None;
+            }
+        }
+        let mut edits = Vec::new();
+        if let Some(Edit::Tags { tags, .. }) = first(&|x| matches!(x, Edit::Tags { prim, .. } if *prim == p)) {
+            edits.push(Edit::Tags { prim: p, tags: tags.clone() });
+        }
+        if let Prim::Node(n) = p
+            && let Some(&Edit::Coord { coord, .. }) = first(&|x| matches!(x, Edit::Coord { node, .. } if *node == n))
+        {
+            edits.push(Edit::Coord { node: n, coord });
+        }
+        edits.push(Edit::Flags { prim: p, flags: meta.flags & !flags::MODIFIED });
+        Some(edits)
+    }
+
+    pub fn base_of(&self, ds: &DataSet) -> Base {
+        let mut all = self.base.clone();
+        for e in &self.undo {
+            for x in e.edits.iter().rev() {
+                match x {
+                    Edit::Tags { prim, tags } => {
+                        all.tags.entry(*prim).or_insert_with(|| tags.clone());
+                    }
+                    Edit::Coord { node, coord } => {
+                        all.coords.entry(*node).or_insert(*coord);
+                    }
+                    Edit::WayNodes { way, nodes } => {
+                        all.nodes.entry(*way).or_insert_with(|| nodes.clone());
+                    }
+                    _ => {}
+                }
+            }
+        }
+        let mut b = Base::default();
+        for p in ds.changes().modified {
+            if let Some(t) = all.tags.remove(&p) {
+                b.tags.insert(p, t);
+            }
+            match p {
+                Prim::Node(n) => {
+                    if let Some(c) = all.coords.remove(&n).filter(|&c| c != ds.coord(n)) {
+                        b.coords.insert(n, c);
+                    }
+                }
+                Prim::Way(w) => {
+                    if let Some(nodes) = all.nodes.remove(&w) {
+                        b.nodes.insert(w, nodes);
+                    }
+                }
+                Prim::Relation(_) => {}
+            }
+        }
+        b
+    }
+
     pub fn original_coord(&self, n: crate::NodeIdx) -> Option<crate::LatLon> {
-        self.original(|x| match x {
-            Edit::Coord { node, coord } if *node == n => Some(*coord),
-            _ => None,
+        self.base.coords.get(&n).copied().or_else(|| {
+            self.original(|x| match x {
+                Edit::Coord { node, coord } if *node == n => Some(*coord),
+                _ => None,
+            })
         })
     }
 
     pub fn original_nodes(&self, w: crate::WayIdx) -> Option<&[crate::NodeIdx]> {
-        self.original(|x| match x {
-            Edit::WayNodes { way, nodes } if *way == w => Some(nodes.as_slice()),
-            _ => None,
+        self.base.nodes.get(&w).map(Vec::as_slice).or_else(|| {
+            self.original(|x| match x {
+                Edit::WayNodes { way, nodes } if *way == w => Some(nodes.as_slice()),
+                _ => None,
+            })
         })
     }
 

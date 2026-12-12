@@ -107,7 +107,7 @@ usa la mayoría (buildings_tools y utilsplugin2).
 | Descargar objetos | `Ctrl+⇧+O` | `⇧⌘O` |
 | Descargar vías y relaciones padre | `Ctrl+Alt+D` | `⌃⌥D` |
 | Actualizar datos / Actualizar selección | `Ctrl+U` / `Ctrl+Alt+U` | `⌘U` / `⌥⌘U` |
-| Revisar y subir / Subir selección | `Ctrl+⇧+↑` / `Ctrl+Alt+⇧+U` | `⇧⌘↑` / `⌥⇧⌘U` |
+| Revisar y subir | `Ctrl+⇧+↑` | `⇧⌘↑` |
 | Tus conjuntos de cambios | `Ctrl+Alt+C` | `⌥⌘C` |
 | Ajustes | `F12` | `⌘,` |
 | Deshacer / Rehacer | `Ctrl+Z` / `Ctrl+Y` | `⌘Z` / `⌘Y` |

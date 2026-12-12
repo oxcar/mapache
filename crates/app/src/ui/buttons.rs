@@ -10,6 +10,12 @@ pub fn primary_button_if(ui: &mut egui::Ui, on: bool, label: impl Into<String>) 
     ui.add_enabled(on, egui::Button::new(RichText::new(label.into()).strong()))
 }
 
+pub fn submit_button(ui: &mut egui::Ui, on: bool, label: impl Into<String>, field: &egui::Response) -> bool {
+    let keys = crate::icons::shortcut("Cmd+Enter");
+    let go = primary_button_if(ui, on, label).on_hover_text(crate::i18n::trf("{keys} in the field", &[("keys", &keys)])).clicked();
+    go || (on && field.has_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter) && i.modifiers.command))
+}
+
 #[allow(dead_code)]
 pub fn destructive_button(ui: &mut egui::Ui, label: impl Into<String>) -> egui::Response {
     destructive_button_if(ui, true, label)
@@ -25,11 +31,25 @@ pub fn destructive_small_button(ui: &mut egui::Ui, label: impl Into<String>) -> 
     ui.small_button(RichText::new(label.into()).color(ink))
 }
 
-#[allow(dead_code)]
-pub fn toolbar_button(ui: &mut egui::Ui, icon: &str, selected: bool, side: f32) -> egui::Response {
-    let icon_size = if side >= super::tokens::control::BTN_TOOL { size::TOOL_ICON } else { size::ICON };
-    let text = RichText::new(crate::icons::icon(icon)).size(icon_size);
-    ui.add(egui::Button::new(text).selected(selected).min_size(egui::Vec2::splat(side)))
+pub fn toolbar_button(icon: &str) -> egui::Button<'static> {
+    egui::Button::new(RichText::new(crate::icons::icon(icon)).size(size::ICON + 1.0)).min_size(egui::Vec2::splat(super::tokens::control::BTN_TOOLBAR))
+}
+
+pub fn stepper(ui: &mut egui::Ui, less: bool, more: bool, middle: impl FnOnce(&mut egui::Ui)) -> i32 {
+    ui.horizontal(|ui| {
+        ui.spacing_mut().item_spacing.x = space::XS;
+        let side = egui::Vec2::splat(super::tokens::ROW);
+        let mut step = 0;
+        if ui.add_enabled(less, egui::Button::new(crate::icons::icon("minus")).min_size(side)).clicked() {
+            step = -1;
+        }
+        middle(ui);
+        if ui.add_enabled(more, egui::Button::new(crate::icons::icon("plus")).min_size(side)).clicked() {
+            step = 1;
+        }
+        step
+    })
+    .inner
 }
 
 #[allow(dead_code)]
@@ -122,8 +142,11 @@ pub fn switch(ui: &mut egui::Ui, on: &mut bool, left: impl Into<String>, right: 
             let x = egui::lerp((rect.left() + h / 2.0)..=(rect.right() - h / 2.0), ui.ctx().animate_bool_responsive(t.id, *on));
             let v = ui.style().interact(&t);
             let p = ui.painter();
-            p.rect(rect, h / 2.0, ui.visuals().widgets.inactive.bg_fill, v.bg_stroke, egui::StrokeKind::Inside);
-            p.circle_filled(egui::pos2(x, rect.center().y), h / 2.0 - 2.0, ui.visuals().selection.bg_fill);
+            let track = ui.visuals().widgets.inactive.bg_fill;
+            p.rect(rect, h / 2.0, track, v.bg_stroke, egui::StrokeKind::Inside);
+            let accent = ui.visuals().selection.bg_fill;
+            let knob = if super::tokens::contrast(accent, track) < 1.5 { ui.visuals().strong_text_color() } else { accent };
+            p.circle_filled(egui::pos2(x, rect.center().y), h / 2.0 - 2.0, knob);
         }
         a.union(t).union(b)
     });

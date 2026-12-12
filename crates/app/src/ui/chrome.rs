@@ -99,7 +99,7 @@ impl<'a> Window<'a> {
                 Some(open) => w.open(open),
                 None => w,
             }
-            .show(ctx, add);
+            .show(ctx, |ui| super::contained(ui, &title, add));
         }
         if open.as_deref() == Some(&false) {
             return None;
@@ -115,7 +115,7 @@ impl<'a> Window<'a> {
         }
         w.title_bar(false).collapsible(false).movable(false).show(ctx, |ui| {
             bar(ui, &title, None, open, Some(bar_id), true);
-            add(ui)
+            super::contained(ui, &title, add)
         })
     }
 }
@@ -159,7 +159,7 @@ pub fn maximizable_window<R>(
     .collapsible(false);
     w.show(ctx, |ui| {
         window_bar(ui, bar_title, maximized, open);
-        add(ui)
+        super::contained(ui, title, add)
     })
 }
 
@@ -204,6 +204,14 @@ pub fn escape_on_top(ctx: &egui::Context, on: bool) -> bool {
 
 pub fn modal<R>(ctx: &egui::Context, id: impl std::hash::Hash + std::fmt::Debug, add: impl FnOnce(&mut egui::Ui) -> R) -> egui::ModalResponse<R> {
     egui::Modal::new(egui::Id::unique(id)).frame(card_frame(&ctx.global_style())).show(ctx, add)
+}
+
+pub fn web_link(ui: &mut egui::Ui, text: &str, url: impl ToString) -> egui::Response {
+    ui.hyperlink_to(crate::icons::with("external-link", text), url)
+}
+
+pub fn web_link_small(ui: &mut egui::Ui, text: &str, url: impl ToString) -> egui::Response {
+    ui.hyperlink_to(egui::RichText::new(crate::icons::with("external-link", text)).size(size::SMALL), url)
 }
 
 pub fn user_link(ui: &mut egui::Ui, web: &str, user: &str) -> egui::Response {
@@ -287,11 +295,29 @@ pub fn header_card<R>(ui: &mut egui::Ui, add: impl FnOnce(&mut egui::Ui) -> R) -
 }
 
 pub fn block_frame(ui: &egui::Ui) -> egui::Frame {
-    let line = if ui.visuals().dark_mode { Color32::from_gray(120) } else { Color32::from_gray(170) };
-    egui::Frame::new()
-        .stroke(egui::Stroke::new(stroke::HAIRLINE, line))
-        .corner_radius(radius::L)
-        .inner_margin(egui::Margin::same(space::M as i8))
+    let fill = if ui.visuals().dark_mode { Color32::from_gray(38) } else { Color32::from_gray(216) };
+    egui::Frame::new().fill(fill).corner_radius(radius::L).inner_margin(space::M)
+}
+
+pub fn block<R>(ui: &mut egui::Ui, add: impl FnOnce(&mut egui::Ui) -> R) -> R {
+    let frame = block_frame(ui);
+    block_in(ui, frame, add)
+}
+
+pub fn block_in<R>(ui: &mut egui::Ui, frame: egui::Frame, add: impl FnOnce(&mut egui::Ui) -> R) -> R {
+    frame
+        .show(ui, |ui| {
+            ui.set_width(ui.available_width());
+            if !ui.visuals().dark_mode {
+                let w = &mut ui.visuals_mut().widgets;
+                for (state, gray) in [(&mut w.inactive, 238), (&mut w.open, 238), (&mut w.hovered, 226)] {
+                    state.bg_fill = Color32::from_gray(gray);
+                    state.weak_bg_fill = Color32::from_gray(gray);
+                }
+            }
+            add(ui)
+        })
+        .inner
 }
 
 pub fn toggle_card(ui: &egui::Ui, on: bool) -> egui::Frame {

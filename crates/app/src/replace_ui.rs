@@ -2,7 +2,7 @@ use eframe::egui::{self, RichText};
 use mapache_editor::{ActionCall, Editor};
 use serde_json::{json, Value};
 
-use crate::i18n::{tr, tr_msg, trf, trn, trnf};
+use crate::i18n::{tr, tr_msg, trn, trnf};
 use crate::icons;
 
 #[derive(Default)]
@@ -39,7 +39,7 @@ impl ReplaceWindow {
         if !has_selection {
             self.all = true;
         }
-        crate::theme::window(ctx, tr("Find and replace in tags"), egui::Id::unique("replace_tags_window")).open(&mut open).collapsible(false).default_width(480.0).show(ctx, |ui| {
+        crate::theme::window(ctx, tr("Find and replace in tags"), egui::Id::unique("replace_tags_window")).open(&mut open).collapsible(false).default_width(crate::ui::width::MODAL_MD).show(ctx, |ui| {
             let field = |ui: &mut egui::Ui, label: &str, text: &mut String, hint: &str, query: bool| {
                 ui.horizontal(|ui| {
                     ui.label(crate::theme::hint(label));
@@ -103,7 +103,7 @@ impl ReplaceWindow {
                             }
                         }
                         if tags > 200 {
-                            ui.label(crate::theme::hint(trf("… and {n} more", &[("n", &(tags - 200))])));
+                            ui.label(crate::theme::hint(trn("… and {n} more", "… and {n} more", (tags - 200) as usize)));
                         }
                     });
                     if objects as usize >= crate::review::MANY_AT_ONCE {
@@ -111,27 +111,28 @@ impl ReplaceWindow {
                     }
                     let conflicts = v["conflicts"].as_array().map_or(0, Vec::len);
                     if conflicts > 0 {
-                        ui.label(RichText::new(icons::with("triangle-alert", &crate::i18n::trn("{n} key not renamed because the object already has the new key with another value", "{n} keys not renamed because the objects already have the new key with another value", conflicts))).color(crate::theme::warning(ui)));
+                        crate::ui::notice_raw(ui, crate::ui::Status::Warning, &trn("{n} key not renamed because the object already has the new key with another value", "{n} keys not renamed because the objects already have the new key with another value", conflicts));
                     }
                 }
                 Some((_, _, Err(e))) if !e.is_empty() => {
-                    ui.label(RichText::new(icons::with("triangle-alert", &tr_msg(e))).color(crate::theme::error(ui)));
+                    crate::ui::notice_raw(ui, crate::ui::Status::Error, &tr_msg(e));
                 }
                 _ => {
                     ui.label(crate::theme::hint(tr("Type what to find, and what would change shows here.")));
                 }
             }
-            ui.add_space(crate::theme::space::M);
-            ui.horizontal(|ui| {
-                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    if ui.add_enabled(ready, egui::Button::new(icons::with("replace", tr("Replace")))).on_hover_text(tr("All at once, so one undo takes it back")).clicked() {
+            let close = crate::theme::dialog_buttons(
+                ui,
+                |ui| ui.button(tr("Close")).clicked(),
+                |ui| {
+                    if crate::ui::primary_button_if(ui, ready, icons::with("replace", tr("Replace"))).on_hover_text(tr("All at once, so one undo takes it back")).clicked() {
                         out = Some(ActionCall::new("tag.replace", self.params()));
                     }
-                    if ui.button(tr("Close")).clicked() {
-                        self.open = false;
-                    }
-                });
-            });
+                },
+            );
+            if close {
+                self.open = false;
+            }
         });
         if !open {
             self.open = false;

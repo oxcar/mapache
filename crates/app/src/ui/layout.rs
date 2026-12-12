@@ -195,6 +195,78 @@ pub fn table(ui: &mut egui::Ui, id: &str, cols: &[Col], header: &[String], rows:
     }
 }
 
+pub fn contained<R>(ui: &mut egui::Ui, name: &str, add: impl FnOnce(&mut egui::Ui) -> R) -> R {
+    if ui.is_sizing_pass() {
+        return add(ui);
+    }
+    let room = ui.available_rect_before_wrap();
+    let id = ui.scope_id().with("contained");
+    let (widened, runaway): (bool, bool) = ui.data(|d| d.get_temp(id)).unwrap_or_default();
+    let mut child = ui.new_child(egui::UiBuilder::new().id_salt("contained").max_rect(room).layout(*ui.layout()));
+    if runaway {
+        let clip = egui::Rect::from_x_y_ranges(room.x_range(), ui.clip_rect().y_range());
+        child.set_clip_rect(clip.intersect(ui.clip_rect()));
+    }
+    let r = add(&mut child);
+    let used = child.min_rect();
+    let wider = used.max.x > room.max.x + 0.5;
+    let caught = !runaway && wider && widened;
+    let runaway = runaway || caught;
+    if caught && cfg!(debug_assertions) {
+        crate::log::write(&format!("ui: something in {name} wants {:.0} more than its room, whatever the room; cut to it", used.max.x - room.max.x));
+    }
+    ui.data_mut(|d| d.insert_temp(id, (wider && !runaway, runaway)));
+    let right = if runaway { used.max.x.min(room.max.x) } else { used.max.x };
+    ui.advance_cursor_after_rect(egui::Rect::from_min_max(used.min, egui::pos2(right, used.max.y)));
+    r
+}
+
+pub struct SidePanel {
+    p: egui::Panel,
+    id: &'static str,
+    resizable: bool,
+}
+
+pub fn left_panel(id: &'static str) -> SidePanel {
+    SidePanel { p: egui::Panel::left(id), id, resizable: true }
+}
+
+pub fn right_panel(id: &'static str) -> SidePanel {
+    SidePanel { p: egui::Panel::right(id), id, resizable: true }
+}
+
+impl SidePanel {
+    pub fn frame(mut self, frame: egui::Frame) -> Self {
+        self.p = self.p.frame(frame);
+        self
+    }
+
+    pub fn resizable(mut self, resizable: bool) -> Self {
+        self.p = self.p.resizable(resizable);
+        self.resizable = resizable;
+        self
+    }
+
+    pub fn default_size(mut self, size: f32) -> Self {
+        self.p = self.p.default_size(size);
+        self
+    }
+
+    pub fn min_size(mut self, size: f32) -> Self {
+        self.p = self.p.min_size(size);
+        self
+    }
+
+    pub fn show<R>(self, ui: &mut egui::Ui, add: impl FnOnce(&mut egui::Ui) -> R) -> egui::InnerResponse<R> {
+        if self.resizable {
+            let name = format!("the {} panel", self.id);
+            self.p.show(ui, |ui| contained(ui, &name, add))
+        } else {
+            self.p.show(ui, add)
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -217,5 +289,37 @@ mod tests {
         out.textures_delta.clear();
         assert!(!short_overflows);
         assert!(tall_overflows);
+    }
+
+    fn widths_with_a_wide_row(resizable: bool) -> (Vec<f32>, Vec<f32>) {
+        let ctx = egui::Context::default();
+        let (mut panel, mut window) = (Vec::new(), Vec::new());
+        let wide = |ui: &mut egui::Ui| {
+            let w = ui.available_width() + 6.0;
+            ui.allocate_exact_size(egui::vec2(w, ROW), egui::Sense::hover());
+        };
+        for _ in 0..12 {
+            let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1200.0, 800.0))), ..Default::default() };
+            let (mut p, mut w) = (0.0, 0.0);
+            let mut out = ctx.run_ui(input, |ui| {
+                p = right_panel("props").default_size(340.0).min_size(310.0).show(ui, wide).response.rect.width();
+                egui::CentralPanel::default().show(ui, |_| {});
+                let ctx = ui.ctx().clone();
+                w = crate::ui::window(&ctx, "Wide", egui::Id::unique("wide_window")).default_width(300.0).resizable(resizable).show(&ctx, wide).map_or(0.0, |r| r.response.rect.width());
+            });
+            out.textures_delta.clear();
+            panel.push(p);
+            window.push(w);
+        }
+        (panel, window)
+    }
+
+    #[test]
+    fn a_wide_row_does_not_widen_its_panel_or_window() {
+        for resizable in [true, false] {
+            let (panel, window) = widths_with_a_wide_row(resizable);
+            assert_eq!(panel[2], panel[11], "the panel grew: {panel:?}");
+            assert_eq!(window[2], window[11], "the window (resizable: {resizable}) grew: {window:?}");
+        }
     }
 }

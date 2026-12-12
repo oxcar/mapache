@@ -92,6 +92,7 @@ pub fn param_schema(action: &str, name: &str) -> Option<Value> {
         ("analysis.export", "format") => one_of(&["json", "csv", "geojson"]),
         ("osm.download_object", "members" | "referrers") => t("boolean"),
         ("relation.add_member", "connect") => t("boolean"),
+        ("relation.add_member", "roles") => json!({ "type": "array", "items": { "type": "string" } }),
         ("relation.toggle_member" | "edit.merge_into", "target") => id(),
         ("relation.shift_members", "by") => t("integer"),
         ("osm.download_object", "levels") => t("integer"),
@@ -227,6 +228,7 @@ fn icon_for(id: &str) -> Option<&'static str> {
         "edit.history_go" => "history",
         "edit.set_tags" => "tag",
         "edit.set_coords" => "move",
+        "edit.revert" => "rotate-ccw",
         "edit.connect_node" => "plug",
         "edit.insert_node" | "edit.extend_way" | "draw.way" => "pencil",
         "draw.rectangle" => "rectangle-horizontal",
@@ -324,6 +326,7 @@ fn make_core_specs() -> Vec<ActionSpec> {
         spec("edit.set_tags_each", "Change each one's tags", "Edit", "Change tags object by object, as one undo step: {changes: {\"n1\": {key: value|null}, \"w2\": {...}}}", None, &[("changes", "object {id: {key: value|null}}", true), ("name", "the undo step's name", false)], true),
         spec("edit.set_tags", "Change tags", "Edit", "Change tags; a null value deletes the key", None, &[("tags", "object {key: value|null}", true), ("ids", IDS, false)], true),
         spec("edit.set_coords", "Move nodes to coordinates", "Edit", "Place nodes at exact coordinates", None, &[("coords", "object {\"n1\": [lat, lon]}", true)], true),
+        spec("edit.revert", "Revert", "Edit", "Put changed objects back as they were loaded (a way with its untagged nodes that moved), in one undo step, so they have nothing left to upload. Only objects whose every change this session's history saw, and only changes of tags or a node's place: refused (saying which) for a way whose nodes or a relation whose members changed, a new or deleted object, or one changed before the history began (a recovered session)", None, &[("ids", IDS, false)], true),
         spec("edit.connect_node", "Connect node", "Edit", "Move a node onto another node (merging them) or onto a way (becoming a junction of it), in one step", None, &[("node", "node id", true), ("to", "node or way id", true), ("between", "[a, b]: the way segment, for a way", false), ("lat", "latitude on the way", false), ("lon", "longitude on the way", false)], true),
         spec("edit.insert_node", "Insert node into way", "Edit", "Insert a new or existing node into a way", None, &[("way", "way id", true), ("index", "position", true), ("node", "existing node id", false), ("lat", "latitude", false), ("lon", "longitude", false)], true),
         spec("edit.remove_node", "Remove node from way", "Edit", "Take a node out of a way: it is deleted unless another way uses it. Refused when the way would be left too short, or when the node would go and has tags of its own or is in a relation", None, &[("way", "way id", true), ("node", "node id", true)], true),
@@ -363,7 +366,7 @@ fn make_core_specs() -> Vec<ActionSpec> {
         spec("data.changes", "Pending changes", "Data", "Counts what an upload would send: created, modified and deleted objects", None, &[], false),
         spec("file.export_changes", "Export changes (osmChange)", "File", "Writes the pending changes as an .osc file", None, &[("path", "file path", true)], true),
         spec("data.export_geojson", "Export as GeoJSON", "File", "Writes objects (default: the selection) as a GeoJSON file: a node as a point, a way as a line or an area, a multipolygon as a multipolygon, another relation as its members; tags as properties", None, &[("path", "file path", true), ("ids", "objects, e.g. [\"w12\", \"r3\"]; default: the selection", false)], false),
-        spec("relation.add_member", "Add to relation", "Edit", "Add objects (default: the selection) to a relation", None, &[("relation", "relation id, e.g. \"r123\"", true), ("ids", IDS, false), ("role", "member role", false), ("index", "position; default the end", false), ("connect", "true: in a route or waterway, new ways go where they join its ways (when that is one place), chained among themselves; else at the end", false)], true),
+        spec("relation.add_member", "Add to relation", "Edit", "Add objects (default: the selection) to a relation", None, &[("relation", "relation id, e.g. \"r123\"", true), ("ids", IDS, false), ("role", "member role", false), ("roles", "a role for each of ids, in order (instead of role)", false), ("index", "position; default the end", false), ("connect", "true: in a route or waterway, new ways go where they join its ways (when that is one place), chained among themselves; else at the end", false)], true),
         spec("relation.remove_member", "Remove relation member", "Edit", "Remove the member at a position", None, &[("relation", "relation id", true), ("index", "member position", true)], true),
         spec("relation.set_role", "Set member role", "Edit", "Change the role of the member at a position", None, &[("relation", "relation id", true), ("index", "member position", true), ("role", "new role", true)], true),
         spec("relation.move_member", "Move relation member", "Edit", "Reorder members", None, &[("relation", "relation id", true), ("from", "position", true), ("to", "new position", true)], true),
@@ -426,7 +429,7 @@ fn make_core_specs() -> Vec<ActionSpec> {
         spec("conflict.list", "List upload conflicts", "File", "Objects changed both here and on the server, with the clashing parts", None, &[], false),
         spec("conflict.choose", "Choose a side in a conflict", "File", "Keep mine or take theirs for one clashing part (or all parts with \"part\" omitted)", None, &[("index", "conflict position", true), ("side", "\"mine\" or \"theirs\"", true), ("part", "e.g. \"tag:name\", \"position\", \"nodes\", \"members\", \"existence\"", false)], false),
         spec("conflict.apply", "Apply conflict choices", "File", "Applies the decided conflicts; the next upload then goes through", None, &[], false),
-        spec("osm.upload", "Upload changes", "File", "Uploads the pending changes of the active layer, in parts of 1000 and changesets of 10000 when there are more (needs a signed-in account; refuses while there are validation errors)", None, &[("comment", "changeset comment", true), ("source", "changeset source", false), ("review", "true: ask for a review of the edits (review_requested=yes)", false), ("tags", "object {key: value}: more changeset tags (hashtags, locale…)", false), ("ids", "upload only these objects' changes (and the new objects they need)", false), ("changeset", "id of one of your open changesets to upload into (its own tags stay)", false), ("keep_open", "true: leave the changeset open afterwards", false), ACCOUNT], false),
+        spec("osm.upload", "Upload changes", "File", "Uploads the pending changes of the active layer, in parts of 1000 and changesets of 10000 when there are more (needs a signed-in account; refuses while there are validation errors)", None, &[("comment", "changeset comment", true), ("source", "changeset source", false), ("review", "true: ask for a review of the edits (review_requested=yes)", false), ("tags", "object {key: value}: more changeset tags (hashtags, locale…)", false), ("changeset", "id of one of your open changesets to upload into (its own tags stay)", false), ("keep_open", "true: leave the changeset open afterwards", false), ACCOUNT], false),
         spec("data.review", "Review changes", "Data", "Lists what an upload would send, with preset names, a suggested changeset comment and the validator's issues", None, &[], false),
         spec("data.validate", "Validate", "Data", "Checks the data for problems (crossing roads, deprecated tags, untagged ways…) and lists them with fixes", None, &[("scope", "\"changes\" (default) or \"all\"", false)], false),
         spec("issue.fix", "Fix issue", "Data", "Applies the suggested fix of an issue from the last validation; a fix that asks for a choice (untagged: choose a type) only selects its objects and answers {choose_type, next: \"preset.apply\"}", None, &[("index", "issue position", true)], false),
@@ -1303,6 +1306,16 @@ impl Editor {
                 }
                 Ok(json!({ "changed": n, "applied": self.commit(cmd, None) }))
             }
+            "edit.revert" => {
+                let targets = self.ids_param(p, true)?;
+                let l = self.layer().ok_or("no layer")?;
+                let mut cmd = Command::new(crate::trn("Revert {n} object", "Revert {n} objects", targets.len()));
+                for &t in &targets {
+                    let edits = l.revert(t).ok_or_else(|| format!("{} can't be reverted: only tags or a node's place, changed in this session", l.ds.osm_id(t)))?;
+                    cmd.edits.extend(edits);
+                }
+                Ok(json!({ "changed": self.commit(cmd, None) }))
+            }
             "edit.set_coords" => {
                 let coords = p.get("coords").and_then(Value::as_object).ok_or("missing \"coords\"")?;
                 let mut cmd = Command::new(crate::trn("Move {n} node", "Move {n} nodes", coords.len()));
@@ -1757,7 +1770,7 @@ impl Editor {
                     return Err("\"relation\" must be a relation id like r123".into());
                 };
                 let idx = |k: &str| p.get(k).and_then(Value::as_u64).map(|v| v as usize);
-                let targets = if id == "relation.add_member" { self.ids_param(p, true)? } else { Vec::new() };
+                let targets = if id == "relation.add_member" { self.members_param(p)? } else { Vec::new() };
                 let target = if id == "relation.toggle_member" { Some(self.resolve(str_param(p, "target")?)?) } else { None };
                 let indices: Vec<usize> = p.get("indices").and_then(Value::as_array).map(|a| a.iter().filter_map(Value::as_u64).map(|v| v as usize).collect()).unwrap_or_default();
                 let l = self.layer_mut().ok_or("no layer")?;
@@ -1769,15 +1782,26 @@ impl Editor {
                             return Err("a relation can't be its own member".into());
                         }
                         let role = l.ds.intern(p.get("role").and_then(Value::as_str).unwrap_or(""));
-                        let (fit, targets) = match idx("index") {
-                            None if p.get("connect").and_then(Value::as_bool) == Some(true) => mapache_tools::connect_at(&l.ds, r, &targets),
-                            _ => (None, targets),
+                        let roles: Vec<mapache_core::Sym> = match p.get("roles").filter(|v| !v.is_null()) {
+                            Some(v) => {
+                                let list = v.as_array().filter(|l| l.len() == targets.len()).ok_or("\"roles\" is a list with a role for each of \"ids\"")?;
+                                list.iter().map(|v| v.as_str().map(|s| l.ds.intern(s.trim())).ok_or("\"roles\" is a list of texts")).collect::<Result<_, _>>()?
+                            }
+                            None => vec![role; targets.len()],
+                        };
+                        let mut added: Vec<mapache_core::Member> = targets.iter().zip(roles).map(|(&prim, role)| mapache_core::Member { prim, role }).collect();
+                        let fit = match idx("index") {
+                            None if p.get("connect").and_then(Value::as_bool) == Some(true) => {
+                                let (fit, chained) = mapache_tools::connect_at(&l.ds, r, &targets);
+                                added = chained.iter().filter_map(|&prim| added.iter().position(|m| m.prim == prim).map(|k| added.remove(k))).collect();
+                                fit
+                            }
+                            _ => None,
                         };
                         let at = idx("index").or(fit).unwrap_or(n).min(n);
-                        for (k, &prim) in targets.iter().enumerate() {
-                            members.insert(at + k, mapache_core::Member { prim, role });
-                        }
-                        crate::trn("Add {n} member", "Add {n} members", targets.len())
+                        let count = added.len();
+                        members.splice(at..at, added);
+                        crate::trn("Add {n} member", "Add {n} members", count)
                     }
                     "relation.toggle_member" => {
                         let t = target.ok_or("missing \"target\"")?;
@@ -2202,7 +2226,15 @@ impl Editor {
                 let (token, user) = self.account_param(p).map(|a| (a.token, a.user)).unwrap_or_default();
                 match mapache_io::upload::check(&server, &token, &u)? {
                     mapache_io::osmchange::Recovered::Applied(results) => {
-                        let holds = self.layer().is_some_and(|l| results.iter().all(|r| l.ds.find(mapache_core::OsmId { kind: r.kind, id: r.old_id }).is_some_and(|p| !l.ds.changes_of([p]).is_empty())));
+                        let sent = mapache_io::osmchange::read_as_edits(&u.sent).unwrap_or_default();
+                        let holds = self.layer().is_some_and(|l| {
+                            let pending: rustc_hash::FxHashSet<Prim> = l.ds.changes().all().collect();
+                            results.iter().all(|r| {
+                                let id = mapache_core::OsmId { kind: r.kind, id: r.old_id };
+                                let Some(p) = l.ds.find(id).filter(|p| pending.contains(p)) else { return false };
+                                r.old_id > 0 || sent.find(id).is_some_and(|q| same_as_sent(&l.ds, p, &sent, q))
+                            })
+                        });
                         if holds {
                             self.finish_upload(&[u.changeset], &results, &user);
                         }
@@ -2320,6 +2352,20 @@ impl Editor {
         if keep.len() != l.selection.len() {
             self.set_selection(keep);
         }
+    }
+
+    fn members_param(&self, p: &Value) -> Result<Vec<Prim>, String> {
+        let Some(list) = p.get("ids").filter(|v| !v.is_null()) else {
+            return self.ids_param(p, true);
+        };
+        let l = self.layer().ok_or("no data open")?;
+        let list = list.as_array().filter(|l| !l.is_empty()).ok_or("\"ids\" is a list of ids like [\"w12\"]")?;
+        list.iter()
+            .map(|v| {
+                let s = v.as_str().ok_or("\"ids\" takes ids like \"w12\"")?;
+                l.ds.find(s.parse()?).filter(|&x| !l.ds.meta(x).is_deleted()).ok_or_else(|| format!("{s} isn't on the map"))
+            })
+            .collect()
     }
 
     pub(crate) fn ids_param(&self, p: &Value, default_selection: bool) -> Result<Vec<Prim>, String> {
@@ -2684,6 +2730,23 @@ fn merged_selection(mut sel: Vec<Prim>, ids: impl IntoIterator<Item = Prim>, tog
     }
     sel
 }
+
+fn same_as_sent(ds: &mapache_core::DataSet, p: mapache_core::Prim, sent: &mapache_core::DataSet, q: mapache_core::Prim) -> bool {
+    let tags = |d: &mapache_core::DataSet, x| {
+        let mut t: Vec<(String, String)> = d.tag_pairs(x).map(|(k, v)| (k.to_string(), v.to_string())).collect();
+        t.sort();
+        t
+    };
+    let place = match (p, q) {
+        (mapache_core::Prim::Node(a), mapache_core::Prim::Node(b)) => {
+            let (a, b) = (ds.coord(a), sent.coord(b));
+            (a.lat() - b.lat()).abs() < 1e-6 && (a.lon() - b.lon()).abs() < 1e-6
+        }
+        _ => true,
+    };
+    place && tags(ds, p) == tags(sent, q)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -2692,6 +2755,27 @@ mod tests {
         let mut e = Editor::new();
         e.run_id("file.new", json!({})).unwrap();
         e
+    }
+
+    #[test]
+    fn an_unsure_upload_applies_to_the_layer_that_sent_it_only() {
+        let point = |lat: f64, name: &str| {
+            let mut e = ed();
+            let r = e.run_id("draw.node", json!({"lat": lat, "lon": 0.0, "tags": {"name": name}})).unwrap();
+            let id: mapache_core::OsmId = r["id"].as_str().unwrap().parse().unwrap();
+            (e, id)
+        };
+        let (e, id) = point(0.001, "A");
+        let ds = &e.layer().unwrap().ds;
+        let sent = mapache_io::osmchange::read_as_edits(&mapache_io::osmchange::to_string(ds, &ds.changes(), 1)).unwrap();
+        let q = sent.find(id).unwrap();
+        assert!(same_as_sent(ds, ds.find(id).unwrap(), &sent, q));
+        for (lat, name) in [(0.002, "A"), (0.001, "B")] {
+            let (other, oid) = point(lat, name);
+            assert_eq!(oid, id);
+            let ods = &other.layer().unwrap().ds;
+            assert!(!same_as_sent(ods, ods.find(oid).unwrap(), &sent, q), "{lat} {name}");
+        }
     }
 
     #[test]
@@ -3410,6 +3494,13 @@ mod tests {
         toggle(&mut e, &b, None);
         assert_eq!(members(&mut e), [first.as_str(), a.as_str(), b.as_str(), post.as_str()], "after the way it goes on from");
         assert!(e.run_id("relation.toggle_member", json!({"relation": rel, "target": rel})).is_err());
+        e.run_id("relation.add_member", json!({"relation": rel, "ids": [a, post, a], "roles": ["forward", "guidepost", "backward"], "index": 1})).unwrap();
+        let got = e.run_id("data.get", json!({"ids": [rel]})).unwrap();
+        let pairs: Vec<(String, String)> = got[0]["members"].as_array().unwrap().iter().map(|m| (m["id"].as_str().unwrap().to_string(), m["role"].as_str().unwrap().to_string())).collect();
+        assert_eq!(pairs[1..4], [(a.clone(), "forward".to_string()), (post.clone(), "guidepost".to_string()), (a.clone(), "backward".to_string())]);
+        e.run_id("edit.undo", Value::Null).unwrap();
+        assert_eq!(members(&mut e), [first.as_str(), a.as_str(), b.as_str(), post.as_str()]);
+        assert!(e.run_id("relation.add_member", json!({"relation": rel, "ids": [a], "roles": ["x", "y"]})).is_err(), "a role for each");
     }
 
     #[test]

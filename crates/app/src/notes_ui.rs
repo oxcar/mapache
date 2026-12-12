@@ -24,7 +24,10 @@ pub struct Notes {
     pub loaded: Option<Result<usize, String>>,
     pub open: Option<i64>,
     pub new_at: Option<LatLon>,
+    new_draft: String,
     draft: String,
+    draft_for: Option<i64>,
+    sending_new: bool,
     pub as_user: Option<String>,
 }
 
@@ -43,12 +46,8 @@ impl Notes {
                 Ok(n) => {
                     self.loaded = Some(Ok(n.len()));
                     self.notes = n;
-                    self.error = None;
                 }
-                Err(e) => {
-                    self.loaded = Some(Err(e.clone()));
-                    self.error = Some(e);
-                }
+                Err(e) => self.loaded = Some(Err(e)),
             }
         }
         if let Some(rx) = &self.write_rx
@@ -57,8 +56,12 @@ impl Notes {
             self.write_rx = None;
             match r {
                 Ok(note) => {
-                    self.draft.clear();
-                    self.new_at = None;
+                    if self.sending_new {
+                        self.new_draft.clear();
+                        self.new_at = None;
+                    } else {
+                        self.draft.clear();
+                    }
                     self.open = Some(note.id);
                     match self.notes.iter_mut().find(|n| n.id == note.id) {
                         Some(n) => *n = note,
@@ -88,6 +91,8 @@ impl Notes {
     }
 
     fn send(&mut self, editor: &Editor, ctx: &egui::Context, id: &str, params: Value) {
+        self.sending_new = id == "note.create";
+        self.error = None;
         self.write_rx = Some(crate::loader::detached(editor, ctx, id, params, |r| r.and_then(|v| Note::from_json(&v).ok_or_else(|| "an unexpected answer".to_string()))));
     }
 
@@ -111,9 +116,9 @@ impl Notes {
                     }
                     crate::theme::info(ui, tr("Describe what's wrong or missing so a mapper can fix it. Notes are public."));
                 });
-                ui.add(egui::TextEdit::multiline(&mut self.draft).desired_rows(4).desired_width(f32::INFINITY));
-                if let Some(e) = &self.error {
-                    crate::theme::problem(ui, e);
+                ui.add(egui::TextEdit::multiline(&mut self.new_draft).desired_rows(4).desired_width(f32::INFINITY));
+                if let Some(e) = self.error.as_ref().filter(|_| self.sending_new) {
+                    crate::ui::notice(ui, crate::ui::Status::Warning, e);
                 }
                 if crate::review::offers_pick(&names, default) {
                     // TRANSLATORS: the account a note is written as.
@@ -121,8 +126,8 @@ impl Notes {
                 }
                 ui.horizontal(|ui| match token {
                     Some(_) => {
-                        if ui.add_enabled(!busy && !self.draft.trim().is_empty(), egui::Button::new(icons::with("message-square-plus", tr("Create note")))).clicked() {
-                            self.send(editor, ctx, "note.create", json!({ "lat": at.lat(), "lon": at.lon(), "text": self.draft, "account": as_user }));
+                        if ui.add_enabled(!busy && !self.new_draft.trim().is_empty(), egui::Button::new(icons::with("message-square-plus", tr("Create note")))).clicked() {
+                            self.send(editor, ctx, "note.create", json!({ "lat": at.lat(), "lon": at.lon(), "text": self.new_draft, "account": as_user }));
                         }
                     }
                     None => {
@@ -141,12 +146,20 @@ impl Notes {
             self.open = None;
             return ask;
         };
+        if self.draft_for != Some(id) {
+            self.draft_for = Some(id);
+            self.draft.clear();
+            if !busy {
+                self.error = None;
+            }
+        }
         let mut open = true;
         crate::theme::window(ctx, trf("Note {id}", &[("id", &id)]), egui::Id::unique("note_window")).open(&mut open).default_size([380.0, 420.0]).collapsible(false).show(ctx, |ui| {
             ui.horizontal(|ui| {
-                let (text, status) = if note.open { ("open", crate::ui::Status::Error) } else { ("resolved", crate::ui::Status::Good) };
+                // TRANSLATORS: a note's state, in a small pill.
+                let (text, status) = if note.open { (crate::i18n::trc("note", "open"), crate::ui::Status::Error) } else { (crate::i18n::trc("note", "resolved"), crate::ui::Status::Good) };
                 crate::ui::status_pill(ui, status, text);
-                ui.hyperlink_to(icons::with("external-link", tr("Open on the website")), mapache_io::url::note_page(web, id));
+                crate::ui::web_link(ui, tr("Open on the website"), mapache_io::url::note_page(web, id));
             });
             ui.separator();
             crate::ui::Scroll::vertical().max_height(220.0).auto_shrink([false, false]).show(ui, |ui| {
@@ -155,11 +168,12 @@ impl Notes {
                 }
             });
             ui.separator();
-            if let Some(e) = &self.error {
-                crate::ui::notice(ui, crate::ui::Status::Warning, e);
-                if e.contains("sign in again") && ui.button(icons::with("log-in", tr("Sign in to write notes…"))).clicked() {
-                    ask = Some(Ask::SignInForNotes);
-                }
+            if let Some(e) = self.error.as_ref().filter(|_| !self.sending_new) {
+                crate::ui::notice_with(ui, crate::ui::Status::Warning, &crate::i18n::tr_msg(e), |ui| {
+                    if e.contains("sign in again") && ui.button(icons::with("log-in", tr("Sign in to write notes…"))).clicked() {
+                        ask = Some(Ask::SignInForNotes);
+                    }
+                });
             }
             if crate::review::offers_pick(&names, default) {
                 ui.horizontal(|ui| crate::review::account_picker(ui, "note_as", tr("Write as"), &names, default, &mut self.as_user));

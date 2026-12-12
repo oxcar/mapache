@@ -87,7 +87,7 @@ acciones especializadas que aportan los módulos activados.
 | Listar conflictos de subida | `conflict.list` |  |  |
 | Elegir una versión en un conflicto | `conflict.choose` | `index` `side` [`part`] |  |
 | Aplicar las decisiones de conflictos | `conflict.apply` |  |  |
-| Subir cambios | `osm.upload` | `comment` [`source`] [`review`] [`tags`] [`ids`] [`changeset`] [`keep_open`] [`account`] | red, subida |
+| Subir cambios | `osm.upload` | `comment` [`source`] [`review`] [`tags`] [`changeset`] [`keep_open`] [`account`] | red, subida |
 
 ### Capas
 
@@ -119,6 +119,7 @@ acciones especializadas que aportan los módulos activados.
 | Cambiar las etiquetas de cada uno | `edit.set_tags_each` | `changes` [`name`] |  |
 | Cambiar etiquetas | `edit.set_tags` | `tags` [`ids`] |  |
 | Mover nodos a coordenadas | `edit.set_coords` | `coords` |  |
+| Revertir | `edit.revert` | [`ids`] |  |
 | Conectar nodo | `edit.connect_node` | `node` `to` [`between`] [`lat`] [`lon`] |  |
 | Insertar nodo en vía | `edit.insert_node` | `way` `index` [`node`] [`lat`] [`lon`] |  |
 | Quitar nodo de la vía | `edit.remove_node` | `way` `node` |  |
@@ -128,7 +129,7 @@ acciones especializadas que aportan los módulos activados.
 | Copiar | `data.copy` |  |  |
 | Pegar | `edit.paste` | [`at`] |  |
 | Copiar etiquetas | `data.copy_tags` |  |  |
-| Añadir a relación | `relation.add_member` | `relation` [`ids`] [`role`] [`index`] [`connect`] |  |
+| Añadir a relación | `relation.add_member` | `relation` [`ids`] [`role`] [`roles`] [`index`] [`connect`] |  |
 | Quitar miembro de relación | `relation.remove_member` | `relation` `index` |  |
 | Cambiar rol de miembro | `relation.set_role` | `relation` `index` `role` |  |
 | Mover miembro de relación | `relation.move_member` | `relation` `from` `to` |  |

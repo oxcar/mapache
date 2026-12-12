@@ -293,7 +293,7 @@ impl Loading {
     }
 
     pub fn josm_rules(ctx: egui::Context) -> Self {
-        spawn("Getting JOSM's validator rules".into(), Kind::Rules, ctx, move |_, _| {
+        spawn(tr("Getting JOSM's validator rules").into(), Kind::Rules, ctx, move |_, _| {
             let (rules, mapcss, _) = mapache_editor::config::download_josm_rules()?;
             Ok(Done::JosmRules(rules, mapcss))
         })

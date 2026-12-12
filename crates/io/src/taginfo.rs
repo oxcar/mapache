@@ -46,6 +46,11 @@ pub fn values(key: &str, n: usize) -> Result<Vec<Used>, String> {
     Ok(rows(&get(&url)?, "value", "count"))
 }
 
+pub fn roles(rtype: &str, n: usize) -> Result<Vec<Used>, String> {
+    let url = format!("{TAGINFO}/relation/roles?rtype={}&page=1&rp={n}&sortname=count_all_members&sortorder=desc", encode(rtype));
+    Ok(rows(&get(&url)?, "role", "count_all_members"))
+}
+
 pub fn keys(typed: &str, n: usize) -> Result<Vec<Used>, String> {
     let url = format!("{TAGINFO}/keys/all?query={}&page=1&rp={n}&sortname=count_all&sortorder=desc", encode(typed));
     Ok(rows(&get(&url)?, "key", "count_all"))

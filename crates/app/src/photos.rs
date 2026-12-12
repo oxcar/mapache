@@ -729,11 +729,12 @@ impl Photos {
                     ui.image((tex.id(), egui::vec2(w, w * size.y / size.x.max(1.0))));
                 }
                 Some(Err(e)) => {
-                    crate::theme::problem(ui, e);
-                    retry = ui.button(icons::with("rotate-cw", crate::i18n::tr("Try again"))).clicked();
+                    crate::ui::notice_with(ui, crate::ui::Status::Warning, &crate::i18n::tr_msg(e), |ui| {
+                        retry = ui.button(icons::with("rotate-cw", crate::i18n::tr("Try again"))).clicked();
+                    });
                 }
                 None => {
-                    ui.add(egui::Spinner::new());
+                    crate::ui::loading_row(ui, crate::i18n::tr("Loading…"));
                 }
             }
             ui.horizontal_wrapped(|ui| {
@@ -750,9 +751,9 @@ impl Photos {
                     ui.label(RichText::new(trf("facing {deg}°", &[("deg", &format!("{a:.0}"))])).weak());
                 }
                 if p.source == "Local" {
-                    ui.hyperlink_to(icons::with("external-link", crate::i18n::tr("Open the file")), &p.image).on_hover_text(&p.page);
+                    crate::ui::web_link(ui, crate::i18n::tr("Open the file"), &p.image).on_hover_text(&p.page);
                 } else {
-                    ui.hyperlink_to(icons::with("external-link", &trf("Open on {site}", &[("site", &p.source)])), &p.page).on_hover_text(&p.id);
+                    crate::ui::web_link(ui, &trf("Open on {site}", &[("site", &p.source)]), &p.page).on_hover_text(&p.id);
                 }
             });
         });

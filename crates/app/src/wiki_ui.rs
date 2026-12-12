@@ -235,8 +235,9 @@ impl Wiki {
                 }
                 Some(State::Failed(e)) => {
                     ui.set_width(COLUMN);
-                    crate::ui::notice(ui, crate::ui::Status::Error, e);
-                    retry = ui.button(tr("Try again")).clicked();
+                    crate::ui::notice_with(ui, crate::ui::Status::Error, &crate::i18n::tr_msg(e), |ui| {
+                        retry = ui.button(icons::with("rotate-cw", tr("Try again"))).clicked();
+                    });
                 }
                 Some(State::Ready(w)) => {
                     let right = w.on.is_some() || w.count.is_some() || !w.implies.is_empty() || !w.combination.is_empty();
@@ -314,8 +315,8 @@ fn status_meaning(s: &str) -> String {
         "proposed" => tr("Proposed, not voted on yet"),
         "voting" => tr("Its proposal is being voted on"),
         "draft" => tr("A proposal still being written"),
-        "deprecated" => tr("Not to be used any more: there is a better way to map it"),
-        "obsolete" => tr("Out of use: what it describes no longer applies"),
+        "deprecated" => tr("Not to be used any more (there is a better way to map it)"),
+        "obsolete" => tr("Out of use (what it describes no longer applies)"),
         "rejected" => tr("Its proposal was voted down"),
         "abandoned" => tr("Its proposal was given up"),
         _ => return String::new(),

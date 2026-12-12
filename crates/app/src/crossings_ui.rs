@@ -1,5 +1,5 @@
+use crate::props::PanelCx;
 use eframe::egui::{self, Color32, Sense, Stroke, Vec2};
-use mapache_core::Prim;
 use mapache_editor::module::Crossings;
 use mapache_editor::ActionCall;
 use serde_json::json;
@@ -8,7 +8,8 @@ use crate::i18n::{tr, trf};
 use crate::icons;
 use crate::junction_ui::dir;
 
-pub fn show(ui: &mut egui::Ui, c: &Crossings, out: &mut Vec<ActionCall>, hover: &mut Vec<Prim>) {
+pub fn show(ui: &mut egui::Ui, c: &Crossings, cx: &mut PanelCx) {
+    let (out, hover) = (&mut *cx.out, &mut *cx.hover);
     if c.arms.is_empty() {
         return;
     }

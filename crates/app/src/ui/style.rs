@@ -120,7 +120,13 @@ fn palette(v: &mut egui::Visuals, light: bool, accent: Color32, link: Option<Col
     v.widgets.active.fg_stroke = egui::Stroke::new(1.0, if light { Color32::BLACK } else { Color32::WHITE });
     v.widgets.hovered.bg_stroke = egui::Stroke::new(1.0, if light { Color32::from_gray(150) } else { grey(110) });
     v.text_edit_bg_color = Some(if light { Color32::WHITE } else { grey(32) });
-    v.widgets.inactive.bg_stroke = egui::Stroke::new(1.0, if light { Color32::from_gray(185) } else { grey(58) });
+    if !light {
+        v.widgets.inactive.bg_fill = grey(32);
+        v.widgets.open.bg_fill = grey(32);
+        v.widgets.hovered.bg_fill = grey(40);
+        v.widgets.active.bg_fill = grey(48);
+    }
+    v.widgets.inactive.bg_stroke = egui::Stroke::new(1.0, if light { Color32::from_gray(185) } else { grey(82) });
 }
 
 #[cfg(test)]

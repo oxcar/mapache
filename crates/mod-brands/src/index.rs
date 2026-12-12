@@ -203,7 +203,7 @@ pub(crate) mod tests {
             {"displayName": "Mercadona", "id": "mercadona-d9bffc", "locationSet": {"include": ["es", "pt"]},
              "tags": {"brand": "Mercadona", "brand:wikidata": "Q377705", "name": "Mercadona", "shop": "supermarket"}},
             {"displayName": "Lidl", "id": "lidl-5866c3", "locationSet": {"include": ["001"], "exclude": ["bg", "rs"]},
-             "matchNames": ["lidl españa"], "tags": {"brand": "Lidl", "brand:wikidata": "Q151954", "name": "Lidl", "shop": "supermarket"}},
+             "matchNames": ["lidl españa"], "tags": {"brand": "Lidl", "brand:wikidata": "Q151954", "brand:wikipedia": "es:Lidl", "name": "Lidl", "shop": "supermarket"}},
             {"displayName": "Walmart", "id": "walmart-1", "locationSet": {"include": ["us"]},
              "tags": {"brand": "Walmart", "brand:wikidata": "Q483551", "name": "Walmart", "shop": "supermarket"}}]},
         "operators/office/government": {"properties": {"path": "operators/office/government"}, "items": [

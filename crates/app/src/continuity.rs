@@ -128,7 +128,7 @@ pub fn cell(ui: &mut egui::Ui, ds: &DataSet, members: &[Member], links: &[Link],
     let prims = about_row(members, links, i);
     let mut text = describe(members, links, i);
     if l.inner > 0 {
-        let inner = trn("{n} break inside this route: open it to see it", "{n} breaks inside this route: open it to see them", l.inner);
+        let inner = trn("{n} break inside this route. Open it to see it", "{n} breaks inside this route. Open it to see them", l.inner);
         text = if text.is_empty() { inner } else { format!("{text}\n{inner}") };
     }
     if resp.hovered() && !matches!(l.brk, Break::Gap { .. }) {
@@ -136,7 +136,7 @@ pub fn cell(ui: &mut egui::Ui, ds: &DataSet, members: &[Member], links: &[Link],
     }
     let name = |j: usize| ds.label(members[j].prim);
     egui::Popup::menu(&resp).show(|ui| {
-        ui.set_max_width(260.0);
+        ui.set_max_width(crate::ui::width::INPUT_MD);
         ui.label(&text);
         ui.add_space(crate::theme::space::S);
         if ui.button(crate::icons::with("scan-search", tr("Zoom here"))).clicked() {
@@ -180,8 +180,8 @@ fn describe(members: &[Member], links: &[Link], i: usize) -> String {
         Break::Gap { meters, .. } => trf("Gap: {m} m between the way above and this one", &[("m", &format!("{meters:.0}"))]),
         Break::Fork { .. } => tr("Fork. This way starts in the middle of a way above, so split that way there").to_string(),
         Break::Midway { .. } => tr("No gap. The route goes on along a way of the relation that passes here without ending, so split that way here").to_string(),
-        Break::UTurn { .. } => tr("Turns back: this way goes back over the one above").to_string(),
-        Break::AgainstRole { .. } => tr("Against its role: the route goes along this way the other way from what its role says").to_string(),
+        Break::UTurn { .. } => tr("Turns back (this way goes back over the one above)").to_string(),
+        Break::AgainstRole { .. } => tr("Against its role (the route goes along this way the other way from what its role says)").to_string(),
         Break::None => match &l.fix {
             Some(Fix::Remove(ix)) if routes(members, ix) => trn("Branch that leads nowhere, since the route goes on from where it leaves, not from its end ({n} member)", "Branch that leads nowhere, since the route goes on from where it leaves, not from its end ({n} members)", ix.len()),
             Some(Fix::Remove(ix)) => trn("Branch that leads nowhere, since the route goes on from where it leaves, not from its end ({n} way)", "Branch that leads nowhere, since the route goes on from where it leaves, not from its end ({n} ways)", ix.len()),

@@ -126,6 +126,13 @@ pub fn text_viewer(ui: &mut egui::Ui, lines: &[String], stick_to_bottom: bool) {
     });
 }
 
+pub fn input_fill(ui: &mut egui::Ui) {
+    let w = &mut ui.visuals_mut().widgets;
+    for state in [&mut w.inactive, &mut w.hovered, &mut w.active] {
+        state.weak_bg_fill = state.bg_fill;
+    }
+}
+
 const STEP_ARROW: f32 = 14.0;
 const STEP_DELAY: f64 = 0.4;
 const STEP_EVERY: f64 = 0.06;
@@ -135,6 +142,7 @@ pub struct Number<'a, N: egui::emath::Numeric> {
     step: f64,
     range: Option<std::ops::RangeInclusive<f64>>,
     speed: Option<f64>,
+    shift_faster: bool,
     suffix: String,
     decimals: Option<usize>,
     formatter: Option<Box<dyn 'a + Fn(f64, std::ops::RangeInclusive<usize>) -> String>>,
@@ -143,7 +151,7 @@ pub struct Number<'a, N: egui::emath::Numeric> {
 
 impl<'a, N: egui::emath::Numeric> Number<'a, N> {
     pub fn new(value: &'a mut N) -> Self {
-        Number { value, step: 1.0, range: None, speed: None, suffix: String::new(), decimals: None, formatter: None, parser: None }
+        Number { value, step: 1.0, range: None, speed: None, shift_faster: false, suffix: String::new(), decimals: None, formatter: None, parser: None }
     }
     pub fn range<M: egui::emath::Numeric>(mut self, range: std::ops::RangeInclusive<M>) -> Self {
         self.range = Some(range.start().to_f64()..=range.end().to_f64());
@@ -151,6 +159,10 @@ impl<'a, N: egui::emath::Numeric> Number<'a, N> {
     }
     pub fn speed(mut self, speed: impl Into<f64>) -> Self {
         self.speed = Some(speed.into());
+        self
+    }
+    pub fn shift_faster(mut self) -> Self {
+        self.shift_faster = true;
         self
     }
     pub fn suffix(mut self, suffix: impl ToString) -> Self {
@@ -177,15 +189,14 @@ impl<'a, N: egui::emath::Numeric> Number<'a, N> {
 
 impl<N: egui::emath::Numeric> egui::Widget for Number<'_, N> {
     fn ui(self, ui: &mut egui::Ui) -> egui::Response {
-        let Number { value, step, range, speed, suffix, decimals, formatter, parser } = self;
+        let Number { value, step, range, speed, shift_faster, suffix, decimals, formatter, parser } = self;
         let (lo, hi) = range.as_ref().map_or((f64::NEG_INFINITY, f64::INFINITY), |r| (*r.start(), *r.end()));
         let mut drag = egui::DragValue::new(&mut *value).suffix(suffix);
         if let Some(r) = range {
             drag = drag.range(r);
         }
-        if let Some(s) = speed {
-            drag = drag.speed(s);
-        }
+        let faster = shift_faster && ui.input(|i| i.modifiers.shift_only());
+        drag = drag.speed(speed.unwrap_or(1.0) * if faster { 100.0 } else { 1.0 });
         if let Some(d) = decimals {
             drag = drag.fixed_decimals(d);
         }
@@ -200,6 +211,7 @@ impl<N: egui::emath::Numeric> egui::Widget for Number<'_, N> {
                 let s = ui.spacing_mut();
                 s.button_padding.x += STEP_ARROW;
                 s.interact_size.x += 2.0 * STEP_ARROW;
+                input_fill(ui);
                 ui.add(drag)
             })
             .inner;

@@ -82,7 +82,7 @@ enabled modules.
 | List upload conflicts | `conflict.list` |  |  |
 | Choose a side in a conflict | `conflict.choose` | `index` `side` [`part`] |  |
 | Apply conflict choices | `conflict.apply` |  |  |
-| Upload changes | `osm.upload` | `comment` [`source`] [`review`] [`tags`] [`ids`] [`changeset`] [`keep_open`] [`account`] | network, upload |
+| Upload changes | `osm.upload` | `comment` [`source`] [`review`] [`tags`] [`changeset`] [`keep_open`] [`account`] | network, upload |
 
 ### Layers
 
@@ -114,6 +114,7 @@ enabled modules.
 | Change each one's tags | `edit.set_tags_each` | `changes` [`name`] |  |
 | Change tags | `edit.set_tags` | `tags` [`ids`] |  |
 | Move nodes to coordinates | `edit.set_coords` | `coords` |  |
+| Revert | `edit.revert` | [`ids`] |  |
 | Connect node | `edit.connect_node` | `node` `to` [`between`] [`lat`] [`lon`] |  |
 | Insert node into way | `edit.insert_node` | `way` `index` [`node`] [`lat`] [`lon`] |  |
 | Remove node from way | `edit.remove_node` | `way` `node` |  |
@@ -123,7 +124,7 @@ enabled modules.
 | Copy | `data.copy` |  |  |
 | Paste | `edit.paste` | [`at`] |  |
 | Copy tags | `data.copy_tags` |  |  |
-| Add to relation | `relation.add_member` | `relation` [`ids`] [`role`] [`index`] [`connect`] |  |
+| Add to relation | `relation.add_member` | `relation` [`ids`] [`role`] [`roles`] [`index`] [`connect`] |  |
 | Remove relation member | `relation.remove_member` | `relation` `index` |  |
 | Set member role | `relation.set_role` | `relation` `index` `role` |  |
 | Move relation member | `relation.move_member` | `relation` `from` `to` |  |

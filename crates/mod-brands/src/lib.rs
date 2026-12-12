@@ -8,7 +8,7 @@ use std::path::PathBuf;
 use std::sync::{Arc, Mutex, RwLock};
 
 use mapache_core::{DataSet, Prim};
-use mapache_editor::module::{BrandChange, BrandChoice, BrandForm, Inspector, Module, ModuleInfo};
+use mapache_editor::module::{BrandChange, BrandChoice, BrandForm, BrandKind, Inspector, Module, ModuleInfo};
 
 pub use index::Index;
 
@@ -86,16 +86,26 @@ pub fn inspect(ds: &DataSet, sel: &[Prim]) -> Option<Inspector> {
                 return None;
             }
             let st = status();
-            BrandForm { status: if st.is_empty() { "Loading the brand index…".into() } else { st }, matched: None, changes: vec![], options: vec![], action: "tool.brand_set".into() }
+            BrandForm { status: if st.is_empty() { "Loading the brand index…".into() } else { st }, kinds: vec![], action: "tool.brand_set".into() }
         }
         Some(idx) => {
-            let matched = idx.matches(ds, p).into_iter().next();
-            let options = idx.options(ds, p);
-            if matched.is_none() && options.is_empty() {
+            let (matches, options) = (idx.matches(ds, p), idx.options(ds, p));
+            let kinds: Vec<BrandKind> = [index::Kind::Brand, index::Kind::Operator, index::Kind::Network, index::Kind::Flag]
+                .into_iter()
+                .filter_map(|kind| {
+                    let matched = matches.iter().find(|m| m.kind == kind);
+                    let options: Vec<BrandChoice> = options.iter().filter(|o| o.kind == kind).map(|o| choice(o)).collect();
+                    if matched.is_none() && options.is_empty() {
+                        return None;
+                    }
+                    let changes = matched.map(|m| m.changes(ds, p).into_iter().map(|(key, from, to)| BrandChange { key, from, to }).collect()).unwrap_or_default();
+                    Some(BrandKind { kind: kind.label().into(), matched: matched.map(|m| choice(m)), changes, options })
+                })
+                .collect();
+            if kinds.is_empty() {
                 return None;
             }
-            let changes = matched.map(|m| m.changes(ds, p).into_iter().map(|(key, from, to)| BrandChange { key, from, to }).collect()).unwrap_or_default();
-            BrandForm { status: String::new(), matched: matched.map(choice), changes, options: options.into_iter().map(choice).collect(), action: "tool.brand_set".into() }
+            BrandForm { status: String::new(), kinds, action: "tool.brand_set".into() }
         }
     };
     Some(Inspector {
@@ -184,10 +194,11 @@ mod tests {
         let unnamed = node(&mut ds, 40.42, -3.70, &[("shop", "supermarket")]);
         assert!(inspect(&ds, &[bench]).is_none());
         let f = inspect(&ds, &[shop]).unwrap().brand.unwrap();
-        assert_eq!(f.matched.as_ref().unwrap().wikidata.as_deref(), Some("Q377705"));
-        assert_eq!(f.changes.iter().map(|c| c.key.as_str()).collect::<Vec<_>>(), ["brand", "brand:wikidata", "name"]);
+        assert_eq!(f.kinds.iter().map(|k| k.kind.as_str()).collect::<Vec<_>>(), ["brand"]);
+        assert_eq!(f.kinds[0].matched.as_ref().unwrap().wikidata.as_deref(), Some("Q377705"));
+        assert_eq!(f.kinds[0].changes.iter().map(|c| c.key.as_str()).collect::<Vec<_>>(), ["brand", "brand:wikidata", "name"]);
         let f = inspect(&ds, &[unnamed]).unwrap().brand.unwrap();
-        assert!(f.matched.is_none() && f.options.len() == 2);
+        assert!(f.kinds[0].matched.is_none() && f.kinds[0].options.len() == 2);
 
         let mut issues = Vec::new();
         checks::check(&ds, shop, &mut issues);
@@ -205,5 +216,33 @@ mod tests {
         assert_eq!(ds.tag(unnamed, "name"), Some("Lidl"));
         assert_eq!(ds.tag(unnamed, "brand"), Some("Lidl"));
         assert!(tools::SetBrand.run(&mut ds, &[unnamed], &json!({ "id": "nope" })).is_err());
+        let tags = ds.tags_with(unnamed, &[("opening_hours", Some("Mo-Sa 09:00-21:30"))]);
+        ds.apply_all(vec![mapache_core::Edit::Tags { prim: unnamed, tags }]);
+        assert_eq!(ds.tag(unnamed, "brand:wikipedia"), Some("es:Lidl"));
+        let out = tools::SetBrand.run(&mut ds, &[unnamed], &json!({ "id": "mercadona-d9bffc" })).unwrap();
+        ds.apply_all(out.command.edits);
+        assert_eq!((ds.tag(unnamed, "brand"), ds.tag(unnamed, "brand:wikidata"), ds.tag(unnamed, "name")), (Some("Mercadona"), Some("Q377705"), Some("Mercadona")));
+        assert_eq!(ds.tag(unnamed, "brand:wikipedia"), None);
+        assert_eq!(ds.tag(unnamed, "opening_hours"), Some("Mo-Sa 09:00-21:30"));
+        let out = tools::SetBrand.run(&mut ds, &[unnamed], &json!({ "id": "mercadona-d9bffc", "remove": true })).unwrap();
+        ds.apply_all(out.command.edits);
+        assert_eq!((ds.tag(unnamed, "brand"), ds.tag(unnamed, "brand:wikidata")), (None, None));
+        assert_eq!((ds.tag(unnamed, "name"), ds.tag(unnamed, "shop")), (Some("Mercadona"), Some("supermarket")));
+        let f = inspect(&ds, &[unnamed]).unwrap().brand.unwrap();
+        assert!(f.kinds[0].matched.is_some(), "its name still says Mercadona: offered again, to set");
+    }
+
+    #[test]
+    fn each_kind_apart() {
+        with_index();
+        let mut ds = DataSet::new();
+        let office = node(&mut ds, 40.42, -3.70, &[("office", "tax"), ("operator", "Agencia Tributaria")]);
+        let f = inspect(&ds, &[office]).unwrap().brand.unwrap();
+        assert_eq!(f.kinds.iter().map(|k| k.kind.as_str()).collect::<Vec<_>>(), ["operator"]);
+        assert_eq!(f.kinds[0].matched.as_ref().unwrap().id, "aeat-1");
+        let out = tools::SetBrand.run(&mut ds, &[office], &json!({ "id": "aeat-1", "remove": true })).unwrap();
+        ds.apply_all(out.command.edits);
+        assert_eq!(ds.tag(office, "operator"), None);
+        assert_eq!(ds.tag(office, "office"), Some("tax"));
     }
 }

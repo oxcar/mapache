@@ -66,5 +66,7 @@ If you quit (`Ctrl+Q` / `⌘Q`, closing the window, quitting from the
 Dock, or logging out) or start a new session with unsaved or unuploaded
 edits, Mapache asks how to proceed: **Save** each layer to its file,
 **Save Session…**, **Review & Upload Changes…**, or discard the edits.
+Edits kept in the session you just saved count as saved: it doesn't ask
+about them until you change something again.
 If the system terminates Mapache anyway, your edits are autosaved one
 last time and offered for recovery on next launch.

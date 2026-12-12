@@ -30,14 +30,14 @@ pub fn ui(ui: &mut egui::Ui, editor: &Editor, calls: &mut Vec<ActionCall>) -> Ou
         }
     });
     let Some(l) = layer else {
-        ui.label(RichText::new(tr("No data layer")).weak());
+        crate::ui::empty_state(ui, tr("No data layer"));
         return out;
     };
     let h = &l.history;
     let done: Vec<Step> = h.done_steps().collect();
     let undone: Vec<Step> = h.undone_steps().collect();
     if done.is_empty() && undone.is_empty() {
-        ui.label(crate::theme::hint(tr("No edits yet. Each one shows up here with what it did and when.")));
+        crate::ui::empty_state(ui, tr("No edits yet. Each one shows up here with what it did and when."));
         return out;
     }
     let n_done = done.len();
@@ -84,7 +84,7 @@ enum Place {
 fn row(ui: &mut egui::Ui, key: usize, step: Option<&Step>, place: Place, first: bool, last: bool) -> egui::Response {
     let gutter = 22.0;
     let weak = place == Place::Undone;
-    let accent = ui.visuals().selection.bg_fill;
+    let accent = crate::ui::indicator(ui);
     let bg = ui.painter().add(egui::Shape::Noop);
     let r = egui::Frame::new().inner_margin(egui::Margin { left: gutter as i8, right: 4, top: 5, bottom: 5 }).corner_radius(crate::theme::ROW_RADIUS).show(ui, |ui| {
         ui.set_width(ui.available_width());

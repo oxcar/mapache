@@ -7,7 +7,7 @@ use crate::icons;
 use crate::imagery::{self, Imagery};
 use crate::i18n::{tr, trc, trf};
 
-#[derive(Clone, Copy, PartialEq, Eq)]
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Tab {
     Layers,
     View,
@@ -32,6 +32,10 @@ impl Tab {
     pub fn from_name(s: &str) -> Option<Tab> {
         let s = if s == "ontologies" { "analysis" } else { s };
         [Tab::Layers, Tab::View, Tab::Issues, Tab::History, Tab::Changes, Tab::Analysis].into_iter().find(|t| t.name() == s)
+    }
+
+    pub fn clicked(self, open: bool, current: Tab) -> (bool, Tab) {
+        if open && self == current { (false, current) } else { (true, self) }
     }
 }
 
@@ -242,76 +246,74 @@ impl Outliner {
         self.confirm_delete = Some(i);
     }
 
+    pub fn rail(&mut self, ui: &mut egui::Ui, editor: &Editor, open: bool) -> Option<Tab> {
+        let mut clicked = None;
+        ui.spacing_mut().item_spacing.y = 4.0;
+        let issues = editor.issues();
+        let analysis = editor.modules().any(|(m, on)| m.id == "analysis" && on);
+        if !analysis && self.tab == Tab::Analysis {
+            self.tab = Tab::Layers;
+        }
+        let tabs = [(Tab::Layers, "layers", tr("Layers")), (Tab::View, "eye", tr("View: filters")), (Tab::Issues, "triangle-alert", tr("Issues")), (Tab::Analysis, "chart-no-axes-combined", tr("Analysis")), (Tab::Changes, "file-diff", tr("Changes to upload")), (Tab::History, "history", tr("History"))];
+        for (tab, icon, tip) in tabs.into_iter().filter(|(t, ..)| *t != Tab::Analysis || analysis) {
+            if matches!(tab, Tab::Issues | Tab::Changes) {
+                let (r, _) = ui.allocate_exact_size(Vec2::new(28.0, crate::theme::space::M), egui::Sense::hover());
+                let y = r.center().y;
+                ui.painter().line_segment([egui::pos2(r.left() + crate::theme::space::S, y), egui::pos2(r.right() - crate::theme::space::S, y)], ui.visuals().widgets.noninteractive.bg_stroke);
+            }
+            let on = open && self.tab == tab;
+            let b = crate::theme::toolbar_button(icon).selected(on);
+            let filters = if tab == Tab::View { active_filters(editor) } else { 0 };
+            let changed = if tab == Tab::Changes { self.change_count(editor, ui.ctx()) } else { 0 };
+            let tip = if changed > 0 { format!("{tip} · {}", crate::i18n::trnf("{n} change", "{n} changes", changed, &[("n", &changed)])) } else { tip.to_string() };
+            let tip = if filters > 0 { format!("{tip} · {}", crate::i18n::trnf("{n} filter on", "{n} filters on", filters, &[("n", &filters)])) } else { tip.to_string() };
+            let r = ui.add(b).on_hover_text(tip);
+            if r.clicked() {
+                clicked = Some(tab);
+            }
+            let badge = |n: usize| {
+                let (fill, ink) = (Color32::BLACK, Color32::WHITE);
+                let text = if n > 99 { "99+".to_string() } else { n.to_string() };
+                let font = egui::FontId::proportional(9.5);
+                let galley = ui.painter().layout_no_wrap(text, font, ink);
+                let w = (galley.size().x + 6.0).max(14.0);
+                let rect = egui::Rect::from_center_size(r.rect.right_top() + Vec2::new(-4.0, 4.0), Vec2::new(w, 14.0));
+                ui.painter().rect(rect, 7.0, fill, egui::Stroke::new(1.5, ui.visuals().panel_fill), egui::StrokeKind::Outside);
+                ui.painter().galley(rect.center() - galley.size() / 2.0, galley, ink);
+            };
+            if tab == Tab::Issues && !issues.is_empty() {
+                badge(issues.len());
+            }
+            if filters > 0 {
+                badge(filters);
+            }
+            if changed > 0 {
+                badge(changed);
+            }
+        }
+        clicked
+    }
+
     pub fn ui(&mut self, ui: &mut egui::Ui, editor: &Editor, imagery: &mut Imagery, overlays: Overlays) -> (Vec<ActionCall>, Vec<&'static str>) {
         self.hover.clear();
         let mut calls = Vec::new();
         let mut cmds = Vec::new();
-        ui.horizontal_top(|ui| {
-            ui.vertical(|ui| {
-                ui.spacing_mut().item_spacing.y = 4.0;
-                let issues = editor.issues();
-                let analysis = editor.modules().any(|(m, on)| m.id == "analysis" && on);
-                if !analysis && self.tab == Tab::Analysis {
-                    self.tab = Tab::Layers;
+        match self.tab {
+            Tab::Layers => self.layers_tab(ui, editor, imagery, overlays, &mut calls, &mut cmds),
+            Tab::View => self.view_tab(ui, editor, &mut calls, &mut cmds),
+            Tab::Issues => issues_tab(ui, editor, &mut calls, &mut cmds),
+            Tab::History => {
+                let o = crate::history_list::ui(ui, editor, &mut calls);
+                if !o.hover.is_empty() {
+                    self.hover = o.hover;
                 }
-                let tabs = [(Tab::Layers, "layers", tr("Layers")), (Tab::View, "eye", tr("View: filters")), (Tab::Issues, "triangle-alert", tr("Issues")), (Tab::Analysis, "chart-no-axes-combined", tr("Analysis")), (Tab::Changes, "file-diff", tr("Changes to upload")), (Tab::History, "history", tr("History"))];
-                for (tab, icon, tip) in tabs.into_iter().filter(|(t, ..)| *t != Tab::Analysis || analysis) {
-                    if matches!(tab, Tab::Issues | Tab::Changes) {
-                        let (r, _) = ui.allocate_exact_size(Vec2::new(28.0, crate::theme::space::M), egui::Sense::hover());
-                        let y = r.center().y;
-                        ui.painter().line_segment([egui::pos2(r.left() + crate::theme::space::S, y), egui::pos2(r.right() - crate::theme::space::S, y)], ui.visuals().widgets.noninteractive.bg_stroke);
-                    }
-                    let on = self.tab == tab;
-                    let b = egui::Button::new(RichText::new(icons::icon(icon)).size(crate::theme::size::ICON + 1.0))
-                        .min_size(Vec2::splat(28.0))
-                        .selected(on);
-                    let filters = if tab == Tab::View { active_filters(editor) } else { 0 };
-                    let changed = if tab == Tab::Changes { self.change_count(editor, ui.ctx()) } else { 0 };
-                    let tip = if changed > 0 { format!("{tip} · {}", crate::i18n::trnf("{n} change", "{n} changes", changed, &[("n", &changed)])) } else { tip.to_string() };
-                    let tip = if filters > 0 { format!("{tip} · {}", crate::i18n::trnf("{n} filter on", "{n} filters on", filters, &[("n", &filters)])) } else { tip.to_string() };
-                    let r = ui.add(b).on_hover_text(tip);
-                    if r.clicked() {
-                        self.tab = tab;
-                    }
-                    let badge = |n: usize| {
-                        let (fill, ink) = (Color32::BLACK, Color32::WHITE);
-                        let text = if n > 99 { "99+".to_string() } else { n.to_string() };
-                        let font = egui::FontId::proportional(9.5);
-                        let galley = ui.painter().layout_no_wrap(text, font, ink);
-                        let w = (galley.size().x + 6.0).max(14.0);
-                        let rect = egui::Rect::from_center_size(r.rect.right_top() + Vec2::new(-4.0, 4.0), Vec2::new(w, 14.0));
-                        ui.painter().rect(rect, 7.0, fill, egui::Stroke::new(1.5, ui.visuals().panel_fill), egui::StrokeKind::Outside);
-                        ui.painter().galley(rect.center() - galley.size() / 2.0, galley, ink);
-                    };
-                    if tab == Tab::Issues && !issues.is_empty() {
-                        badge(issues.len());
-                    }
-                    if filters > 0 {
-                        badge(filters);
-                    }
-                    if changed > 0 {
-                        badge(changed);
-                    }
+                if o.zoom_to.is_some() {
+                    self.zoom_to = o.zoom_to;
                 }
-            });
-            ui.add(egui::Separator::default().vertical().spacing(crate::theme::space::L));
-            ui.vertical(|ui| match self.tab {
-                Tab::Layers => self.layers_tab(ui, editor, imagery, overlays, &mut calls, &mut cmds),
-                Tab::View => self.view_tab(ui, editor, &mut calls, &mut cmds),
-                Tab::Issues => issues_tab(ui, editor, &mut calls, &mut cmds),
-                Tab::History => {
-                    let o = crate::history_list::ui(ui, editor, &mut calls);
-                    if !o.hover.is_empty() {
-                        self.hover = o.hover;
-                    }
-                    if o.zoom_to.is_some() {
-                        self.zoom_to = o.zoom_to;
-                    }
-                }
-                Tab::Changes => self.changes_tab(ui, editor, &mut calls, &mut cmds),
-                Tab::Analysis => crate::analysis_ui::tab(ui, &mut self.analysis, editor, self.view, &mut calls, &mut self.hover),
-            });
-        });
+            }
+            Tab::Changes => self.changes_tab(ui, editor, &mut calls, &mut cmds),
+            Tab::Analysis => crate::analysis_ui::tab(ui, &mut self.analysis, editor, self.view, &mut calls, &mut self.hover),
+        }
         (calls, cmds)
     }
 
@@ -323,7 +325,7 @@ impl Outliner {
             }
         });
         let Some(l) = editor.layer() else {
-            ui.label(RichText::new(tr("No data layer")).weak());
+            crate::ui::empty_state(ui, tr("No data layer"));
             return;
         };
         if self.changes.0.key().is_some_and(|k| k.0 != l.uid) {
@@ -425,18 +427,8 @@ impl Outliner {
             }
             if self.color_sidewalks {
                 ui.indent("sidewalk_legend", |ui| {
-                    ui.horizontal_wrapped(|ui| {
-                        ui.spacing_mut().item_spacing = Vec2::new(crate::theme::space::S, crate::theme::space::XS);
-                        let small = crate::theme::size::SMALL;
-                        let swatch = |ui: &mut egui::Ui, c: [u8; 3], label: String| {
-                            ui.label(RichText::new("■").color(crate::theme::rgb(c)).size(small));
-                            ui.label(RichText::new(label).size(small).weak());
-                        };
-                        for (s, c) in mapache_mod_sidewalks::SURFACES {
-                            swatch(ui, *c, tr(&s.replace([':', '_'], " ")).to_string());
-                        }
-                        swatch(ui, [0xd0, 0x40, 0xc8], tr("no surface").to_string());
-                    });
+                    let surfaces = mapache_mod_sidewalks::SURFACES.iter().map(|(s, c)| (crate::theme::rgb(*c), tr(&s.replace([':', '_'], " ")).to_string()));
+                    crate::ui::legend(ui, surfaces.chain([(crate::theme::rgb([0xd0, 0x40, 0xc8]), tr("no surface").to_string())]));
                 });
             }
         }
@@ -697,7 +689,7 @@ impl Outliner {
                             ui.horizontal_wrapped(|ui| {
                                 ui.label(crate::theme::hint(trf("Task {tasks} of Tasking Manager project #{project}", &[("tasks", &t.task_list()), ("project", &t.project)])));
                                 if let Some(page) = t.page()
-                                    && ui.small_button(icons::icon("external-link")).on_hover_text(tr("The project's tasks in the Tasking Manager: lock, mark as mapped or validate them there")).clicked()
+                                    && ui.small_button(icons::icon("external-link")).on_hover_text(tr("The project's tasks in the Tasking Manager (lock, mark as mapped or validate them there)")).clicked()
                                 {
                                     ui.ctx().open_url(egui::OpenUrl::new_tab(page));
                                 }
@@ -884,7 +876,7 @@ impl Outliner {
                     ui.close();
                 }
                 ui.separator();
-                if ui.button(icons::with("message-square", tr("OSM notes"))).on_hover_text(tr("The notes of the area: read, comment, resolve")).clicked() {
+                if ui.button(icons::with("message-square", tr("OSM notes"))).on_hover_text(tr("The notes of the area, to read, comment on and resolve")).clicked() {
                     cmds.push("app.add_notes");
                     ui.close();
                 }
@@ -901,7 +893,7 @@ impl Outliner {
                     };
                     let o = self.row(ui, Kind::Photos, i, if source == crate::photos::Source::Local { "folder-open" } else { "camera" }, tr(source.name()), visible, false, &tip, None);
                     if let Some((_, e)) = photos.failed.iter().find(|(s, _)| *s == source).filter(|_| visible) {
-                        ui.label(RichText::new(e).small().color(crate::theme::warning(ui)));
+                        crate::ui::notice_small(ui, crate::ui::Status::Warning, e);
                     }
                     if o.toggle {
                         toggle_photo = Some((source, !visible));
@@ -1119,7 +1111,7 @@ impl Outliner {
         if shown.is_empty() {
             ui.horizontal(|ui| {
                 ui.add_space(indent);
-                ui.label(crate::theme::hint(tr("No relation matches")));
+                crate::ui::empty_state(ui, tr("No relation matches"));
             });
             return;
         }
@@ -1236,7 +1228,7 @@ impl Outliner {
         }
         let eye = ui
             .add(egui::Button::new(RichText::new(icons::icon(if visible { "eye" } else { "eye-off" })).size(crate::theme::size::ROW_ICON)).frame(false))
-            .on_hover_text(if visible { "Hide" } else { "Show" });
+            .on_hover_text(if visible { tr("Hide") } else { tr("Show") });
         out.toggle = eye.clicked();
         let ink = visuals.selection.stroke.color;
         let dim = match (active, visible) {
@@ -1367,7 +1359,7 @@ fn issues_tab(ui: &mut egui::Ui, editor: &Editor, calls: &mut Vec<ActionCall>, c
     let n: usize = packs.iter().map(|c| c.pack.rules.len() + c.pack.mapcss.iter().map(|m| m.rules.len()).sum::<usize>()).sum();
     ui.label(crate::theme::hint(if n == 0 { tr("Built-in checks").to_string() } else { crate::i18n::trn("Built-in + {n} rule of the packs", "Built-in + {n} rules of the packs", n) }));
     let Some(l) = editor.layer() else {
-        ui.label(RichText::new(tr("No data")).weak());
+        crate::ui::empty_state(ui, tr("No data"));
         return;
     };
     let issues = editor.issues();
@@ -1598,6 +1590,14 @@ pub fn missing_members(n: usize) -> (String, String) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_tab_clicked() {
+        assert_eq!(Tab::Issues.clicked(true, Tab::Issues), (false, Tab::Issues));
+        assert_eq!(Tab::View.clicked(true, Tab::Issues), (true, Tab::View));
+        assert_eq!(Tab::Issues.clicked(false, Tab::Issues), (true, Tab::Issues));
+        assert_eq!(Tab::History.clicked(false, Tab::Layers), (true, Tab::History));
+    }
 
     #[test]
     fn a_closed_layers_relations_are_let_go() {

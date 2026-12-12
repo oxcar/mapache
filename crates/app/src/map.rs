@@ -15,6 +15,7 @@ const MAX_POI_ICONS: usize = 4000;
 const POI_ZOOM: u8 = 17;
 const VERTEX_SCALE: f64 = 1.2;
 const PICK_PX: f32 = 7.0;
+pub const FAR_DRAG_M: f64 = 100.0;
 const LANES_SCALE: f64 = 1.0;
 
 pub fn lanes_scale(zoom: &str) -> f64 {
@@ -262,6 +263,7 @@ pub struct MapView {
     pub drag_pans: bool,
     pub pad_pans: bool,
     pub scroll_reversed: bool,
+    pub far_drag: Option<f64>,
     scroll_from_pad: bool,
     pub pad_zoomed: bool,
     gesture: Gesture,
@@ -296,6 +298,7 @@ pub struct MapView {
     pub click_action: Option<(String, String, bool, Value)>,
     pub mode_help: Option<String>,
     pub click_used: bool,
+    draw_finished_at: Option<Pos2>,
     pub click_preview: Option<ActionCall>,
     pub poi: crate::poi::PoiView,
     poi_cache: std::cell::RefCell<crate::poi::PoiCache>,
@@ -362,6 +365,7 @@ impl Default for MapView {
             drag_pans: false,
             pad_pans: false,
             scroll_reversed: false,
+            far_drag: Some(FAR_DRAG_M),
             scroll_from_pad: false,
             pad_zoomed: false,
             gesture: Gesture::Idle,
@@ -385,6 +389,7 @@ impl Default for MapView {
             click_action: None,
             mode_help: None,
             click_used: false,
+            draw_finished_at: None,
             click_preview: None,
             poi: crate::poi::PoiView { on: true, ..Default::default() },
             poi_cache: Default::default(),
@@ -507,6 +512,25 @@ impl MapView {
         }
         self.gesture = Gesture::Idle;
         true
+    }
+
+    pub fn take_back_drawn(&mut self) -> bool {
+        if let Some(pts) = &mut self.rect_mode {
+            pts.pop();
+            self.rect_nodes.truncate(pts.len());
+            return true;
+        }
+        let Some(d) = &mut self.drawing else { return false };
+        d.length.clear();
+        d.nodes.pop();
+        if d.nodes.is_empty() && d.extend.is_none() {
+            self.drawing = None;
+        }
+        true
+    }
+
+    pub fn drawing_way(&self) -> bool {
+        self.drawing.is_some()
     }
 
     pub fn is_drawing(&self) -> bool {
@@ -890,10 +914,11 @@ impl MapView {
             self.credits_seen = credits.clone();
         }
         let over_corner = ui.input(|i| i.pointer.hover_pos()).is_some_and(|p| self.corner_rect.contains(p));
-        let corner = self.corner(&painter, &credits, self.credits_open || over_corner);
-        self.bottom_bars = self.rect.bottom() - 8.0 - Self::info_icon(&painter).size().y - 5.0 - crate::theme::space::M;
         let scale_bar = self.scale_bar(&painter);
         let scale_rect = scale_bar.as_ref().map_or(Rect::NOTHING, |s| s.rect);
+        let corner = self.corner(&painter, &credits, self.credits_open || over_corner, scale_bar.as_ref().map_or(self.rect.left(), |s| s.rect.right() + crate::theme::space::S));
+        let row_top = self.rect.bottom() - 8.0 - Self::info_icon(&painter).size().y - 5.0;
+        self.bottom_bars = scale_bar.as_ref().map_or(row_top, |s| row_top.min(s.rect.top())) - crate::theme::space::M;
 
         let mut out = Vec::new();
         match editor.layer() {
@@ -1010,7 +1035,7 @@ impl MapView {
             self.draw_marks(&painter, &l.ds);
         }
         self.draw_markers(&painter);
-        self.help_rect = self.draw_mode_help(&painter, scale_rect);
+        self.help_rect = self.draw_mode_help(&painter);
         if self.placing_note
             && let Some(p) = response.hover_pos()
         {
@@ -1027,7 +1052,7 @@ impl MapView {
         self.corner_rect = corner.rect;
         self.draw_corner(&painter, corner, lit);
         self.scale_rect = scale_rect;
-        if let Some(s) = scale_bar {
+        if let Some(s) = scale_bar.filter(|s| !s.rect.intersects(self.corner_rect)) {
             self.draw_scale_bar(&painter, s);
         }
         self.frame_ms = t0.elapsed().as_secs_f32() * 1000.0;
@@ -1339,7 +1364,12 @@ impl MapView {
             match std::mem::replace(&mut self.gesture, Gesture::Idle) {
                 Gesture::Move { nodes, snap: Some(h), .. } if nodes.len() == 1 => {
                     let id = |n: NodeIdx| ds.osm_id(Prim::Node(n)).to_string();
-                    out.push(match h {
+                    let to = match h {
+                        Hit::Node(t) => ds.coord(t),
+                        Hit::Way(_, _, q) => LatLon::from_en(q),
+                    };
+                    let far = mapache_core::measure::distance(ds.coord(nodes[0]), to);
+                    out.push(ask_if_far(far, self.far_drag, match h {
                         Hit::Node(t) => ActionCall::new("edit.connect_node", json!({ "node": id(nodes[0]), "to": id(t) })),
                         Hit::Way(w, i, q) => {
                             let ll = LatLon::from_en(q);
@@ -1349,9 +1379,10 @@ impl MapView {
                                 json!({ "node": id(nodes[0]), "to": ds.osm_id(Prim::Way(w)).to_string(), "between": [id(wn[i]), id(wn[i + 1])], "lat": ll.lat(), "lon": ll.lon() }),
                             )
                         }
-                    });
+                    }));
                 }
-                Gesture::Move { nodes, delta, partners, .. } if delta.x != 0.0 || delta.y != 0.0 => {
+                Gesture::Move { nodes, from, delta, partners, .. } if delta.x != 0.0 || delta.y != 0.0 => {
+                    let far = mapache_core::measure::distance(LatLon::from_en(from), LatLon::from_en(EastNorth::new(from.x + delta.x, from.y + delta.y)));
                     let mut coords = serde_json::Map::new();
                     for n in nodes {
                         let p = ds.coord(n).project();
@@ -1362,7 +1393,7 @@ impl MapView {
                         let ll = LatLon::from_en(at);
                         coords.insert(ds.osm_id(Prim::Node(o)).to_string(), json!([ll.lat(), ll.lon()]));
                     }
-                    out.push(ActionCall::new("edit.set_coords", json!({ "coords": coords })));
+                    out.push(ask_if_far(far, self.far_drag, ActionCall::new("edit.set_coords", json!({ "coords": coords }))));
                 }
                 Gesture::Round { node, radius: Some(r), .. } => {
                     out.push(ActionCall::new("tool.round_corners", json!({ "radius": r, "corner": ds.osm_id(Prim::Node(node)).to_string(), "nodes": self.round_nodes })));
@@ -1425,8 +1456,11 @@ impl MapView {
             }
             return;
         }
+        let finished_at = if response.clicked() || response.double_clicked() { self.draw_finished_at.take() } else { self.draw_finished_at };
         if response.double_clicked() {
-            if let Some(p) = click_pos {
+            if let Some(p) = click_pos
+                && !finished_at.is_some_and(|f| f.distance(p) < PICK_PX)
+            {
                 self.on_double_click(ds, p, out);
             }
         } else if response.clicked() && self.rect_mode.is_some() {
@@ -2094,9 +2128,18 @@ impl MapView {
             Some(DrawNode::New(f)) => Some(self.to_screen(*f)),
             _ => None,
         };
+        let last_new_screen = match self.drawing.as_ref().and_then(|d| d.nodes.last()) {
+            Some(DrawNode::New(q) | DrawNode::OnWay(_, _, _, q)) => Some(self.to_screen(*q)),
+            _ => None,
+        };
         let world = forced.unwrap_or_else(|| self.to_world(p));
         let Some(d) = &mut self.drawing else { return };
         d.length.clear();
+        if forced.is_none() && last_new_screen.is_some_and(|q| q.distance(p) < PICK_PX) {
+            self.finish_drawing(ds, out);
+            self.draw_finished_at = Some(p);
+            return;
+        }
         let first_existing = match (d.extend, d.nodes.first()) {
             (Some((w, at_start)), _) => {
                 let nodes = &ds.way(w).nodes;
@@ -2291,8 +2334,8 @@ impl MapView {
         let label = painter.layout_no_wrap(text, egui::FontId::proportional(crate::theme::size::SMALL), Color32::from_gray(235));
         let px = (nice / ground) as f32;
         let left = self.rect.left() + crate::theme::MARGIN + 8.0;
-        let top = self.rect.top() + crate::theme::MARGIN + 5.0;
-        let base = top + label.size().y + 6.0;
+        let base = self.rect.bottom() - 8.0;
+        let top = base - 6.0 - label.size().y;
         let rect = Rect::from_min_max(egui::pos2(left, top), egui::pos2(left + px.max(label.size().x), base)).expand2(Vec2::new(8.0, 5.0));
         Some(ScaleBar { rect, px, label, left, base })
     }
@@ -2306,7 +2349,7 @@ impl MapView {
         painter.galley(egui::pos2(s.left, s.base - 6.0 - s.label.size().y), s.label, ink);
     }
 
-    fn corner(&self, painter: &egui::Painter, credits: &str, expanded: bool) -> Corner {
+    fn corner(&self, painter: &egui::Painter, credits: &str, expanded: bool, left: f32) -> Corner {
         if credits.is_empty() {
             return Corner { rect: Rect::NOTHING, credits: None, info: None };
         }
@@ -2315,7 +2358,7 @@ impl MapView {
         let g = Self::info_icon(painter);
         let icon = Rect::from_min_max(egui::pos2(edge - g.size().x, bottom - g.size().y), egui::pos2(edge, bottom));
         let credits = expanded.then(|| {
-            let g = painter.layout(credits.to_string(), egui::FontId::proportional(10.5), Color32::from_white_alpha(210), (self.rect.width() - 60.0).max(120.0));
+            let g = painter.layout(credits.to_string(), egui::FontId::proportional(10.5), Color32::from_white_alpha(210), (icon.left() - 6.0 - 8.0 - left).max(120.0));
             (egui::pos2(icon.left() - 6.0 - g.size().x, (icon.center().y - g.size().y / 2.0).min(icon.bottom() - g.size().y)), g)
         });
         let mut rect = icon;
@@ -3274,10 +3317,10 @@ impl MapView {
         false
     }
 
-    fn draw_mode_help(&self, painter: &egui::Painter, scale: Rect) -> Rect {
+    fn draw_mode_help(&self, painter: &egui::Painter) -> Rect {
         let Some(help) = &self.mode_help else { return Rect::NOTHING };
         let pad = 10.0;
-        let left = self.rect.left().max(if scale.is_finite() && scale.is_positive() { scale.right() } else { self.rect.left() }) + 12.0 + pad;
+        let left = self.rect.left() + 12.0 + pad;
         let right = self.rect.right() - 12.0 - pad;
         let font = egui::FontId::proportional(crate::theme::size::SMALL);
         let galley = painter.layout(help.clone(), font, Color32::WHITE, (right - left).max(120.0));
@@ -3299,8 +3342,7 @@ impl MapView {
 
     pub fn top_bar_pos(&self, top: f32, width: Option<f32>) -> egui::Pos2 {
         let top = if self.help_rect.is_positive() { top.max(self.help_rect.bottom() + crate::theme::space::S) } else { top };
-        let scale = self.scale_rect;
-        let left = self.rect.left().max(if scale.is_finite() && scale.is_positive() { scale.right() } else { self.rect.left() }) + 12.0;
+        let left = self.rect.left() + 12.0;
         let right = self.rect.right() - 12.0;
         let half = width.unwrap_or(0.0) / 2.0;
         egui::pos2(self.rect.center().x.max(left + half).min((right - half).max(left + half)), top)
@@ -4078,6 +4120,13 @@ fn select_more(ds: &DataSet, prims: &[Prim]) -> ActionCall {
     ActionCall::new("selection.add", json!({ "ids": ids }))
 }
 
+fn ask_if_far(meters: f64, limit: Option<f64>, mut call: ActionCall) -> ActionCall {
+    if limit.is_some_and(|l| meters > l) {
+        call.params["ask_far"] = json!(meters);
+    }
+    call
+}
+
 fn halo_text(painter: &egui::Painter, shapes: &mut Vec<Shape>, label: &mapache_render::mapcss::Label, text: &str, font: &egui::FontId, origin: Pos2, angle: f32) {
     let Some((hc, r)) = label.halo else { return };
     let r = r.clamp(0.5, 3.0);
@@ -4259,6 +4308,15 @@ mod slide_tests {
         assert_eq!(m.area_at(&ds, at(0.0025, 0.0125)), Some(Prim::Relation(mp)));
         assert_eq!(m.area_at(&ds, at(0.0, 0.01)), None, "the hole, an untagged ring");
         assert_eq!(m.area_at(&ds, at(0.0, 0.005)), None);
+    }
+
+    #[test]
+    fn a_far_drag_is_asked_about_before_it_is_applied() {
+        let call = ActionCall::new("edit.set_coords", json!({ "coords": {} }));
+        let limit = Some(FAR_DRAG_M);
+        assert!(ask_if_far(FAR_DRAG_M - 1.0, limit, call.clone()).params.get("ask_far").is_none());
+        assert_eq!(ask_if_far(250.0, limit, call.clone()).params["ask_far"], json!(250.0));
+        assert!(ask_if_far(250.0, None, call).params.get("ask_far").is_none(), "turned off");
     }
 
     #[test]

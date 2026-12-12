@@ -94,7 +94,7 @@ pub fn section(ui: &mut egui::Ui, st: &State, out: &mut Vec<Out>) {
     if st.on && st.elsewhere {
         ui.label(crate::theme::hint(tr("AI agents connect to the other Mapache window; this one takes over when it closes")));
     } else if st.connected.is_empty() {
-        ui.label(crate::theme::hint(tr("No AI agent is connected.")));
+        crate::ui::empty_state(ui, tr("No AI agent is connected."));
     }
     for (conn, client) in &st.connected {
         ui.horizontal(|ui| {
@@ -118,7 +118,7 @@ pub fn section(ui: &mut egui::Ui, st: &State, out: &mut Vec<Out>) {
                         ui.label(&a.label);
                     });
                     if let Some(e) = &a.error {
-                        ui.label(RichText::new(icons::with("triangle-alert", &crate::i18n::tr_msg(e))).color(crate::theme::warning(ui)).size(crate::theme::size::SMALL));
+                        crate::ui::notice_small(ui, crate::ui::Status::Warning, &crate::i18n::tr_msg(e));
                     }
                 }
             });

@@ -9,7 +9,9 @@ an [issue](https://github.com/oxcar/mapache/issues).
 > [!NOTE]
 > By default, Mapache connects to the **OSM development server** — a
 > sandbox with test data — so nothing you try reaches openstreetmap.org.
-> When you're ready to edit real map data, add your openstreetmap.org
+> It has accounts of its own: to upload there, create one at
+> [master.apis.dev.openstreetmap.org](https://master.apis.dev.openstreetmap.org/user/new)
+> (your openstreetmap.org account doesn't sign in there). When you're ready to edit real map data, add your openstreetmap.org
 > account in **Settings → Services** and select it.
 
 ## Download
@@ -45,12 +47,14 @@ When Mapache launches, the **Start Window** helps you jump right in:
 - **Unsaved edits**: if a previous session closed unexpectedly, you can
   recover or discard its unsaved edits.
 - **Pick up where you left off**: reopens your previous files and
-  downloads the same areas fresh, restoring your background imagery and
-  map view.
+  downloads the same areas fresh, restoring your background imagery.
+  The map itself always opens where you left it, with or without work
+  to pick up.
 - **Recent files, sessions, and downloads**: reopen local files,
   saved sessions (`.mapache` files that bundle all layers, edits,
   imagery, and view into one file), or re-download a recent area with a
-  single click. Each server keeps its own history.
+  single click. Each server keeps its own history. While the lists are
+  still empty, **Open…** and **Download Area…** get you started.
 - **What's new and tips**: highlights changes the first time you open a
   new release, shows a quick mapping tip, and reminds you whenever
   uploads are pointed at the development server (or an alternate map).

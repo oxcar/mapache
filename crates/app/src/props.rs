@@ -33,6 +33,9 @@ pub struct Props {
     pub tags_copied: bool,
     pub drag_pans: bool,
     pub pad_pans: bool,
+    pub shortcut_tips: bool,
+    coords_dragged: Option<(Prim, [f64; 2])>,
+    coords_mark: Option<mapache_editor::module::Mark>,
     shown: Option<Shown>,
     button_marks: Vec<mapache_editor::module::Mark>,
     gap_mark: Option<mapache_editor::module::Mark>,
@@ -40,6 +43,7 @@ pub struct Props {
     fields: FxHashMap<String, String>,
     pub(crate) search: Option<String>,
     search_for: u64,
+    focus_search: bool,
     text_mode: bool,
     rows: FxHashMap<String, (String, String)>,
     new_row: (String, String),
@@ -48,6 +52,7 @@ pub struct Props {
     member_drag: Option<(Prim, Vec<usize>, String, u64)>,
     went: Option<(Prim, usize)>,
     picked: Option<crate::members_list::Picked>,
+    members_copied: Option<CopiedMembers>,
     role_for: Option<String>,
     links: Option<((Prim, u64), Vec<crate::continuity::Link>)>,
     sortable: Option<((Prim, u64), bool)>,
@@ -107,6 +112,7 @@ impl Props {
     pub fn open_type_search(&mut self, editor: &Editor) {
         self.search = Some(String::new());
         self.search_for = editor.layer().map_or(0, |l| l.selection_version());
+        self.focus_search = true;
     }
 
     pub fn note_used(&mut self, id: &str) {
@@ -179,7 +185,7 @@ fn outdated_note(ui: &mut egui::Ui, key: &str, value: Option<&str>, o: &mapache_
     } else {
         trf("The wiki marks {tag} as {status}", &[("tag", &format!("{key}={}", value.unwrap_or(""))), ("status", &status)])
     };
-    ui.label(RichText::new(crate::icons::with("triangle-alert", &text)).color(crate::theme::warning(ui)).size(crate::theme::size::SMALL));
+    crate::ui::notice_small(ui, crate::ui::Status::Warning, &text);
     if o.replaced_by.is_empty() {
         return None;
     }
@@ -251,6 +257,56 @@ impl Props {
                 if out.len() < MAX && wanted(&v) && !out.iter().any(|o| o.text == v) {
                     out.push(Suggestion { text: v, count: None, about: None });
                 }
+            }
+        }
+        out
+    }
+
+    fn role_suggestions(&mut self, ctx: &egui::Context, editor: &Editor, ds: &DataSet, r: mapache_core::RelIdx, typed: &str) -> Vec<Suggestion> {
+        const MAX: usize = 10;
+        let rp = Prim::Relation(r);
+        let rtype = ds.tag(rp, "type").unwrap_or_default().to_string();
+        let kind = ds.tag(rp, &rtype).map(str::to_string);
+        let generation = ds.generation();
+        if self.counts.as_ref().is_none_or(|(g, _)| *g != generation) {
+            self.counts = Some((generation, FxHashMap::default()));
+        }
+        let cache = &mut self.counts.as_mut().unwrap().1;
+        let local = cache
+            .entry(format!("\nroles {rtype}={}", kind.as_deref().unwrap_or("")))
+            .or_insert_with(|| {
+                let mut n: FxHashMap<String, usize> = FxHashMap::default();
+                for o in ds.relation_indices().filter(|&o| ds.is_live(Prim::Relation(o))) {
+                    let op = Prim::Relation(o);
+                    if ds.tag(op, "type").unwrap_or_default() != rtype || ds.tag(op, &rtype) != kind.as_deref() {
+                        continue;
+                    }
+                    for m in &ds.relation(o).members {
+                        *n.entry(ds.str(m.role).to_string()).or_default() += 1;
+                    }
+                }
+                let mut v: Vec<(String, usize)> = n.into_iter().collect();
+                v.sort_by(|a, b| b.1.cmp(&a.1).then_with(|| a.0.cmp(&b.0)));
+                v
+            })
+            .clone();
+        let preset: Vec<String> = editor.presets.match_prim(ds, rp).map(|x| editor.presets.get(x).roles.iter().map(|r| r.role.clone()).collect()).unwrap_or_default();
+        let osm = self.hints.roles(ctx, &rtype);
+        let t = typed.trim().to_lowercase();
+        let q = crate::i18n::Search::new(typed);
+        let wanted = |s: &str| !s.is_empty() && s.to_lowercase() != t && q.finds(s);
+        let mut out: Vec<Suggestion> = Vec::new();
+        for v in local.iter().map(|(v, _)| v).chain(&preset) {
+            if out.len() < MAX && wanted(v) && !out.iter().any(|o| o.text == *v) {
+                out.push(Suggestion { text: v.clone(), count: None, about: None });
+            }
+        }
+        for u in osm.iter().filter(|u| wanted(&u.text)) {
+            let count = Some(mapache_io::taginfo::short_count(u.count));
+            if let Some(o) = out.iter_mut().find(|o| o.text == u.text) {
+                o.count = count;
+            } else if out.len() < MAX {
+                out.push(Suggestion { text: u.text.clone(), count, about: None });
             }
         }
         out
@@ -338,8 +394,7 @@ impl Props {
             let font = mono.resolve(ui.style());
             ui.fonts_mut(|f| f.glyph_width(&font, 'm'))
         };
-        let longest = tags.keys().map(|k| k.chars().count()).max().unwrap_or(0).max(4) as f32;
-        let key_w = (longest * char_w + 16.0).clamp(full * 0.26, full * 0.42).floor();
+        let key_w = ((full - 2.0 * ROW - 3.0 * gap) / 2.0).max(60.0).floor();
         let val_w = (full - key_w - 2.0 * ROW - 3.0 * gap).max(60.0);
         let fits = |text: &str, w: f32| text.chars().count() as f32 * char_w + 14.0 <= w;
         let margin = egui::Margin::symmetric(6, 0);
@@ -354,7 +409,7 @@ impl Props {
                     (false, true) => u.removed.join(", "),
                     _ => format!("+ {}", u.added.join(", ")),
                 };
-                ui.label(RichText::new(crate::icons::with("triangle-alert", &trf("Outdated: {tags}", &[("tags", &what)]))).color(crate::theme::warning(ui)).size(crate::theme::size::SMALL));
+                crate::ui::notice_small(ui, crate::ui::Status::Warning, &trf("Outdated: {tags}", &[("tags", &what)]));
                 if ui.small_button(tr("Upgrade tags")).clicked() {
                     changes.extend(u.changes.clone());
                 }
@@ -366,6 +421,7 @@ impl Props {
         let pack = crate::tag_hints::pack();
         let (implied, often) = pack.as_deref().map(|p| wiki_relations(p, tags)).unwrap_or_default();
         let tab = ui.input(|i| i.key_pressed(egui::Key::Tab) && !i.modifiers.any());
+        let escaped = ui.input(|i| i.key_pressed(egui::Key::Escape));
         for (i, (k, v)) in tags.iter().enumerate() {
             let shown_v = v.clone().unwrap_or_default();
             let (kb, vb) = self.rows.entry(k.clone()).or_insert_with(|| (k.clone(), shown_v.clone()));
@@ -395,8 +451,9 @@ impl Props {
                     Some(Edited::Changed(old)) if !vr.has_focus() => vr.on_hover_text(trf("Changed in this session; it was “{old}”", &[("old", old)])),
                     _ => vr,
                 };
-                let info = ui.add_sized([ROW, ROW], egui::Button::new(RichText::new(crate::icons::icon("book-open")).size(crate::theme::size::ROW_ICON).weak()).frame(false)).on_hover_text(tr("What the OSM wiki says about it"));
-                let del = ui.add_sized([ROW, ROW], egui::Button::new(RichText::new(crate::icons::icon("x")).size(crate::theme::size::ROW_ICON)).frame(false)).on_hover_text(tr("Delete tag"));
+                ui.spacing_mut().button_padding = egui::Vec2::ZERO;
+                let info = ui.add_sized([ROW, ROW], egui::Button::new(RichText::new(crate::icons::icon("book-open")).size(crate::theme::size::ROW_ICON).weak()).frame(true).frame_when_inactive(false)).on_hover_text(tr("What the OSM wiki says about it"));
+                let del = ui.add_sized([ROW, ROW], egui::Button::new(RichText::new(crate::icons::icon("x")).size(crate::theme::size::ROW_ICON)).frame(true).frame_when_inactive(false)).on_hover_text(tr("Delete tag"));
                 (kr, vr, del, info)
             });
             let (kr, vr, del, info) = row.inner;
@@ -452,7 +509,10 @@ impl Props {
                 }
             }
             let Some((kb, vb)) = self.rows.get_mut(k) else { continue };
-            if kr.lost_focus() || vr.lost_focus() {
+            if (kr.lost_focus() || vr.lost_focus()) && escaped {
+                *kb = k.clone();
+                *vb = shown_v.clone();
+            } else if kr.lost_focus() || vr.lost_focus() {
                 let (nk, nv) = (kb.trim().to_string(), vb.trim().to_string());
                 if nk != *k {
                     changes.insert(k.clone(), Value::Null);
@@ -503,7 +563,10 @@ impl Props {
         }
         let (nk, nv) = &mut self.new_row;
         let enter = ui.input(|i| i.key_pressed(egui::Key::Enter));
-        if (vr.lost_focus() || (kr.lost_focus() && !nv.trim().is_empty()) || enter) && !nk.trim().is_empty() && !nv.trim().is_empty() {
+        if (kr.lost_focus() || vr.lost_focus()) && escaped {
+            *nk = String::new();
+            *nv = String::new();
+        } else if (vr.lost_focus() || (kr.lost_focus() && !nv.trim().is_empty()) || enter) && !nk.trim().is_empty() && !nv.trim().is_empty() {
             changes.insert(nk.trim().to_string(), json!(nv.trim()));
             *nk = String::new();
             *nv = String::new();
@@ -556,7 +619,9 @@ impl Props {
             let c = crate::theme::warning(ui);
             ui.label(RichText::new(p).color(c).small());
         }
-        if r.lost_focus() && problems.is_empty() {
+        if r.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Escape)) {
+            self.text = tags_text(tags);
+        } else if r.lost_focus() && problems.is_empty() {
             let mut changes = Map::new();
             for (k, v) in &parsed {
                 if v == MIXED {
@@ -582,6 +647,10 @@ impl Props {
             ui.allocate_ui_with_layout(egui::vec2(label_w, crate::theme::ROW), egui::Layout::left_to_right(egui::Align::Center), |ui| {
                 ui.set_min_size(egui::vec2(label_w, crate::theme::ROW));
                 let label = ui.add(egui::Label::new(&f.label).truncate().selectable(false).sense(egui::Sense::click())).on_hover_text(format!("{}\n{tip}\n{}", f.label, tr("Click: what the OSM wiki says")));
+                if label.hovered() && !f.key.is_empty() {
+                    ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
+                    ui.painter().hline(label.rect.x_range(), label.rect.bottom(), egui::Stroke::new(1.0, ui.visuals().text_color()));
+                }
                 if label.clicked() && !f.key.is_empty() {
                     let value = tags.get(&f.key).cloned().flatten();
                     self.wiki_request = Some((f.key.clone(), value));
@@ -690,9 +759,14 @@ impl Props {
             }
             FieldKind::Access => {
                 let everyone = current("access").flatten();
-                egui::Grid::new(("access", &f.key)).num_columns(2).spacing([crate::theme::space::M, crate::theme::space::XS]).show(ui, |ui| {
+                fn label<'a>(f: &'a mapache_presets::Field, k: &'a String) -> &'a str {
+                    f.key_labels.get(k).map_or(k.as_str(), String::as_str)
+                }
+                let label_w = crate::ui::col_width(ui, &f.keys.iter().map(|k| label(f, k)).collect::<Vec<_>>(), false);
+                let list_w = (ui.available_width() - label_w - crate::ui::space::M).max(crate::ui::width::NUM_MD);
+                crate::ui::FormGrid::new(("access", &f.key)).tight().label_width(label_w).show(ui, |ui| {
                     for k in &f.keys {
-                        ui.label(f.key_labels.get(k).map_or(k.as_str(), String::as_str)).on_hover_text(k);
+                        ui.label(label(f, k)).on_hover_text(k);
                         let now = current(k);
                         let shown = now.clone().flatten().unwrap_or_default();
                         let text = if matches!(now, Some(None)) {
@@ -705,7 +779,7 @@ impl Props {
                                 None => RichText::new(&f.placeholder).weak(),
                             }
                         };
-                        egui::ComboBox::from_id_salt(("access", k)).selected_text(text).width(ui.available_width().max(160.0)).truncate().height(320.0).show_ui(ui, |ui| {
+                        egui::ComboBox::from_id_salt(("access", k)).selected_text(text).width(list_w).truncate().height(320.0).show_ui(ui, |ui| {
                             if ui.selectable_label(shown.is_empty(), "—").clicked() {
                                 set(out, k, None);
                             }
@@ -770,7 +844,7 @@ impl Props {
                         });
                         if f.options.is_empty() {
                             let buf = self.fields.entry(format!("semi:{}", f.key)).or_default();
-                            let r = ui.add(egui::TextEdit::singleline(buf).hint_text(tr("Other…")).desired_width(160.0));
+                            let r = ui.add(egui::TextEdit::singleline(buf).hint_text(tr("Other…")).desired_width(crate::ui::width::INPUT_SM));
                             let typed = buf.trim().to_string();
                             if r.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter)) && !typed.is_empty() && !typed.contains(';') {
                                 new.push(typed);
@@ -814,7 +888,7 @@ impl Props {
                         });
                         if f.keys.is_empty() && !f.key.is_empty() {
                             let buf = self.fields.entry(format!("checks:{}", f.key)).or_default();
-                            let r = ui.add(egui::TextEdit::singleline(buf).hint_text(tr("Other…")).desired_width(160.0));
+                            let r = ui.add(egui::TextEdit::singleline(buf).hint_text(tr("Other…")).desired_width(crate::ui::width::INPUT_SM));
                             let typed = buf.trim().to_string();
                             if r.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter)) && !typed.is_empty() && !typed.contains(|c: char| c.is_whitespace() || c == '=') {
                                 set(out, &format!("{}{typed}", f.key), Some("yes"));
@@ -867,7 +941,7 @@ impl Props {
                             }
                         });
                         let buf = self.fields.entry(format!("lang?:{}", f.key)).or_default();
-                        let r = ui.add(egui::TextEdit::singleline(buf).hint_text(tr("Other code (sr-Latn…)")).desired_width(160.0));
+                        let r = ui.add(egui::TextEdit::singleline(buf).hint_text(tr("Other code (sr-Latn…)")).desired_width(crate::ui::width::INPUT_SM));
                         let code = buf.trim().to_string();
                         if r.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter)) && mapache_presets::languages::is_language_code(&code) {
                             if !rows.iter().any(|(l, _)| *l == code) {
@@ -897,7 +971,7 @@ impl Props {
                             };
                             ui.label(RichText::new(label).strong());
                             if is_item_id(&shown) {
-                                ui.hyperlink_to(RichText::new(format!("{shown} ↗")).size(crate::theme::size::SMALL), format!("https://www.wikidata.org/wiki/{shown}"));
+                                crate::ui::web_link_small(ui, &shown, format!("https://www.wikidata.org/wiki/{shown}"));
                             }
                             if crate::theme::icon_button(ui, "x").on_hover_text(tr("Remove")).clicked() {
                                 set(out, &f.key, None);
@@ -1043,9 +1117,8 @@ impl Props {
                     }
                     let buf = self.fields.entry(f.key.clone()).or_insert_with(|| shown.clone());
                     let r = ui.add(egui::TextEdit::singleline(buf).hint_text(hint).desired_width(ui.available_width()));
-                    let typed = buf.clone();
-                    if r.lost_focus() && typed != shown {
-                        set(out, &f.key, Some(&typed));
+                    if left_changed(ui, &r, buf, &shown) {
+                        set(out, &f.key, Some(&buf.clone()));
                     }
                 });
             }
@@ -1090,7 +1163,9 @@ impl Props {
                         return;
                     }
                 }
-                if r.lost_focus() && typed != shown && !(combo && Self::over_suggestions(ui.ctx(), &sid)) {
+                if r.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Escape)) {
+                    self.fields.insert(f.key.clone(), shown.clone());
+                } else if r.lost_focus() && typed != shown && !(combo && Self::over_suggestions(ui.ctx(), &sid)) {
                     set(out, &f.key, Some(&typed));
                 }
                 if f.linked() && !shown.trim().is_empty() && !mixed && let Some(kept) = value_line(ui, f, &shown, warned(&self.key_issues, &[f.key.as_str()])) {
@@ -1147,6 +1222,7 @@ impl Props {
             _ => Vec::new(),
         };
         marks.extend(self.gap_mark.clone());
+        marks.extend(self.coords_mark.clone());
         marks
     }
 
@@ -1191,14 +1267,14 @@ impl Props {
         self.preview_call = None;
         self.button_marks.clear();
         self.gap_mark = None;
+        self.coords_mark = None;
         self.hover.clear();
         self.click = None;
         self.members_list = None;
         self.picked_prims.clear();
         let Some(l) = editor.layer() else {
             crate::theme::panel_title(ui, tr("No data open"), |_| {});
-            crate::theme::block_frame(ui).show(ui, |ui| {
-                ui.set_width(ui.available_width());
+            crate::theme::block(ui, |ui| {
                 let (cmd, alt) = if cfg!(target_os = "macos") { ("⌘", "⌥") } else { ("Ctrl", "Alt") };
                 gesture_rows(ui, "start_hints", &[
                     (&[Gesture::Key(cmd), Gesture::Plus, Gesture::Key("K")], "Command Palette"),
@@ -1235,16 +1311,14 @@ impl Props {
         if sel.is_empty() {
             self.shown = None;
             self.solo = None;
-            if !editor.view.filters.only.is_empty() {
+            if !editor.view.filters.only.is_empty() || !self.shortcut_tips {
                 return out;
             }
-            crate::theme::block_frame(ui).show(ui, |ui| {
-                ui.set_width(ui.available_width());
+            crate::theme::block(ui, |ui| {
                 gesture_hints(ui, self.drag_pans, self.pad_pans);
             });
             ui.add_space(crate::theme::space::M);
-            crate::theme::block_frame(ui).show(ui, |ui| {
-                ui.set_width(ui.available_width());
+            crate::theme::block(ui, |ui| {
                 adding_hints(ui);
             });
             return out;
@@ -1283,6 +1357,7 @@ impl Props {
         };
         let mut toggle_search = false;
         let mut history = false;
+        let mut move_to: Option<serde_json::Value> = None;
         let mut isolate = false;
         let mut search_button = egui::Rect::NOTHING;
         let only = &editor.view.filters.only;
@@ -1310,49 +1385,115 @@ impl Props {
         }
         crate::theme::header_card(ui, |ui| {
             crate::theme::panel_title(ui, title, |ui| {
+                if sel.len() == 1 && ds.meta(sel[0]).id > 0 {
+                    let b = egui::Button::new(icons::icon("history")).min_size(egui::vec2(crate::theme::ROW, crate::theme::ROW));
+                    let r = ui.scope(|ui| {
+                        ui.spacing_mut().button_padding.x = crate::theme::space::XS;
+                        ui.add(b)
+                    });
+                    if r.inner.on_hover_text(tr("History")).clicked() {
+                        history = true;
+                    }
+                }
                 let r = ui.button(if self.search.is_some() { tr("Cancel") } else { tr("Change type…") });
                 search_button = r.rect;
                 toggle_search = r.clicked();
             });
             let measured = measured.clone();
-            if sel.len() > 1 {
-                ui.label(crate::theme::hint(trn("{n} object selected", "{n} objects selected", sel.len())));
-                if let Some(line) = measured {
+            let point = match (sel[0], &measured) {
+                (Prim::Node(n), Some(_)) if sel.len() == 1 => Some(n),
+                _ => None,
+            };
+            crate::theme::block(ui, |ui| {
+                ui.spacing_mut().item_spacing.y = crate::theme::space::XS;
+                if sel.len() > 1 {
+                    ui.label(crate::theme::hint(trn("{n} object selected", "{n} objects selected", sel.len())));
+                    if let Some(line) = &measured {
+                        ui.label(crate::theme::hint(line));
+                    }
+                    return;
+                }
+                let p = sel[0];
+                let m = ds.meta(p);
+                let state = if m.is_new() {
+                    tr("new")
+                } else if m.is_modified() {
+                    tr("modified")
+                } else {
+                    tr("unchanged")
+                };
+                ui.label(RichText::new(format!("{} · v{} · {}", ds.osm_id(p), m.version, state)).weak());
+                if m.user != mapache_core::Sym::EMPTY {
+                    ui.horizontal(|ui| {
+                        ui.spacing_mut().item_spacing.x = crate::theme::space::XS;
+                        ui.label(crate::theme::hint(tr("Last edited by")));
+                        let web = editor.data_server().web;
+                        crate::theme::user_link(ui, &web, ds.str(m.user));
+                    });
+                }
+                if let (None, Some(line)) = (point, &measured) {
                     ui.label(crate::theme::hint(line));
                 }
-                return;
-            }
-            let p = sel[0];
-            let m = ds.meta(p);
-            let state = if m.is_new() {
-                tr("new")
-            } else if m.is_modified() {
-                tr("modified")
-            } else {
-                tr("unchanged")
-            };
-            let w = ui.available_width();
-            ui.allocate_ui_with_layout(egui::vec2(w, crate::theme::ROW), egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                if m.id > 0 && ui.small_button(icons::with("history", tr("History"))).on_hover_text(tr("Every version of this object on the server")).clicked() {
-                    history = true;
-                }
-                ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| {
-                    ui.label(RichText::new(format!("{} · v{} · {}", ds.osm_id(p), m.version, state)).weak());
-                });
             });
-            if let Some(line) = measured {
-                ui.label(crate::theme::hint(line));
-            }
-            if m.user != mapache_core::Sym::EMPTY {
+            if let Some(n) = point {
+                let p = sel[0];
+                let c = ds.coord(n);
+                let now = [c.lat(), c.lon()];
+                if self.coords_dragged.is_some_and(|d| d.0 != p) {
+                    self.coords_dragged = None;
+                }
+                let mut vals = self.coords_dragged.map_or(now, |d| d.1);
+                let pasted = std::cell::Cell::new(None);
+                let mut dragging = false;
+                let mut apply = false;
+                let mut swap = false;
+                ui.add_space(crate::theme::space::S);
                 ui.horizontal(|ui| {
-                    ui.spacing_mut().item_spacing.x = crate::theme::space::XS;
-                    ui.label(crate::theme::hint(tr("Last edited by")));
-                    let web = editor.data_server().web;
-                    crate::theme::user_link(ui, &web, ds.str(m.user));
+                    use crate::theme::space;
+                    ui.spacing_mut().item_spacing.x = space::M;
+                    let labels = [tr("Lat"), tr("Lon")];
+                    let font = egui::TextStyle::Body.resolve(ui.style());
+                    let label_w: f32 = labels.iter().map(|l| ui.painter().layout_no_wrap(l.to_string(), font.clone(), Color32::WHITE).size().x).sum();
+                    let field_w = ((ui.available_width() - label_w - crate::theme::ROW - 4.0 * space::M - space::S) / 2.0).max(40.0);
+                    for i in 0..2 {
+                        if i == 1 {
+                            ui.add_space(space::S);
+                        }
+                        ui.label(crate::theme::hint(labels[i]));
+                        let max = [90.0, 180.0][i];
+                        let parser = |t: &str| match two_numbers(t) {
+                            Some(pair) => {
+                                pasted.set(Some(pair));
+                                Some(pair[i])
+                            }
+                            None => t.trim().parse().ok(),
+                        };
+                        let r = ui.add_sized([field_w, crate::theme::ROW], crate::theme::Number::new(&mut vals[i]).range(-max..=max).fixed_decimals(7).step(1e-6).speed(1e-6).shift_faster().parser(parser));
+                        dragging |= r.dragged();
+                        apply |= r.drag_stopped() || (r.changed() && !r.dragged());
+                    }
+                    let can_swap = now[1].abs() <= 90.0;
+                    swap = crate::ui::row_icon_button_if(ui, can_swap, "arrow-left-right").on_hover_text(tr("Swap latitude and longitude")).clicked();
                 });
+                if let Some([a, b]) = pasted.get() {
+                    vals = if a.abs() > 90.0 && b.abs() <= 90.0 { [b, a] } else { [a, b] };
+                    apply = true;
+                }
+                if swap {
+                    vals = [now[1], now[0]];
+                    apply = true;
+                }
+                self.coords_dragged = dragging.then_some((p, vals));
+                self.coords_mark = dragging.then_some(mapache_editor::module::Mark::Gap { from: now, to: vals });
+                if apply && mapache_core::LatLon::from_degrees(vals[0], vals[1]) != c {
+                    move_to = Some(json!({ "coords": { ds.osm_id(p).to_string(): vals } }));
+                }
             }
         });
         self.wants_history |= history;
+        if let Some(params) = move_to {
+            out.push(ActionCall::new("edit.set_coords", params));
+        }
         if isolate {
             self.wants_isolate = true;
         }
@@ -1366,10 +1507,11 @@ impl Props {
         let search_top = ui.cursor().top();
         if let Some(q) = &mut self.search {
             let r = crate::ui::search_field(ui, q, tr("Search presets: building, bus stop, street…"), f32::INFINITY);
-            if search_opened {
+            if search_opened || std::mem::take(&mut self.focus_search) {
                 r.request_focus();
             }
-            let fits = |r: &mapache_presets::PresetRef| editor.presets.get(*r).geometry.iter().any(|g| geoms.contains(g)) && editor.presets.get(*r).is_for(here.as_ref());
+            let sets = mapache_presets::selection_geometries(ds, sel);
+            let fits = |r: &mapache_presets::PresetRef| mapache_presets::fits_all(&editor.presets.get(*r).geometry, &sets) && editor.presets.get(*r).is_for(here.as_ref());
             let by_id = |ids: &[String]| -> Vec<mapache_presets::PresetRef> { ids.iter().filter_map(|id| editor.presets.find(id)).filter(|r| fits(r)).collect() };
             let (mut usual, usual_on) = match sel[..] {
                 [Prim::Node(n)] if geoms.contains(&mapache_presets::Geometry::Vertex) => editor.presets.expected_vertices(ds, n),
@@ -1433,7 +1575,14 @@ impl Props {
                 if !others.is_empty() {
                     ui.add_space(crate::theme::space::S);
                     ui.label(crate::theme::hint(tr("Only for other geometries:")));
-                    let mine = geoms.iter().map(|g| tr(g.label()).to_string()).collect::<Vec<_>>().join(", ");
+                    let mut mine: Vec<String> = Vec::new();
+                    for g in sets.iter().flatten() {
+                        let g = tr(g.label()).to_string();
+                        if !mine.contains(&g) {
+                            mine.push(g);
+                        }
+                    }
+                    let mine = mine.join(", ");
                     for r in &others {
                         let p = editor.presets.get(*r);
                         let theirs = p.geometry.iter().map(|g| tr(g.label()).to_string()).collect::<Vec<_>>().join(", ");
@@ -1717,8 +1866,9 @@ impl Props {
             ui.label(crate::theme::strong(tr("Add to relation"), crate::theme::size::BODY));
             egui::Frame::group(ui.style()).show(ui, |ui| {
                 ui.horizontal(|ui| {
-                    crate::ui::search_field(ui, q, tr("Find a relation by name, ref or type"), ui.available_width() - 90.0);
-                    ui.add(egui::TextEdit::singleline(role).hint_text(tr("role")).desired_width(80.0));
+                    const ROLE_W: f32 = 80.0;
+                    crate::ui::search_field(ui, q, tr("Find a relation by name, ref or type"), ui.available_width() - ROLE_W - ui.spacing().item_spacing.x);
+                    ui.add_sized([ui.available_width(), crate::theme::ROW], egui::TextEdit::singleline(role).hint_text(tr("role")));
                 });
                 let ql = crate::i18n::Search::new(q);
                 let mut near: Vec<mapache_core::RelIdx> = Vec::new();
@@ -1922,6 +2072,8 @@ impl Props {
             self.members_mode = None;
         }
         let mut mode_on = self.members_mode.is_some();
+        let copied = self.members_copied.as_ref().map(|c| c.ids.len());
+        let mut paste = false;
         let shown = crate::theme::collapsible_with(ui, id, tr("Members"), Some(n), open, |ui| {
             crate::panel_order::grip(ui, "members");
             if missing > 0 {
@@ -1950,7 +2102,17 @@ impl Props {
             if alone && open && ui.add(egui::Button::selectable(mode_on, icons::icon("mouse-pointer-click")).small()).on_hover_text(named(tr("Edit on the map"), tr("A click on an object adds it, on a member takes it out"))).clicked() {
                 mode_on = !mode_on;
             }
+            if let Some(k) = copied.filter(|_| open) {
+                let name = format!("{}  ({})", trn("Paste {n} member", "Paste {n} members", k), icons::shortcut("Cmd+V"));
+                if ui.add(egui::Button::new(icons::icon("clipboard-paste")).small()).on_hover_text(named(&name, tr("Below the selected members, else at the end"))).clicked() {
+                    paste = true;
+                }
+            }
         });
+        if paste {
+            let at = self.picked.as_ref().and_then(|p| p.rows.last().map(|&i| i + 1)).unwrap_or(n);
+            self.paste_members(&rid, at, out);
+        }
         match (mode_on, self.members_mode.is_some()) {
             (true, false) => {
                 self.members_mode = Some(rp);
@@ -2067,11 +2229,10 @@ impl Props {
         } else {
             self.moved = None;
         }
-        let accent = ui.visuals().selection.bg_fill;
         if mapache_core::multipolygon::is_multipolygon(ds, r) {
             let rings = mapache_core::multipolygon::rings(ds, r);
             let text = if rings.unclosed.is_empty() {
-                trf("{outer} outer, {inner} inner rings", &[("outer", &rings.outer.len()), ("inner", &rings.inner.len())])
+                format!("{}, {}", crate::i18n::trn("{n} outer ring", "{n} outer rings", rings.outer.len()), crate::i18n::trn("{n} inner ring", "{n} inner rings", rings.inner.len()))
             } else {
                 crate::i18n::trn("⚠ {n} way doesn't close into a ring", "⚠ {n} ways don't close into rings", rings.unclosed.len())
             };
@@ -2100,16 +2261,15 @@ impl Props {
                     clicked = Some((i, true));
                 }
                 let them: &[usize] = if is_picked { &picked } else { std::slice::from_ref(&i) };
-                if let (Some(sent), Some(p)) = (member_menu(&row_resp, ds, r, i, them, out), &mut self.picked) {
-                    p.expect(sent);
-                }
+                let did = member_menu(&row_resp, ds, r, i, them, self.members_copied.as_ref(), out);
+                self.member_menu_did(ui.ctx(), ds, r, &rid, them, did, out);
                 if row_resp.double_clicked() && ds.is_live(m.prim) {
                     out.push(crate::map::select(ds, &[m.prim]));
                 } else if row_resp.clicked() {
                     clicked = Some((i, false));
                 }
                 if is_picked {
-                    ui.painter().rect_filled(row, crate::theme::ROW_RADIUS, accent.gamma_multiply(0.35));
+                    ui.painter().rect_filled(row, crate::theme::ROW_RADIUS, crate::ui::color::accent_soft(ui));
                 }
                 let hovered = ui.rect_contains_pointer(row);
                 if hovered && ds.is_live(m.prim) {
@@ -2120,7 +2280,7 @@ impl Props {
                     let k = 1.0 - t / FLASH;
                     let strength = if i == to { 0.55 } else if i == from { 0.2 } else { 0.0 };
                     if strength > 0.0 {
-                        ui.painter().rect_filled(row, 3.0, accent.gamma_multiply(strength * k * k));
+                        ui.painter().rect_filled(row, crate::theme::ROW_RADIUS, crate::ui::indicator(ui).gamma_multiply(strength * k * k));
                     }
                 }
                 ui.horizontal(|ui| {
@@ -2170,21 +2330,47 @@ impl Props {
                         out.push(ActionCall::new("tool.pt_fill_gaps", json!({ "gaps": [g] })));
                     }
                     let icon = icons::prim(ds, m.prim);
-                    ui.label(RichText::new(icons::icon(icon)).weak());
+                    ui.add(egui::Label::new(RichText::new(icons::icon(icon)).weak()).selectable(false));
                     let role_id = egui::Id::unique(("member-role", rp, i));
                     let editing = matches!(&self.role_edit, Some((p, j, _)) if *p == rp && *j == i);
+                    let sid = format!("role:{i}");
                     if !editing {
                         let role = ds.str(m.role).to_string();
                         let resp = ui.add(egui::TextEdit::singleline(&mut role.clone()).id(role_id).desired_width(70.0).hint_text(tr("role")));
                         if resp.gained_focus() || resp.has_focus() {
                             self.role_edit = Some((rp, i, role));
+                            self.suggest = Some((sid.clone(), resp.rect, resp.id));
+                            self.suggest_sel = None;
                         }
                     } else if let Some((_, _, text)) = &mut self.role_edit {
                         let resp = ui.add(egui::TextEdit::singleline(text).id(role_id).desired_width(70.0).hint_text(tr("role")));
-                        if resp.lost_focus() {
-                            if text.trim() != ds.str(m.role) {
-                                out.push(ActionCall::new("relation.set_role", json!({ "relation": rid, "index": i, "role": text.trim() })));
+                        let typed = text.trim().to_string();
+                        if resp.has_focus() && resp.changed() {
+                            self.suggest = Some((sid.clone(), resp.rect, resp.id));
+                            self.suggest_sel = None;
+                        }
+                        let listed = self.suggest.as_ref().is_some_and(|(x, ..)| *x == sid);
+                        let mut chosen = None;
+                        if listed {
+                            let items = self.role_suggestions(ui.ctx(), editor, ds, r, &typed);
+                            chosen = self.suggestion_popup(ui, &sid, &items);
+                        }
+                        let escaped = ui.input(|i| i.key_pressed(egui::Key::Escape));
+                        let waiting = resp.lost_focus() && Self::over_suggestions(ui.ctx(), &sid);
+                        let role = chosen.or_else(|| (resp.lost_focus() && !escaped && !waiting).then_some(typed));
+                        if let Some(role) = role {
+                            let several = is_picked && picked.len() > 1;
+                            if several && picked.iter().any(|&j| ds.str(members[j].role) != role) {
+                                out.push(ActionCall::new("relation.set_roles", json!({ "relation": rid, "indices": picked, "role": role })));
+                                if let Some(p) = &mut self.picked {
+                                    p.expect(sent_by_order(&(0..n).collect::<Vec<_>>()));
+                                }
+                            } else if !several && role != ds.str(m.role) {
+                                out.push(ActionCall::new("relation.set_role", json!({ "relation": rid, "index": i, "role": role })));
                             }
+                            self.role_edit = None;
+                            ui.memory_mut(|m| m.surrender_focus(role_id));
+                        } else if (resp.lost_focus() && !waiting) || (!resp.has_focus() && !listed) {
                             self.role_edit = None;
                         }
                     }
@@ -2218,9 +2404,8 @@ impl Props {
                             let text = egui::Label::new(RichText::new(&label).color(color)).truncate();
                             if live {
                                 let resp = ui.add(text.selectable(false).sense(egui::Sense::click()));
-                                if let (Some(sent), Some(p)) = (member_menu(&resp, ds, r, i, them, out), &mut self.picked) {
-                                    p.expect(sent);
-                                }
+                                let did = member_menu(&resp, ds, r, i, them, self.members_copied.as_ref(), out);
+                                self.member_menu_did(ui.ctx(), ds, r, &rid, them, did, out);
                                 if resp.secondary_clicked() {
                                     clicked = Some((i, true));
                                 }
@@ -2269,6 +2454,28 @@ impl Props {
         self.picked = Some(p);
     }
 
+    #[allow(clippy::too_many_arguments)]
+    fn member_menu_did(&mut self, ctx: &egui::Context, ds: &DataSet, r: mapache_core::RelIdx, rid: &str, them: &[usize], did: Option<MenuDid>, out: &mut Vec<ActionCall>) {
+        match did {
+            Some(MenuDid::Sent(sent)) => {
+                if let Some(p) = &mut self.picked {
+                    p.expect(sent);
+                }
+            }
+            Some(MenuDid::Copy) => self.members_copied = Some(copy_members(ctx, ds, &ds.relation(r).members, them)),
+            Some(MenuDid::Paste(at)) => self.paste_members(rid, at, out),
+            None => {}
+        }
+    }
+
+    fn paste_members(&mut self, rid: &str, at: usize, out: &mut Vec<ActionCall>) {
+        let Some(c) = &self.members_copied else { return };
+        out.push(ActionCall::new("relation.add_member", json!({ "relation": rid, "ids": c.ids, "roles": c.roles, "index": at })));
+        if let Some(p) = &mut self.picked {
+            p.expect_added(at, c.ids.len());
+        }
+    }
+
     fn member_keys(&mut self, ui: &mut egui::Ui, ds: &DataSet, r: mapache_core::RelIdx, rid: &str, list_id: egui::Id, out: &mut Vec<ActionCall>) -> Option<usize> {
         use crate::members_list::{sent_by_order, sent_by_removing};
         use egui::{Key, Modifiers};
@@ -2276,6 +2483,14 @@ impl Props {
         let members = &ds.relation(r).members;
         let n = members.len();
         let rp = Prim::Relation(r);
+        let (copy, paste) = ui.input(|i| (i.events.iter().any(|e| matches!(e, egui::Event::Copy)), i.events.iter().find_map(|e| if let egui::Event::Paste(t) = e { Some(t.clone()) } else { None })));
+        let rows = self.picked.as_ref().map(|p| p.indices()).unwrap_or_default();
+        if copy && !rows.is_empty() {
+            self.members_copied = Some(copy_members(ui.ctx(), ds, members, &rows));
+        }
+        if paste.is_some_and(|t| self.members_copied.as_ref().is_some_and(|c| c.text == t)) {
+            self.paste_members(rid, rows.last().map_or(n, |&i| i + 1), out);
+        }
         let p = self.picked.as_mut()?;
         let key = |m: Modifiers, k: Key| ui.input_mut(|i| i.consume_key(m, k));
         for (up, k) in [(true, Key::ArrowUp), (false, Key::ArrowDown)] {
@@ -2412,14 +2627,9 @@ impl Props {
             self.role_for = if self.role_for.is_some() { None } else { Some(String::new()) };
             ui.memory_mut(|m| m.request_focus(field));
         }
+        let Some(typed) = self.role_for.clone() else { return };
+        let offer: Vec<String> = self.role_suggestions(ui.ctx(), editor, ds, r, &typed).into_iter().map(|s| s.text).collect();
         let Some(text) = &mut self.role_for else { return };
-        let mut offer: Vec<String> = editor.presets.match_prim(ds, rp).map(|x| editor.presets.get(x).roles.iter().map(|r| r.role.clone()).collect()).unwrap_or_default();
-        for m in members {
-            let x = ds.str(m.role);
-            if !x.is_empty() && !offer.iter().any(|o| o == x) {
-                offer.push(x.to_string());
-            }
-        }
         let mut give: Option<String> = None;
         let mut close = false;
         egui::Frame::group(ui.style()).show(ui, |ui| {
@@ -2466,8 +2676,8 @@ fn changes(order: &[usize]) -> bool {
     order.iter().enumerate().any(|(k, &i)| k != i)
 }
 
-fn member_menu(resp: &egui::Response, ds: &DataSet, r: mapache_core::RelIdx, i: usize, them: &[usize], out: &mut Vec<ActionCall>) -> Option<Vec<Option<usize>>> {
-    let mut sent = None;
+fn member_menu(resp: &egui::Response, ds: &DataSet, r: mapache_core::RelIdx, i: usize, them: &[usize], copied: Option<&CopiedMembers>, out: &mut Vec<ActionCall>) -> Option<MenuDid> {
+    let mut did = None;
     resp.context_menu(|ui| {
         let members = &ds.relation(r).members;
         let rid = ds.osm_id(Prim::Relation(r)).to_string();
@@ -2488,17 +2698,57 @@ fn member_menu(resp: &egui::Response, ds: &DataSet, r: mapache_core::RelIdx, i: 
             let order = mapache_tools::members::reversed(ds, members, them);
             if ui.add_enabled(changes(&order), egui::Button::new(icons::with("arrow-up-down", tr("Reverse their order")))).clicked() {
                 out.push(ActionCall::new("relation.reverse_members", json!({ "relation": rid, "indices": them })));
-                sent = Some(crate::members_list::sent_by_order(&order));
+                did = Some(MenuDid::Sent(crate::members_list::sent_by_order(&order)));
                 ui.close();
             }
             if ui.button(icons::with("x", &trn("Remove {n} member", "Remove {n} members", them.len()))).clicked() {
                 out.push(ActionCall::new("relation.remove_members", json!({ "relation": rid, "indices": them })));
-                sent = Some(crate::members_list::sent_by_removing(members.len(), them));
+                did = Some(MenuDid::Sent(crate::members_list::sent_by_removing(members.len(), them)));
+                ui.close();
+            }
+        }
+        ui.separator();
+        let copy = format!("{}  ({})", trn("Copy {n} member", "Copy {n} members", them.len()), icons::shortcut("Cmd+C"));
+        if ui.button(icons::with("clipboard-copy", &copy)).clicked() {
+            did = Some(MenuDid::Copy);
+            ui.close();
+        }
+        if let Some(c) = copied {
+            let n = c.ids.len();
+            let (first, last) = (them.iter().min().copied().unwrap_or(i), them.iter().max().copied().unwrap_or(i));
+            if ui.button(icons::with("clipboard-paste", &trn("Paste {n} member above", "Paste {n} members above", n))).clicked() {
+                did = Some(MenuDid::Paste(first));
+                ui.close();
+            }
+            let below = format!("{}  ({})", trn("Paste {n} member below", "Paste {n} members below", n), icons::shortcut("Cmd+V"));
+            if ui.button(icons::with("clipboard-paste", &below)).clicked() {
+                did = Some(MenuDid::Paste(last + 1));
                 ui.close();
             }
         }
     });
-    sent
+    did
+}
+
+enum MenuDid {
+    Sent(Vec<Option<usize>>),
+    Copy,
+    Paste(usize),
+}
+
+struct CopiedMembers {
+    ids: Vec<String>,
+    roles: Vec<String>,
+    text: String,
+}
+
+fn copy_members(ctx: &egui::Context, ds: &DataSet, members: &[mapache_core::Member], rows: &[usize]) -> CopiedMembers {
+    let them: Vec<&mapache_core::Member> = rows.iter().filter_map(|&i| members.get(i)).collect();
+    let ids: Vec<String> = them.iter().map(|m| ds.osm_id(m.prim).to_string()).collect();
+    let roles: Vec<String> = them.iter().map(|m| ds.str(m.role).to_string()).collect();
+    let text = ids.iter().zip(&roles).map(|(id, role)| format!("{id}\t{role}")).collect::<Vec<_>>().join("\n");
+    ctx.copy_text(text.clone());
+    CopiedMembers { ids, roles, text }
 }
 
 fn tr_parts(s: &str) -> String {
@@ -2548,6 +2798,24 @@ fn panel_row(ui: &mut egui::Ui, row: &mapache_editor::module::Row, ds: &mapache_
     }
 }
 
+pub(crate) struct PanelCx<'a> {
+    pub out: &'a mut Vec<ActionCall>,
+    pub hover: &'a mut Vec<Prim>,
+    pub preview: &'a mut Option<ActionCall>,
+    pub scope: egui::Id,
+}
+
+impl PanelCx<'_> {
+    pub fn offer(&mut self, r: &egui::Response, call: ActionCall) {
+        if r.hovered() {
+            *self.preview = Some(call.clone());
+        }
+        if r.clicked() {
+            self.out.push(call);
+        }
+    }
+}
+
 #[allow(clippy::too_many_arguments)]
 fn inspector(ui: &mut egui::Ui, section: &str, ins: &mapache_editor::module::Inspector, ds: &mapache_core::DataSet, out: &mut Vec<ActionCall>, hover: &mut Vec<Prim>, focus: &mut Option<Vec<Prim>>, mode_on: &mut Option<usize>, preview: &mut Option<ActionCall>, marks: &mut Vec<mapache_editor::module::Mark>, onto: bool, scope: egui::Id) {
     let open = crate::theme::collapsible(ui, &format!("props.inspector.{}", ins.title), tr_msg(&ins.title), None, |ui| {
@@ -2563,8 +2831,7 @@ fn inspector(ui: &mut egui::Ui, section: &str, ins: &mapache_editor::module::Ins
         return;
     }
     ui.add_space(crate::theme::space::XS);
-    crate::theme::block_frame(ui).show(ui, |ui| {
-        ui.set_width(ui.available_width());
+    crate::theme::block(ui, |ui| {
         inspector_body(ui, ins, ds, out, hover, focus, mode_on, preview, marks, onto, scope);
     });
 }
@@ -2574,19 +2841,26 @@ fn inspector_body(ui: &mut egui::Ui, ins: &mapache_editor::module::Inspector, ds
     if !ins.summary.is_empty() && ins.lanes.is_none() {
         ui.label(crate::theme::hint(tr_msg(&ins.summary)));
     }
-    ui.scope(|ui| {
-        ui.spacing_mut().item_spacing.y = crate::theme::space::XS;
-        for (i, row) in ins.rows.iter().enumerate() {
-            if row.indent {
-                ui.spacing_mut().indent = crate::theme::space::L;
-                ui.indent(("row_indent", i), |ui| panel_row(ui, row, ds, out, hover));
-            } else {
-                panel_row(ui, row, ds, out, hover);
+    if !ins.rows.is_empty() {
+        ui.scope(|ui| {
+            ui.spacing_mut().item_spacing.y = crate::theme::space::XS;
+            for (i, row) in ins.rows.iter().enumerate() {
+                if row.indent {
+                    ui.spacing_mut().indent = crate::theme::space::L;
+                    ui.indent(("row_indent", i), |ui| panel_row(ui, row, ds, out, hover));
+                } else {
+                    panel_row(ui, row, ds, out, hover);
+                }
             }
+        });
+    }
+    let gap = |ui: &mut egui::Ui| {
+        if ui.min_rect().height() > 0.0 {
+            ui.add_space(crate::theme::space::S);
         }
-    });
+    };
     if !ins.buttons.is_empty() || !ins.map_modes.is_empty() {
-        ui.add_space(crate::theme::space::S);
+        gap(ui);
         enum Item {
             Mode(usize),
             Button(usize),
@@ -2649,47 +2923,42 @@ fn inspector_body(ui: &mut egui::Ui, ins: &mapache_editor::module::Inspector, ds
             });
         }
     }
+    let cx = &mut PanelCx { out: &mut *out, hover: &mut *hover, preview: &mut *preview, scope };
     if let Some(j) = &ins.junction {
-        ui.add_space(crate::theme::space::S);
-        crate::junction_ui::show(ui, j, out, hover);
+        gap(ui);
+        crate::junction_ui::show(ui, j, cx);
     }
     if let Some(p) = &ins.profile {
-        ui.add_space(crate::theme::space::S);
-        if let Some(c) = crate::profile_ui::show(ui, p, ds, onto, out, hover) {
-            *preview = Some(c);
-        }
+        gap(ui);
+        crate::profile_ui::show(ui, p, ds, onto, cx);
     }
     if let Some(c) = &ins.crossings {
-        ui.add_space(crate::theme::space::S);
-        crate::crossings_ui::show(ui, c, out, hover);
+        gap(ui);
+        crate::crossings_ui::show(ui, c, cx);
     }
     if let Some(b) = &ins.building {
-        ui.add_space(crate::theme::space::S);
-        if let Some(c) = crate::building_ui::show(ui, b, out) {
-            *preview = Some(c);
-        }
+        gap(ui);
+        crate::building_ui::show(ui, b, cx);
     }
     if let Some(l) = &ins.lanes {
-        ui.add_space(crate::theme::space::S);
-        crate::lanes_ui::show(ui, l, ds, &ins.summary, out);
+        gap(ui);
+        crate::lanes_ui::show(ui, l, ds, &ins.summary, cx);
     }
     if let Some(c) = &ins.connectivity {
-        ui.add_space(crate::theme::space::S);
-        crate::lanes_ui::show_connectivity(ui, c, out);
+        gap(ui);
+        crate::lanes_ui::show_connectivity(ui, c, cx);
     }
     if let Some(h) = &ins.hours {
-        ui.add_space(crate::theme::space::S);
-        crate::hours_ui::show(ui, h, out, scope);
+        gap(ui);
+        crate::hours_ui::show(ui, h, cx);
     }
     if let Some(b) = &ins.brand {
-        ui.add_space(crate::theme::space::S);
-        crate::brands_ui::show(ui, b, out, scope);
+        gap(ui);
+        crate::brands_ui::show(ui, b, cx);
     }
     if let Some(g) = &ins.generate {
-        ui.add_space(crate::theme::space::S);
-        if let Some(c) = crate::profile_ui::show_generate(ui, g, out) {
-            *preview = Some(c);
-        }
+        gap(ui);
+        crate::profile_ui::show_generate(ui, g, cx);
     }
     for list in &ins.lists {
         if !crate::theme::collapsible(ui, list.id, tr_msg(&list.title), Some(list.count), |_| {}) {
@@ -2763,6 +3032,13 @@ fn list_item(ui: &mut egui::Ui, item: &mapache_editor::module::Item, ds: &mapach
 }
 
 use mapache_core::measure::{format_area as fmt_area, format_length as fmt_length};
+
+fn two_numbers(text: &str) -> Option<[f64; 2]> {
+    let mut parts = text.split(|c: char| c == ',' || c.is_whitespace()).filter(|s| !s.is_empty());
+    let a: f64 = parts.next()?.parse().ok()?;
+    let b: f64 = parts.next()?.parse().ok()?;
+    parts.next().is_none().then_some([a, b])
+}
 
 fn measure_line(ds: &DataSet, sel: &[Prim]) -> Option<String> {
     if let [Prim::Node(n)] = sel {
@@ -2934,7 +3210,7 @@ fn gesture_rows(ui: &mut egui::Ui, id: &str, rows: &[(&[Gesture], &str)]) {
     let col = egui::Id::unique("gesture_rows_column");
     let wide: f32 = ui.data(|d| d.get_temp(col)).unwrap_or(0.0);
     let mut widest = wide;
-    egui::Grid::new(id).num_columns(2).spacing([crate::theme::space::M, crate::theme::space::S]).show(ui, |ui| {
+    crate::ui::form_grid(ui, id, |ui| {
         for (parts, what) in rows {
             ui.horizontal(|ui| {
                 ui.spacing_mut().item_spacing.x = crate::theme::space::XS;
@@ -2969,7 +3245,7 @@ fn gesture_rows(ui: &mut egui::Ui, id: &str, rows: &[(&[Gesture], &str)]) {
                 widest = widest.max(w);
                 ui.add_space((wide - w).max(0.0));
             });
-            ui.label(RichText::new(tr(what)).weak());
+            ui.add(egui::Label::new(RichText::new(tr(what)).weak()).wrap());
             ui.end_row();
         }
     });
@@ -3018,10 +3294,10 @@ fn value_line(ui: &mut egui::Ui, f: &mapache_presets::Field, value: &str, flagge
             let n = (i + 1).to_string();
             if !valid(v) {
                 let what = if several { trf("{n}: doesn't look like a valid one", &[("n", &n)]) } else { tr("Doesn't look like a valid one").to_string() };
-                ui.label(RichText::new(icons::with("triangle-alert", &what)).color(crate::theme::warning(ui)).size(crate::theme::size::SMALL)).on_hover_text(*v);
+                crate::ui::notice_small(ui, crate::ui::Status::Warning, &what).on_hover_text(*v);
             } else if let Some(url) = link(v) {
-                let text = if several { trf("Open {n} ↗", &[("n", &n)]) } else { tr("Open ↗").to_string() };
-                ui.hyperlink_to(RichText::new(text).size(crate::theme::size::SMALL), url).on_hover_text(*v);
+                let text = if several { trf("Open {n}", &[("n", &n)]) } else { tr("Open").to_string() };
+                crate::ui::web_link_small(ui, &text, url).on_hover_text(*v);
             }
         }
     }));
@@ -3127,6 +3403,17 @@ fn edited_tags(editor: &Editor, ds: &DataSet) -> FxHashMap<String, Edited> {
 mod tests {
     use super::*;
     use mapache_core::NodeIdx;
+
+    #[test]
+    fn coordinates_pasted() {
+        assert_eq!(two_numbers("19.4417500, -99.1570200"), Some([19.44175, -99.15702]));
+        assert_eq!(two_numbers(" 40.4 -3.7 "), Some([40.4, -3.7]));
+        assert_eq!(two_numbers("40.4,-3.7"), Some([40.4, -3.7]));
+        assert_eq!(two_numbers("-96.7261419, 17.0588889"), Some([-96.7261419, 17.0588889]));
+        for bad in ["40.4", "1, 2, 3", "north, south", ""] {
+            assert_eq!(two_numbers(bad), None, "{bad}");
+        }
+    }
 
     #[test]
     fn common_tags_of_a_selection() {

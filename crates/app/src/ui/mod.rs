@@ -12,19 +12,19 @@ pub mod style;
 pub mod tokens;
 
 #[allow(unused_imports)]
-pub use buttons::{chip_button, choice_group, destructive_button, destructive_button_if, destructive_small_button, icon_button, icon_button_if, primary_button, primary_button_if, removable_chip, row_icon_button_if, segmented, segmented_pick, switch, toolbar_button};
+pub use buttons::{chip_button, choice_group, destructive_button, destructive_button_if, destructive_small_button, icon_button, icon_button_if, primary_button, primary_button_if, removable_chip, submit_button, row_icon_button_if, segmented, segmented_pick, stepper, switch, toolbar_button};
 #[allow(unused_imports)]
-pub use chrome::{Window, bar_frame, block_frame, card_frame, confirm, dialog_buttons, dialog_title, escape_on_top, header_card, inline_confirm, maximizable_window, modal, panel_frame, pill, plain_window, status_pill, toggle_card, user_link, warning_pill, window, window_bar, window_frame};
+pub use chrome::{Window, bar_frame, block, block_frame, block_in, card_frame, confirm, dialog_buttons, dialog_title, escape_on_top, header_card, inline_confirm, maximizable_window, modal, panel_frame, pill, plain_window, status_pill, web_link, web_link_small, toggle_card, user_link, warning_pill, window, window_bar, window_frame};
 #[allow(unused_imports)]
-pub use feedback::{ResponseExt, alert_card, empty_state, loading_row, notice, notice_raw, notice_with, sign_in_prompt};
+pub use feedback::{ResponseExt, alert_card, empty_state, legend, loading_row, notice, notice_raw, notice_small, notice_with, sign_in_prompt};
 #[allow(unused_imports)]
-pub use forms::{form_grid, option_row, optional_combo, percent_slider};
+pub use forms::{FormGrid, ValueCombo, form_grid, option_row, percent_slider, recent_menu};
 #[allow(unused_imports)]
 pub use headers::{collapsible, collapsible_with, group_gap, group_title, indent_marked, info, more, more_text, panel_title, section_after_rule, section_info_after_rule, section_title, section_title_info};
 #[allow(unused_imports)]
 pub use inputs::{Number, commit_field, copy_block, ellipsize, flagged, search_field, unflagged, text_viewer};
 #[allow(unused_imports)]
-pub use layout::{Col, Scroll, ScrollOutputExt, col_width, scroll, table, virtual_rows, virtual_rows_to};
+pub use layout::{Col, Scroll, ScrollOutputExt, col_width, contained, left_panel, right_panel, scroll, table, virtual_rows, virtual_rows_to};
 #[allow(unused_imports)]
 pub use lists::{RowOpts, comment_row, drop_line, list_row, list_row_note, row, row_sized, row_with};
 #[allow(unused_imports)]
@@ -34,7 +34,7 @@ pub use state::{is_open, load_folds, load_prefs, pref, set_open, set_pref, take_
 #[allow(unused_imports)]
 pub use style::{apply, set_colors, set_theme, theme_preference};
 #[allow(unused_imports)]
-pub use tokens::{ACCENT, ERROR, GOOD, MARGIN, ROW, ROW_RADIUS, SEMIBOLD, Status, WARNING, color, control, default_link, diagram, emphasis, error, good, hint, indicator, ink_on, on_accent, parse_hex, problem, radius, rgb, severity, size, space, stroke, strong, text_selection, tint, to_hex, warning, width};
+pub use tokens::{ACCENT, ERROR, GOOD, MARGIN, ROW, ROW_RADIUS, SEMIBOLD, Status, WARNING, color, control, default_link, diagram, emphasis, error, good, hint, indicator, ink_on, on_accent, parse_hex, radius, rgb, severity, size, space, stroke, strong, text_selection, tint, to_hex, warning, width};
 
 #[cfg(test)]
 mod conventions {
@@ -65,6 +65,11 @@ mod conventions {
             ("egui::Modal::new(", "use crate::ui::modal or crate::ui::confirm"),
             ("egui::DragValue::new(", "use crate::ui::Number"),
             ("egui::Window::new(", "use crate::ui::window, plain_window, or maximizable_window"),
+            ("egui::Panel::left(", "use crate::ui::left_panel"),
+            ("egui::Panel::right(", "use crate::ui::right_panel"),
+            ("hyperlink_to(icons::with(\"external-link\"", "use crate::ui::web_link"),
+            ("hyperlink_to(crate::icons::with(\"external-link\"", "use crate::ui::web_link"),
+            ("↗", "use crate::ui::web_link or web_link_small"),
             ("egui::ScrollArea::vertical(", "use crate::ui::Scroll::vertical()"),
             ("egui::ScrollArea::both(", "use crate::ui::Scroll::both() or crate::ui::text_viewer"),
             (".color(theme::WARNING)", "use crate::ui::warning(ui) or crate::ui::notice"),
@@ -80,6 +85,7 @@ mod conventions {
             (".color(ui::GOOD)", "use crate::ui::good(ui) or crate::ui::notice"),
             (".color(crate::ui::GOOD)", "use crate::ui::good(ui) or crate::ui::notice"),
             (".color(ui.visuals().selection.bg_fill)", "use crate::ui::indicator(ui) for foreground marks"),
+            ("selection.bg_fill)", "use crate::ui::indicator(ui) for strokes and marks"),
         ];
 
         let mut violations = Vec::new();
@@ -91,7 +97,8 @@ mod conventions {
                 let line = raw.split("//").next().unwrap_or("");
                 let lineno = idx + 1;
                 for &(pat, fix) in forbidden {
-                    if line.contains(pat) {
+                    let stroke = pat != "selection.bg_fill)" || line.contains("Stroke::new(");
+                    if stroke && line.contains(pat) {
                         violations.push(format!("{rel}:{lineno}: forbidden `{pat}` ({fix})"));
                     }
                 }

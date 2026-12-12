@@ -61,7 +61,7 @@ impl QueryWindow {
             self.counted = Some((ql.clone(), r));
             self.counting = None;
         }
-        crate::theme::window(ctx, tr("Download with a query"), egui::Id::unique("query_download_window")).open(&mut open).collapsible(false).default_width(820.0).min_width(560.0).show(ctx, |ui| {
+        crate::theme::window(ctx, tr("Download with a query"), egui::Id::unique("query_download_window")).open(&mut open).collapsible(false).default_width(820.0).min_width(crate::ui::width::MODAL_LG).show(ctx, |ui| {
             self.top_row(ui, &area, from_rectangle);
             ui.add_space(space::M);
             let is_ql = self.text.contains('\n') || mapache_io::overpass::looks_ql(self.text.trim());
@@ -105,10 +105,10 @@ impl QueryWindow {
                 if ui.link(icons::with("circle-help", tr("Tag query reference"))).clicked() {
                     crate::query_help::request(ui.ctx());
                 }
-                ui.hyperlink_to(icons::with("external-link", tr("Overpass QL reference")), OVERPASS_QL_DOCS).on_hover_text(OVERPASS_QL_DOCS);
+                crate::ui::web_link(ui, tr("Overpass QL reference"), OVERPASS_QL_DOCS).on_hover_text(OVERPASS_QL_DOCS);
                 if let Ok(q) = &text_ql {
                     let url = turbo_url(q, &area);
-                    ui.hyperlink_to(icons::with("external-link", tr("Open in overpass-turbo")), &url).on_hover_text(tr("See the query on a map, to work on it"));
+                    crate::ui::web_link(ui, tr("Open in overpass-turbo"), &url).on_hover_text(tr("See the query on a map, to work on it"));
                 }
             });
             let ql = if self.text.trim().is_empty() { Err(String::new()) } else { mapache_io::overpass::ql_for(&self.text, &area) };
@@ -134,10 +134,7 @@ impl QueryWindow {
                 ui,
                 |ui| ui.button(tr("Cancel")).clicked(),
                 |ui| {
-                    let ok = ql.is_ok();
-                    let go = ui.add_enabled(ok, egui::Button::new(icons::with("cloud-download", tr("Download")))).on_hover_text(crate::i18n::trf("{keys} in the field", &[("keys", &icons::shortcut("Cmd+Enter"))])).clicked();
-                    let enter = ok && r.has_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter) && i.modifiers.command);
-                    if go || enter {
+                    if crate::ui::submit_button(ui, ql.is_ok(), icons::with("cloud-download", tr("Download")), &r) {
                         remember_recent(&self.text);
                         run = Some(Run { query: self.text.clone(), new_layer: self.new_layer });
                     }
@@ -203,19 +200,12 @@ impl QueryWindow {
                     }
                 });
                 ui.add_enabled_ui(!recent.is_empty(), |ui| {
-                    ui.menu_button(icons::with("history", tr("Recent")), |ui| {
-                        for q in &recent {
-                            let first = q.lines().map(str::trim).find(|l| !l.is_empty()).unwrap_or("");
-                            let shown: String = first.chars().take(60).collect();
-                            if ui.selectable_label(false, RichText::new(shown).monospace()).on_hover_text(RichText::new(q).monospace()).clicked() {
-                                self.text = q.clone();
-                                self.focus = true;
-                                ui.close();
-                            }
-                        }
-                    })
-                    .response
-                    .on_disabled_hover_text(tr("Queries you run appear here"));
+                    let (picked, r) = crate::ui::recent_menu(ui, &recent, true, false);
+                    r.on_disabled_hover_text(tr("Queries you run appear here"));
+                    if let Some(i) = picked {
+                        self.text = recent[i].clone();
+                        self.focus = true;
+                    }
                 });
             });
         });
@@ -263,27 +253,24 @@ impl QueryWindow {
         ui.add_space(space::L);
         ui.spacing_mut().item_spacing.y = space::S;
         if let Some(e) = error.map(String::as_str).or(failed) {
-            ui.label(RichText::new(icons::with("triangle-alert", &crate::i18n::tr_msg(e))).color(crate::theme::error(ui)));
+            crate::ui::notice_raw(ui, crate::ui::Status::Error, &crate::i18n::tr_msg(e));
         }
         if large {
-            ui.label(RichText::new(icons::with("triangle-alert", tr("A large area, so the query may take long or time out. Count first to see how much it brings."))).color(crate::theme::warning(ui)));
+            crate::ui::notice_raw(ui, crate::ui::Status::Warning, tr("A large area, so the query may take long or time out. Count first to see how much it brings."));
         }
         if counting {
-            ui.horizontal(|ui| {
-                ui.add(egui::Spinner::new());
-                ui.label(RichText::new(tr("Counting…")).weak());
-            });
+            crate::ui::loading_row(ui, tr("Counting…"));
         }
         match counted {
             Some(Ok(c)) if c.total() == 0 => {
-                ui.label(RichText::new(icons::with("info", tr("Nothing matches the query in this area"))).color(crate::theme::warning(ui)));
+                crate::ui::notice_raw(ui, crate::ui::Status::Warning, tr("Nothing matches the query in this area"));
             }
             Some(Ok(c)) => {
-                let text = trf("{total} objects ({nodes} nodes, {ways} ways, {relations} relations)", &[("total", &c.total()), ("nodes", &c.nodes), ("ways", &c.ways), ("relations", &c.relations)]);
+                let text = format!("{} ({}, {}, {})", crate::i18n::trn("{n} object", "{n} objects", c.total() as usize), crate::i18n::trn("{n} node", "{n} nodes", c.nodes as usize), crate::i18n::trn("{n} way", "{n} ways", c.ways as usize), crate::i18n::trn("{n} relation", "{n} relations", c.relations as usize));
                 ui.label(icons::with("sigma", &text));
             }
             Some(Err(e)) => {
-                ui.label(RichText::new(icons::with("triangle-alert", &crate::i18n::tr_msg(e))).color(crate::theme::error(ui)));
+                crate::ui::notice_raw(ui, crate::ui::Status::Error, &crate::i18n::tr_msg(e));
             }
             None => {}
         }

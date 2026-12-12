@@ -52,6 +52,7 @@ type Pairs = (Vec<(Vertex, Vertex)>, Axis, f64);
 const GRIDS: [f64; 5] = [0.1, 0.25, 0.5, 1.0, 5.0];
 const UNDO: usize = 200;
 const NEAR_PT: f32 = 11.0;
+const SIDE_W: f32 = 330.0;
 
 pub struct ShapesWindow {
     pub open: bool,
@@ -93,6 +94,7 @@ pub struct ShapesWindow {
     calib_m: f64,
     calib_level: bool,
     scroll_top: bool,
+    side_w: f32,
 }
 
 impl Default for ShapesWindow {
@@ -137,6 +139,7 @@ impl Default for ShapesWindow {
             calib_m: 10.0,
             calib_level: false,
             scroll_top: false,
+            side_w: SIDE_W,
         }
     }
 }
@@ -400,14 +403,15 @@ impl ShapesWindow {
             self.toolbar(ui);
             ui.separator();
             ui.horizontal_top(|ui| {
-                let side_w = 330.0;
+                let side_w = self.side_w;
                 let w = (ui.available_width() - side_w - space::M).max(240.0);
                 let h = ui.available_height().max(320.0);
                 let (rect, resp) = ui.allocate_exact_size(Vec2::new(w, h), Sense::click_and_drag());
                 self.canvas(ui, rect, &resp, imagery);
                 ui.vertical(|ui| {
                     ui.set_width(side_w);
-                    crate::ui::Scroll::vertical().id_salt("shapes_side").auto_shrink([false, false]).back_to_top(top).show(ui, |ui| self.side(ui, map_middle, &mut out));
+                    let o = crate::ui::Scroll::vertical().id_salt("shapes_side").auto_shrink([false, false]).back_to_top(top).show(ui, |ui| self.side(ui, map_middle, &mut out));
+                    self.side_w = (side_w + (o.content_size.x - o.inner_rect.width()).max(0.0)).max(SIDE_W);
                 });
             });
         });
@@ -1051,7 +1055,7 @@ impl ShapesWindow {
                 crate::theme::section_title(ui, tr("Vertex"), None, |_| {});
                 let mut q = p;
                 let mut changed = false;
-                egui::Grid::new("shapes_vertex").num_columns(2).show(ui, |ui| {
+                crate::ui::FormGrid::new("shapes_vertex").tight().show(ui, |ui| {
                     for (k, name) in [(0, "x"), (1, "y")] {
                         ui.label(name);
                         let r = ui.add(crate::theme::Number::new(&mut q[k]).step(0.1).speed(0.05).fixed_decimals(3).suffix(" m"));
@@ -1069,7 +1073,7 @@ impl ShapesWindow {
                 let ring = self.design.shapes[v.shape].rings[v.ring].clone();
                 let mut len = ops::side(&ring, v.i);
                 let mut ang = ops::angle(&ring, v.i);
-                egui::Grid::new("shapes_side_angle").num_columns(2).show(ui, |ui| {
+                crate::ui::FormGrid::new("shapes_side_angle").tight().show(ui, |ui| {
                     ui.label(tr("Side to the next")).on_hover_text(tr("Its end moves along it"));
                     let r = ui.add(crate::theme::Number::new(&mut len).step(0.1).range(0.01..=100_000.0).speed(0.05).fixed_decimals(3).suffix(" m"));
                     if self.tweak(&r) {

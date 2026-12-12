@@ -215,8 +215,7 @@ struct Stepped {
 fn walk_card(ui: &mut egui::Ui, title: &str, stop_tip: &str, at: usize, n: usize, current: &[Prim], hover: &mut Vec<Prim>, more: Option<impl FnOnce(&mut egui::Ui, &mut Vec<Prim>)>) -> Stepped {
     let mut out = Stepped::default();
     ui.add_space(crate::theme::space::S);
-    crate::theme::block_frame(ui).show(ui, |ui| {
-        ui.set_width(ui.available_width());
+    crate::theme::block(ui, |ui| {
         ui.spacing_mut().item_spacing.y = crate::theme::space::S;
         ui.allocate_ui_with_layout(egui::vec2(ui.available_width(), crate::theme::ROW), egui::Layout::right_to_left(egui::Align::Min), |ui| {
             out.stop = crate::theme::icon_button(ui, "x").on_hover_text(stop_tip).clicked();
@@ -225,12 +224,12 @@ fn walk_card(ui: &mut egui::Ui, title: &str, stop_tip: &str, at: usize, n: usize
             });
         });
         ui.horizontal(|ui| {
-            if ui.add_enabled(at > 0, egui::Button::new(icons::icon("chevron-left"))).on_hover_text(tr("Previous")).clicked() {
-                out.go = Some(at - 1);
+            if ui.add_enabled(n > 1, egui::Button::new(icons::icon("chevron-left"))).on_hover_text(tr("Previous")).clicked() {
+                out.go = Some((at + n - 1) % n);
             }
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                if ui.add_enabled(at + 1 < n, egui::Button::new(icons::icon("chevron-right"))).on_hover_text(tr("Next")).clicked() {
-                    out.go = Some(at + 1);
+                if ui.add_enabled(n > 1, egui::Button::new(icons::icon("chevron-right"))).on_hover_text(tr("Next")).clicked() {
+                    out.go = Some((at + 1) % n);
                 }
                 let middle = egui::Button::new(trf("{i} of {n}", &[("i", &(at + 1)), ("n", &n)])).frame(false).wrap_mode(egui::TextWrapMode::Truncate);
                 let r = ui.add_sized(egui::vec2(ui.available_width(), crate::theme::ROW), middle).on_hover_text(tr("Go to it"));
@@ -461,20 +460,16 @@ fn heatmap(ui: &mut egui::Ui, t: &mut AnalysisTab, ds: &DataSet, packs: &[std::s
         crate::ui::notice(ui, crate::ui::Status::Warning, e);
     }
     if let Some(g) = &t.grid {
-        ui.horizontal_wrapped(|ui| {
-            ui.spacing_mut().item_spacing.x = crate::theme::space::XS;
-            for (i, c) in STEPS.iter().enumerate() {
-                let from = if i == 0 { None } else { Some(g.breaks[i - 1]) };
-                ui.horizontal(|ui| {
-                    ui.spacing_mut().item_spacing.x = crate::theme::space::XS;
-                    ui.label(RichText::new("■").color(crate::theme::rgb(*c)));
-                    ui.label(crate::theme::hint(match from {
-                        None => trf("under {v}", &[("v", &grid_value(&g.measure, g.breaks[0]))]),
-                        Some(v) => format!("≥ {}", grid_value(&g.measure, v)),
-                    }));
-                });
-            }
-        });
+        crate::ui::legend(
+            ui,
+            STEPS.iter().enumerate().map(|(i, c)| {
+                let label = match i {
+                    0 => trf("under {v}", &[("v", &grid_value(&g.measure, g.breaks[0]))]),
+                    _ => format!("≥ {}", grid_value(&g.measure, g.breaks[i - 1])),
+                };
+                (crate::theme::rgb(*c), label)
+            }),
+        );
         let r = crate::theme::percent_slider(ui, &mut t.heatmap_opacity, 10..=90, tr("Opacity")).on_hover_text(tr("How opaque the cells are. Lower it to see the map under them"));
         t.heatmap_opacity_changed |= r.changed();
         t.heatmap_opacity_done |= r.drag_stopped() || (r.changed() && !r.dragged());
@@ -534,12 +529,12 @@ pub fn tab(ui: &mut egui::Ui, t: &mut AnalysisTab, editor: &Editor, view: BBox, 
     crate::theme::panel_title(ui, tr("Analysis"), |_| {});
     on_layer(t, editor.layer().map(|l| l.uid));
     let Some(l) = editor.layer() else {
-        ui.label(RichText::new(tr("No data")).weak());
+        crate::ui::empty_state(ui, tr("No data"));
         return;
     };
     let ds = &l.ds;
     if !ds.has_live() {
-        ui.label(RichText::new(tr("No data loaded in this layer")).weak());
+        crate::ui::empty_state(ui, tr("No data loaded in this layer"));
         t.gap_marks = None;
         return;
     }
@@ -706,13 +701,12 @@ pub fn tab(ui: &mut egui::Ui, t: &mut AnalysisTab, editor: &Editor, view: BBox, 
         rebuild_grid(t, ds, &packs, |i| mapache_editor::is_ignored(ds, &editor.ignored, i));
     }
     if let Some(e) = &t.before_error {
-        ui.label(RichText::new(e).color(crate::theme::error(ui)));
+        crate::ui::notice(ui, crate::ui::Status::Error, e);
     }
     walk(ui, t, ds, calls, hover);
     if t.heatmap {
         ui.add_space(crate::theme::space::M);
-        crate::theme::block_frame(ui).show(ui, |ui| {
-            ui.set_width(ui.available_width());
+        crate::theme::block(ui, |ui| {
             heatmap(ui, t, ds, &packs, editor);
         });
     }
@@ -765,14 +759,24 @@ pub fn tab(ui: &mut egui::Ui, t: &mut AnalysisTab, editor: &Editor, view: BBox, 
                 ui.horizontal(|ui| {
                     let (icon, color) = crate::theme::severity(ui, r.severity);
                     ui.label(RichText::new(icons::icon(icon)).color(color));
-                    ui.add(egui::Label::new(crate::i18n::tr_msg(&r.title)).truncate());
-                    number(ui, r.count.to_string(), tr("Select them"), true, &r.objects, ds, calls, hover, &crate::i18n::tr_msg(&r.title), &mut picked);
+                    let title = crate::i18n::tr_msg(&r.title);
+                    let count_id = egui::Id::unique(("analysis_issue_count", title.as_str()));
+                    let count_w: f32 = ui.data(|d| d.get_temp(count_id)).unwrap_or(crate::theme::ROW);
+                    let title_w = (ui.available_width() - count_w - ui.spacing().item_spacing.x).max(0.0);
+                    ui.scope(|ui| {
+                        ui.set_max_width(title_w);
+                        ui.add(egui::Label::new(title.as_str()).truncate());
+                    });
+                    let from = ui.cursor().left();
+                    number(ui, r.count.to_string(), tr("Select them"), true, &r.objects, ds, calls, hover, &title, &mut picked);
+                    let w = ui.min_rect().right() - from;
+                    ui.data_mut(|d| d.insert_temp(count_id, w));
                 });
             }
         }
 
         if !t.lines.is_empty() {
-            crate::theme::section_info_after_rule(ui, tr("Classes"), tr("Per ontology class: its objects, those that don't fit the pack (a warning or an error), those without every key they should carry, and the keys at fault."));
+            crate::theme::section_info_after_rule(ui, tr("Classes"), tr("For each ontology class, its objects, those that don't fit the pack (a warning or an error), those without every key they should carry, and the keys at fault."));
             let mut rest = &t.lines[..];
             while let Some(first) = rest.first() {
                 let n = rest.iter().take_while(|l| l.pack == first.pack).count();
@@ -913,7 +917,7 @@ fn gaps(ui: &mut egui::Ui, t: &mut AnalysisTab, editor: &Editor, view: BBox, aft
         crate::theme::section_title_info(ui, tr("Coverage gaps"), about);
     }
     let mut changed = false;
-    egui::ComboBox::from_id_salt("analysis_gaps").selected_text(g.rule.name()).width(ui.available_width().min(320.0)).show_ui(ui, |ui| {
+    egui::ComboBox::from_id_salt("analysis_gaps").selected_text(g.rule.name()).width(ui.available_width().min(crate::ui::width::INPUT_LG)).show_ui(ui, |ui| {
         for r in [GapRule::EmptyResidential, GapRule::BuildingsWithoutAddress, GapRule::StreetsWithoutAddresses, GapRule::StreetsWithoutSidewalks, GapRule::Reference] {
             if ui.selectable_label(g.rule == r, r.name()).clicked() && g.rule != r {
                 g.rule = r;
@@ -938,7 +942,7 @@ fn gaps(ui: &mut egui::Ui, t: &mut AnalysisTab, editor: &Editor, view: BBox, aft
             });
             ui.horizontal(|ui| {
                 ui.label(tr("Answered by"));
-                changed |= ui.add(egui::TextEdit::singleline(&mut g.query).desired_width(160.0)).on_hover_text(tr("The OSM objects that answer a feature, in search syntax (building, highway, amenity=bench…)")).changed();
+                changed |= ui.add(egui::TextEdit::singleline(&mut g.query).desired_width(crate::ui::width::INPUT_SM)).on_hover_text(tr("The OSM objects that answer a feature, in search syntax (building, highway, amenity=bench…)")).changed();
             });
         }
     }

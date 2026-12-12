@@ -1064,7 +1064,7 @@ impl View3d {
             ui.separator();
             ui.spacing_mut().item_spacing.x = crate::theme::space::M;
             ui.checkbox(&mut self.select, tr("Select")).on_hover_text(tr("Point at things to light and name them, click to select them; off, the pointer only moves the view"));
-            ui.checkbox(&mut self.follow, tr("Follow the map")).on_hover_text(tr("The view and the 2D map move together: each goes where the other goes"));
+            ui.checkbox(&mut self.follow, tr("Follow the map")).on_hover_text(tr("The view and the 2D map move together, each going where the other goes"));
             let mut walk = self.walk;
             if ui.add(egui::Button::selectable(walk, crate::icons::with("footprints", tr("Walk")))).on_hover_text(crate::i18n::trf("Walk at eye height. Drag to look around, W A S D to move ({shift} faster)", &[("shift", &crate::icons::shortcut("Shift"))])).clicked() {
                 walk = !walk;

@@ -2,7 +2,7 @@ use std::path::{Path, PathBuf};
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 
-use mapache_core::DataSet;
+use mapache_core::{DataSet, Prim};
 use mapache_editor::Editor;
 use rustc_hash::FxHashMap;
 use serde::{Deserialize, Serialize};
@@ -20,6 +20,51 @@ pub struct Meta {
     pub changes: usize,
     pub saved: u64,
     pub pid: u32,
+    #[serde(default)]
+    pub before: Before,
+}
+
+#[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq)]
+pub struct Before {
+    pub tags: Vec<(String, Vec<(String, String)>)>,
+    pub coords: Vec<(i64, [i32; 2])>,
+    pub nodes: Vec<(i64, Vec<i64>)>,
+}
+
+fn before(l: &mapache_editor::Layer) -> Before {
+    let ds = &l.ds;
+    let base = l.history.base_of(ds);
+    let id = |p: Prim| ds.osm_id(p).id;
+    Before {
+        tags: base.tags.iter().map(|(&p, t)| (ds.osm_id(p).to_string(), t.iter().map(|(k, v)| (ds.str(*k).to_string(), ds.str(*v).to_string())).collect())).collect(),
+        coords: base.coords.iter().map(|(&n, c)| (id(Prim::Node(n)), [c.lat, c.lon])).collect(),
+        nodes: base.nodes.iter().map(|(&w, nodes)| (id(Prim::Way(w)), nodes.iter().map(|&n| id(Prim::Node(n))).collect())).collect(),
+    }
+}
+
+pub fn restore_before(l: &mut mapache_editor::Layer, meta: &Meta) {
+    let mut base = mapache_core::Base::default();
+    let node = |ds: &DataSet, id: i64| match ds.find(mapache_core::OsmId { kind: mapache_core::OsmType::Node, id }) {
+        Some(Prim::Node(n)) => Some(n),
+        _ => None,
+    };
+    for (id, pairs) in &meta.before.tags {
+        let Some(p) = id.parse().ok().and_then(|id| l.ds.find(id)) else { continue };
+        let tags = l.ds.make_tags(pairs);
+        base.tags.insert(p, tags);
+    }
+    for (id, [lat, lon]) in &meta.before.coords {
+        if let Some(n) = node(&l.ds, *id) {
+            base.coords.insert(n, mapache_core::LatLon { lat: *lat, lon: *lon });
+        }
+    }
+    for (id, nodes) in &meta.before.nodes {
+        let Some(Prim::Way(w)) = l.ds.find(mapache_core::OsmId { kind: mapache_core::OsmType::Way, id: *id }) else { continue };
+        if let Some(nodes) = nodes.iter().map(|&n| node(&l.ds, n)).collect::<Option<Vec<_>>>() {
+            base.nodes.insert(w, nodes);
+        }
+    }
+    l.history.set_base(base);
 }
 
 #[derive(Clone, Debug)]
@@ -61,16 +106,32 @@ fn alive(pid: u32) -> bool {
     if pid == std::process::id() {
         return true;
     }
-    if cfg!(unix) {
-        std::process::Command::new("ps")
-            .args(["-p", &pid.to_string()])
-            .stdout(std::process::Stdio::null())
-            .stderr(std::process::Stdio::null())
-            .status()
-            .is_ok_and(|s| s.success())
-    } else {
-        false
+    alive_elsewhere(pid)
+}
+
+#[cfg(unix)]
+fn alive_elsewhere(pid: u32) -> bool {
+    std::process::Command::new("ps")
+        .args(["-p", &pid.to_string()])
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null())
+        .status()
+        .is_ok_and(|s| s.success())
+}
+
+#[cfg(windows)]
+fn alive_elsewhere(pid: u32) -> bool {
+    use std::os::windows::process::CommandExt;
+    const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+    match std::process::Command::new("tasklist").args(["/FI", &format!("PID eq {pid}"), "/FO", "CSV", "/NH"]).creation_flags(CREATE_NO_WINDOW).output() {
+        Ok(out) => String::from_utf8_lossy(&out.stdout).contains(&format!("\"{pid}\"")),
+        Err(_) => true,
     }
+}
+
+#[cfg(not(any(unix, windows)))]
+fn alive_elsewhere(_pid: u32) -> bool {
+    false
 }
 
 impl Default for Autosave {
@@ -131,6 +192,7 @@ impl Autosave {
                 changes,
                 saved: crate::cache::now(),
                 pid: std::process::id(),
+                before: before(l),
             };
             batch.push(Snapshot { uid: l.uid, generation: l.ds.generation(), ds: l.ds.copy_for_writing(), meta });
         }
@@ -305,5 +367,66 @@ mod tests {
         assert!(!osm.exists() && !json.exists());
         assert!(a.written.is_empty());
         let _ = std::fs::remove_dir_all(&d);
+    }
+
+    #[test]
+    fn a_recovered_layer_knows_what_its_objects_were() {
+        let mut ed = editor();
+        let l = ed.layer_mut().unwrap();
+        let n = l.ds.find("n1".parse().unwrap()).unwrap();
+        let Prim::Node(ni) = n else { panic!() };
+        let tags = l.ds.tags_with(n, &[("name", Some("C")), ("shop", Some("bakery"))]);
+        let was = l.ds.coord(ni);
+        let mut cmd = mapache_core::Command::new("edit");
+        cmd.push(mapache_core::Edit::Tags { prim: n, tags });
+        cmd.push(mapache_core::Edit::Coord { node: ni, coord: mapache_core::LatLon::from_degrees(40.15, -3.75) });
+        ed.commit(cmd, None);
+        let l = ed.layer().unwrap();
+        let b = before(l);
+        assert_eq!(b.tags, [("n1".to_string(), vec![("name".to_string(), "A & B".to_string())])]);
+        assert_eq!(b.coords, [(1, [was.lat, was.lon])]);
+        assert!(b.nodes.is_empty(), "the new way has no before");
+        let meta = Meta { name: "work".into(), source: None, changes: 1, saved: 0, pid: 0, before: b };
+        let mut out = Vec::new();
+        mapache_io::osm_xml::write(&l.ds, &mut out).unwrap();
+        let (ds, _) = mapache_io::osm_xml::read(&out[..]).unwrap();
+        let mut back = mapache_editor::Layer::new("work", ds, None);
+        let n = back.ds.find("n1".parse().unwrap()).unwrap();
+        let Prim::Node(ni) = n else { panic!() };
+        assert!(back.history.original_tags(n).is_none() && back.history.original_coord(ni).is_none());
+        let meta: Meta = serde_json::from_str(&serde_json::to_string(&meta).unwrap()).unwrap();
+        restore_before(&mut back, &meta);
+        let tags = back.history.original_tags(n).unwrap();
+        assert_eq!(tags.iter().map(|(k, v)| (back.ds.str(*k), back.ds.str(*v))).collect::<Vec<_>>(), [("name", "A & B")]);
+        assert_eq!(back.history.original_coord(ni), Some(was));
+    }
+
+    #[test]
+    fn a_recovered_way_knows_its_nodes_before() {
+        let data = r#"<osm version="0.6">
+          <node id="1" version="1" lat="40.1" lon="-3.7"/><node id="2" version="1" lat="40.2" lon="-3.7"/><node id="3" version="1" lat="40.3" lon="-3.7"/>
+          <way id="5" version="1"><nd ref="1"/><nd ref="2"/></way>
+        </osm>"#;
+        let (ds, _) = mapache_io::osm_xml::read(data.as_bytes()).unwrap();
+        let mut ed = Editor::new();
+        ed.add_layer(mapache_editor::Layer::new("work", ds, None));
+        let l = ed.layer().unwrap();
+        let (Some(Prim::Way(w)), Some(Prim::Node(n1)), Some(Prim::Node(n2)), Some(Prim::Node(n3))) = (l.ds.find("w5".parse().unwrap()), l.ds.find("n1".parse().unwrap()), l.ds.find("n2".parse().unwrap()), l.ds.find("n3".parse().unwrap())) else { panic!() };
+        let mut cmd = mapache_core::Command::new("extend");
+        cmd.push(mapache_core::Edit::WayNodes { way: w, nodes: vec![n1, n2, n3] });
+        ed.commit(cmd, None);
+        let l = ed.layer().unwrap();
+        let b = before(l);
+        assert_eq!(b.nodes, [(5, vec![1, 2])]);
+        let meta = Meta { name: "work".into(), source: None, changes: 1, saved: 0, pid: 0, before: b };
+        let mut out = Vec::new();
+        mapache_io::osm_xml::write(&l.ds, &mut out).unwrap();
+        let (ds, _) = mapache_io::osm_xml::read(&out[..]).unwrap();
+        let mut back = mapache_editor::Layer::new("work", ds, None);
+        let Some(Prim::Way(w)) = back.ds.find("w5".parse().unwrap()) else { panic!() };
+        assert!(back.history.original_nodes(w).is_none());
+        restore_before(&mut back, &meta);
+        let ids: Vec<i64> = back.history.original_nodes(w).unwrap().iter().map(|&n| back.ds.osm_id(Prim::Node(n)).id).collect();
+        assert_eq!(ids, [1, 2]);
     }
 }

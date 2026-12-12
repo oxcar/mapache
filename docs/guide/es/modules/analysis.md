@@ -34,7 +34,8 @@ análisis se ejecuta en segundo plano mientras sigues editando y muestra:
 Hacer clic en cualquier número selecciona esos objetos para recorrerlos
 uno a uno con los botones de anterior y siguiente arriba en la pestaña:
 cada objeto se encuadra en el mapa mientras el panel derecho muestra qué
-le falta.
+le falta. Después del último, siguiente vuelve al primero, y anterior en
+el primero lleva al último.
 
 ## Mapa de calor y huecos de cobertura
 

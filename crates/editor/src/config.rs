@@ -32,6 +32,10 @@ pub struct Settings {
     #[serde(default)]
     pub scroll_reversed: bool,
     #[serde(default)]
+    pub far_drag_m: Option<f64>,
+    #[serde(default)]
+    pub far_drag_never: bool,
+    #[serde(default)]
     pub trackpad_offer_seen: bool,
     #[serde(default)]
     pub remote_control_off: bool,
@@ -77,6 +81,8 @@ pub struct Settings {
     pub hide_oneway_arrows: bool,
     #[serde(default)]
     pub hide_new_highlight: bool,
+    #[serde(default)]
+    pub hide_shortcut_tips: bool,
     #[serde(default)]
     pub color_sidewalks: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -141,6 +147,12 @@ pub struct Settings {
     pub recent_files: Vec<Recent>,
     #[serde(default)]
     pub recent_downloads: Vec<RecentDownload>,
+    #[serde(default)]
+    pub recent_comments: Vec<RecentText>,
+    #[serde(default)]
+    pub recent_sources: Vec<RecentText>,
+    #[serde(default)]
+    pub recent_changeset_tags: Vec<RecentText>,
     #[serde(default)]
     pub last_work: Option<LastWork>,
     #[serde(default)]
@@ -352,6 +364,13 @@ pub struct RecentDownload {
     pub server: String,
 }
 
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+pub struct RecentText {
+    pub text: String,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub server: String,
+}
+
 #[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq)]
 pub struct LastWork {
     #[serde(default)]
@@ -374,6 +393,7 @@ impl LastWork {
 
 pub const RECENT_FILES: usize = 12;
 pub const RECENT_DOWNLOADS: usize = 8;
+pub const RECENT_CHANGESET: usize = 10;
 
 pub fn of_server(kept: &str, key: &str) -> bool {
     kept == key || (kept.is_empty() && matches!(key, "dev" | "live"))
@@ -406,6 +426,20 @@ pub fn remember_download(list: &mut Vec<RecentDownload>, d: RecentDownload) {
     list.retain(|r| !(r.action == d.action && r.params == d.params && of_server(&r.server, &d.server)));
     list.insert(0, d);
     keep_per_server(list, RECENT_DOWNLOADS, |r| &r.server);
+}
+
+pub fn remember_text(list: &mut Vec<RecentText>, text: &str, server: &str) {
+    let text = text.trim();
+    if text.is_empty() {
+        return;
+    }
+    list.retain(|r| !(r.text == text && of_server(&r.server, server)));
+    list.insert(0, RecentText { text: text.to_string(), server: server.to_string() });
+    keep_per_server(list, RECENT_CHANGESET, |r| &r.server);
+}
+
+pub fn texts_of(list: &[RecentText], server: &str) -> Vec<String> {
+    list.iter().filter(|r| of_server(&r.server, server)).map(|r| r.text.clone()).collect()
 }
 
 impl Settings {
@@ -634,6 +668,22 @@ mod file_tests {
         assert_eq!((list[0].path.as_path(), list[0].at), (Path::new("/d/15.osm"), 99));
         assert_eq!(list.iter().filter(|r| r.path == Path::new("/d/15.osm")).count(), 1);
         assert_eq!(list.len(), RECENT_FILES);
+    }
+
+    #[test]
+    fn changeset_texts_once_latest_first_per_server_and_never_blank() {
+        let mut list = Vec::new();
+        for i in 0..15 {
+            remember_text(&mut list, &format!("comment {i}"), "dev");
+        }
+        remember_text(&mut list, "  ", "dev");
+        remember_text(&mut list, "comment 12 ", "dev");
+        remember_text(&mut list, "on the real map", "live");
+        let dev = texts_of(&list, "dev");
+        assert_eq!(dev.len(), RECENT_CHANGESET);
+        assert_eq!(dev[0], "comment 12");
+        assert_eq!(dev.iter().filter(|t| *t == "comment 12").count(), 1);
+        assert_eq!(texts_of(&list, "live"), ["on the real map"]);
     }
 
     #[test]

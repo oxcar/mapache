@@ -69,5 +69,6 @@ Si sales de Mapache (`Ctrl+Q` / `⌘Q`, cerrando la ventana, desde el Dock
 o al cerrar sesión) o inicias una sesión nueva con cambios sin guardar
 ni subir, Mapache te pregunta cómo proceder: **Guardar** cada capa en su
 archivo, **Guardar sesión…**, **Revisar y subir cambios…** o descartar
-los cambios. Si el sistema cierra Mapache de todos modos, las ediciones
+los cambios. Lo que guardaste en la sesión cuenta como guardado: no te
+pregunta por eso hasta que vuelvas a editar. Si el sistema cierra Mapache de todos modos, las ediciones
 se autoguardan una última vez y se ofrecen al volver a abrirlo.

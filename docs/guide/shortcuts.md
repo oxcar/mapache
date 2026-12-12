@@ -106,7 +106,7 @@ place of `Ctrl`, and a key macOS keeps for itself goes to `⌃` (Control).
 | Download objects | `Ctrl+⇧+O` | `⇧⌘O` |
 | Download parent ways and relations | `Ctrl+Alt+D` | `⌃⌥D` |
 | Update data / Update selection | `Ctrl+U` / `Ctrl+Alt+U` | `⌘U` / `⌥⌘U` |
-| Review & Upload / Upload selection | `Ctrl+⇧+↑` / `Ctrl+Alt+⇧+U` | `⇧⌘↑` / `⌥⇧⌘U` |
+| Review & Upload | `Ctrl+⇧+↑` | `⇧⌘↑` |
 | Your changesets | `Ctrl+Alt+C` | `⌥⌘C` |
 | Settings | `F12` | `⌘,` |
 | Undo / Redo | `Ctrl+Z` / `Ctrl+Y` | `⌘Z` / `⌘Y` |

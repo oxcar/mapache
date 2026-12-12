@@ -24,6 +24,20 @@ panel **Marca** aparece en la barra lateral derecha:
   quieres cambiar de marca), puedes usar el buscador inferior para
   explorar y elegir entre las entradas del NSI correspondientes a ese
   tipo de lugar en tu zona. No se escribe nada hasta que haces clic.
+  Elegir otra marca reemplaza la que tenía el objeto: se quitan las
+  etiquetas de la marca anterior que la nueva no pone, así que nunca
+  queda con etiquetas de dos marcas. Sus demás etiquetas (dirección,
+  horario…) se mantienen.
+
+Un lugar puede tener una entrada de cada tipo: una **marca** (lo que
+dice el letrero), un **operador** (quien lo gestiona), una **red** (el
+sistema de transporte al que pertenece una parada) y una **bandera** (en
+un asta). Cuando su tipo de lugar tiene entradas de más de un tipo (una
+clínica tiene marcas y operadores), el panel muestra un bloque para
+cada uno, con su nombre como título, y elegir una entrada reemplaza solo
+la de ese tipo. Haz clic en `X` junto a la reconocida para quitarla: se
+van sus propias etiquetas (`brand` y `brand:*`, u `operator` y
+`operator:*`…) y el nombre y todo lo demás se quedan.
 
 El panel **Marca** permanece oculto cuando tienes varios objetos
 seleccionados o cuando editas un mapa ficticio como OpenGeofiction

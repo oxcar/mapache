@@ -67,7 +67,9 @@ pub fn group_gap(ui: &mut egui::Ui) {
 }
 
 pub fn section_title(ui: &mut egui::Ui, title: impl Into<String>, count: Option<usize>, right: impl FnOnce(&mut egui::Ui)) {
-    ui.add_space(space::M);
+    if ui.min_rect().height() > 0.0 {
+        ui.add_space(space::M);
+    }
     header(ui, strong(title, size::SECTION), count, right);
 }
 

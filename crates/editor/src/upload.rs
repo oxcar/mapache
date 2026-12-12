@@ -61,17 +61,10 @@ impl Editor {
         }
         let source = p.get("source").and_then(Value::as_str).unwrap_or("").to_string();
         let account = self.account_param(p)?;
-        let only = match p.get("ids") {
-            Some(_) => Some(self.ids_param(p, false)?),
-            None => None,
-        };
         let l = self.layer().ok_or("no layer")?;
-        let changes = match &only {
-            Some(ids) => l.ds.changes_of(ids.iter().copied()),
-            None => l.ds.changes(),
-        };
+        let changes = l.ds.changes();
         if changes.is_empty() {
-            return Err(if only.is_some() { "none of these objects has changes to upload" } else { "there are no changes to upload" }.into());
+            return Err("there are no changes to upload".into());
         }
         if let Some(why) = l.upload_blocker(&account.server()) {
             return Err(why);

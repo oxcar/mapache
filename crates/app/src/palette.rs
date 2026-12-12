@@ -30,7 +30,6 @@ pub const APP_COMMANDS: &[AppCommand] = &[
     AppCommand { id: "app.download_object", name: "Download objects by id or address…", shortcut: None, icon: "cloud-download" },
     AppCommand { id: "app.query_download", name: "Download with a query (Overpass)…", shortcut: None, icon: "search" },
     AppCommand { id: "app.review", name: "Review & upload changes…", shortcut: Some("Cmd+Shift+U"), icon: "cloud-upload" },
-    AppCommand { id: "app.review_selection", name: "Upload selection…", shortcut: None, icon: "cloud-upload" },
     AppCommand { id: "app.changesets", name: "Your changesets", shortcut: None, icon: "git-commit-horizontal" },
     AppCommand { id: "view.zoom_in", name: "Zoom in", shortcut: Some("Plus"), icon: "zoom-in" },
     AppCommand { id: "view.zoom_out", name: "Zoom out", shortcut: Some("Minus"), icon: "zoom-out" },
@@ -47,6 +46,7 @@ pub const APP_COMMANDS: &[AppCommand] = &[
     AppCommand { id: "ui.toggle_way_direction", name: "Direction of selected ways: show/hide", shortcut: None, icon: "move-right" },
     AppCommand { id: "ui.toggle_right_angles", name: "Right angles of the selected way: show/hide", shortcut: None, icon: "square-dashed-bottom" },
     AppCommand { id: "ui.toggle_new_highlight", name: "Highlight new objects: on/off", shortcut: None, icon: "sparkles" },
+    AppCommand { id: "ui.toggle_shortcut_tips", name: "Shortcut tips: on/off", shortcut: None, icon: "lightbulb" },
     AppCommand { id: "ui.toggle_lanes", name: "Roads with their lanes: show/hide", shortcut: Some("V"), icon: "road" },
     AppCommand { id: "ui.toggle_wireframe", name: "Wireframe: on/off", shortcut: None, icon: "scan" },
     AppCommand { id: "app.copy", name: "Copy objects (⌘C on the map)", shortcut: None, icon: "clipboard-copy" },
@@ -79,6 +79,7 @@ pub enum Pick {
     GoTo(BBox),
     Objects(String),
     Query(String),
+    Refused(String),
 }
 
 struct Item {
@@ -284,11 +285,15 @@ impl Palette {
         }
         items.extend(tag_query);
         let matches = |name: &str, id: &str| fq.is_empty() || fold(tr(name)).contains(&fq) || fold(name).contains(&fq) || id.contains(&fq);
+        let named = |name: &str| !fq.is_empty() && (fold(tr(name)).starts_with(&fq) || fold(name).starts_with(&fq));
+        let before = items.len();
+        let mut weak: Vec<bool> = Vec::new();
         for c in APP_COMMANDS {
             if (c.id == "app.buildings_3d" && !editor.has_3d()) || (c.id == "ui.toggle_lanes" && !editor.modules().any(|(m, on)| on && m.id == "lanes")) {
                 continue;
             }
             if matches(c.name, c.id) {
+                weak.push(!named(c.name));
                 items.push(Item {
                     icon: c.icon.into(),
                     label: crate::i18n::tr_msg(c.name),
@@ -300,6 +305,7 @@ impl Palette {
             }
         }
         if matches("Search by tags", "palette.tags") {
+            weak.push(!named("Search by tags"));
             items.push(Item {
                 icon: "search".into(),
                 label: tr("Search by tags").into(),
@@ -314,6 +320,7 @@ impl Palette {
             if needs_params || a.scripts_only || !matches(&a.name, &a.id) {
                 continue;
             }
+            weak.push(!named(&a.name));
             items.push(Item {
                 icon: a.icon.clone().unwrap_or_default(),
                 label: tr(&a.name).into(),
@@ -326,8 +333,10 @@ impl Palette {
         if !q.is_empty() {
             let has_sel = !editor.selection().is_empty();
             let here = editor.layer().zip(editor.selection().first()).and_then(|(l, &p)| mapache_presets::Here::of_prim(&l.ds, p));
-            for r in editor.presets.search(q, None, here.as_ref()).into_iter().take(8) {
+            let sets = editor.layer().map(|l| mapache_presets::selection_geometries(&l.ds, l.selection())).unwrap_or_default();
+            for r in editor.presets.search(q, None, here.as_ref()).into_iter().filter(|&r| mapache_presets::fits_all(&editor.presets.get(r).geometry, &sets)).take(8) {
                 let p = editor.presets.get(r);
+                weak.push(!named(&p.name));
                 items.push(Item {
                     icon: "shapes".into(),
                     label: trf("Apply preset: {name}", &[("name", &p.name)]),
@@ -338,6 +347,10 @@ impl Palette {
                 });
             }
         }
+        let block: Vec<Item> = items.drain(before..).collect();
+        let mut block: Vec<(bool, Item)> = weak.into_iter().zip(block).collect();
+        block.sort_by_key(|(weak, _)| *weak);
+        items.extend(block.into_iter().map(|(_, i)| i));
         let searching = self.searching.as_ref().is_some_and(|(s, _)| s == q);
         if searching {
             items.push(Item {
@@ -358,7 +371,11 @@ impl Palette {
                 pick: PickKind::SearchPlaces(q.to_string()),
             });
         }
-        items.sort_by_key(|i| i.disabled.is_some());
+        if q.is_empty() {
+            items.sort_by_key(|i| i.disabled.is_some());
+        } else {
+            items.sort_by_key(|i| i.disabled.is_some() && matches!(&i.pick, PickKind::Action(c) if c.action == "preset.apply"));
+        }
         items
     }
 
@@ -407,7 +424,7 @@ impl Palette {
         let mut picked: Option<usize> = None;
         let mut hovered_tool = None;
         let modal = crate::theme::modal(ctx, "palette", |ui| {
-            ui.set_width(560.0);
+            ui.set_width(crate::ui::width::MODAL_LG);
             let r = ui.add(
                 egui::TextEdit::singleline(&mut self.query)
                     .hint_text(tr("Action, preset, place, coordinates, tag query (highway=residential) or id (w123)…"))
@@ -460,8 +477,12 @@ impl Palette {
                     let w = g.size().x;
                     ui.painter().galley(egui::pos2(x, rect.center().y - g.size().y / 2.0), g, strong);
                     x += w + pad;
-                    if !it.detail.is_empty() && right - x > 40.0 {
-                        let g = fit(it.detail.clone(), crate::theme::size::SMALL, weak, right - x);
+                    let detail = match (&it.disabled, &it.pick) {
+                        (Some(why), PickKind::Action(_) | PickKind::Query(_)) => why,
+                        _ => &it.detail,
+                    };
+                    if !detail.is_empty() && right - x > 40.0 {
+                        let g = fit(detail.clone(), crate::theme::size::SMALL, weak, right - x);
                         ui.painter().galley(egui::pos2(x, rect.center().y - g.size().y / 2.0), g, weak);
                     }
                     let resp = match &it.disabled {
@@ -490,8 +511,11 @@ impl Palette {
             self.open = false;
         }
         let pick = picked.and_then(|i| items.into_iter().nth(i)).and_then(|it| {
-            if it.disabled.is_some() {
-                return None;
+            if let Some(why) = it.disabled {
+                return matches!(it.pick, PickKind::Action(_) | PickKind::Query(_)).then(|| {
+                    self.open = false;
+                    Pick::Refused(why)
+                });
             }
             match it.pick {
                 PickKind::SearchPlaces(q) => {

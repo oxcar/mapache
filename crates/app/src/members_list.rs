@@ -13,11 +13,12 @@ pub struct Picked {
     pending: Option<(Vec<Option<usize>>, Instant)>,
     n: usize,
     insert: Option<usize>,
+    added: Option<std::ops::Range<usize>>,
 }
 
 impl Picked {
     pub fn new(rel: Prim, generation: u64) -> Self {
-        Picked { rel, generation, rows: BTreeSet::new(), anchor: 0, cursor: 0, pending: None, n: 0, insert: None }
+        Picked { rel, generation, rows: BTreeSet::new(), anchor: 0, cursor: 0, pending: None, n: 0, insert: None, added: None }
     }
 
     pub fn sync(&mut self, rel: Prim, generation: u64, n: usize) {
@@ -34,6 +35,11 @@ impl Picked {
                     self.rows = BTreeSet::from([at]);
                     (self.anchor, self.cursor) = (at, at);
                 }
+                Some(_) if self.added.as_ref().is_some_and(|a| n == self.n + a.len()) => {
+                    let a = self.added.take().unwrap_or_default();
+                    (self.anchor, self.cursor) = (a.start, a.end.saturating_sub(1));
+                    self.rows = a.collect();
+                }
                 Some((to, _)) => {
                     let go = |i: usize| to.get(i).copied().flatten();
                     self.rows = self.rows.iter().filter_map(|&i| go(i)).collect();
@@ -42,6 +48,7 @@ impl Picked {
                 }
                 None => self.rows.clear(),
             }
+            self.added = None;
         }
         self.n = n;
         self.rows.retain(|&i| i < n);
@@ -51,6 +58,12 @@ impl Picked {
 
     pub fn expect(&mut self, to: Vec<Option<usize>>) {
         self.pending = Some((to, Instant::now()));
+    }
+
+    pub fn expect_added(&mut self, at: usize, count: usize) {
+        let to = (0..self.n).map(|i| Some(if i < at { i } else { i + count })).collect();
+        self.expect(to);
+        self.added = Some(at..at + count);
     }
 
     pub fn expect_insert(&mut self, at: usize) {
@@ -175,6 +188,10 @@ mod tests {
         p.expect_insert(2);
         p.sync(R, 6, 5);
         assert!(p.rows.is_empty());
+        p.click(1, false, false);
+        p.expect_added(2, 2);
+        p.sync(R, 7, 7);
+        assert_eq!((p.indices(), p.cursor), (vec![2, 3], 3));
         p.click(1, false, false);
         p.sync(Prim::Relation(RelIdx(1)), 4, 3);
         assert!(p.rows.is_empty());

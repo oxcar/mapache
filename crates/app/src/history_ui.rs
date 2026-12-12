@@ -2,7 +2,6 @@ use eframe::egui::{self, RichText};
 use mapache_core::OsmId;
 use mapache_io::history::Version;
 
-use crate::icons;
 use crate::i18n::{tr, trf};
 
 #[derive(Default)]
@@ -20,12 +19,12 @@ impl HistoryWindow {
         let web = mapache_io::url::object_page(site, *id);
         let site_name = site.trim_start_matches("https://");
         crate::theme::window(ctx, trf("History of {id}", &[("id", id)]), egui::Id::unique("history_window")).open(&mut open).default_size([460.0, 520.0]).collapsible(false).show(ctx, |ui| {
-            ui.hyperlink_to(icons::with("external-link", &trf("Open on {site}", &[("site", &site_name)])), &web);
+            crate::ui::web_link(ui, &trf("Open on {site}", &[("site", &site_name)]), &web);
             ui.add_space(crate::theme::space::S);
             let versions = match result {
                 Ok(v) => v,
                 Err(e) => {
-                    crate::theme::problem(ui, e);
+                    crate::ui::notice(ui, crate::ui::Status::Warning, e);
                     return;
                 }
             };
@@ -41,7 +40,7 @@ impl HistoryWindow {
                         } else {
                             crate::theme::user_link(ui, site, &v.user);
                         }
-                        ui.hyperlink_to(trf("changeset {n}", &[("n", &v.changeset)]), mapache_io::url::changeset_page(site, v.changeset));
+                        crate::ui::web_link(ui, &trf("changeset {n}", &[("n", &v.changeset)]), mapache_io::url::changeset_page(site, v.changeset));
                     });
                     if !v.visible {
                         ui.label(RichText::new(tr("deleted")).color(crate::theme::error(ui)));

@@ -1,5 +1,5 @@
+use crate::props::PanelCx;
 use eframe::egui::{self, Color32, RichText, Sense, Stroke, Vec2};
-use mapache_core::Prim;
 use mapache_editor::module::{Junction, Turn, TurnState};
 use mapache_editor::ActionCall;
 
@@ -133,7 +133,8 @@ fn tooltip(j: &Junction, t: &Turn) -> String {
     s
 }
 
-pub fn show(ui: &mut egui::Ui, j: &Junction, out: &mut Vec<ActionCall>, hover: &mut Vec<Prim>) {
+pub fn show(ui: &mut egui::Ui, j: &Junction, cx: &mut PanelCx) {
+    let (out, hover) = (&mut *cx.out, &mut *cx.hover);
     if j.arms.is_empty() {
         return;
     }
@@ -170,7 +171,7 @@ pub fn show(ui: &mut egui::Ui, j: &Junction, out: &mut Vec<ActionCall>, hover: &
         }
     }
     let Some(fi) = from else {
-        ui.label(crate::theme::hint(tr("No road leads into this junction")));
+        crate::ui::empty_state(ui, tr("No road leads into this junction"));
         return;
     };
     ui.data_mut(|d| d.insert_temp(key, fi));

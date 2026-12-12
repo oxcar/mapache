@@ -1,4 +1,5 @@
-use eframe::egui::{self, pos2, Align2, Color32, FontId, Rect, RichText, Sense, Stroke, Vec2};
+use crate::props::PanelCx;
+use eframe::egui::{self, pos2, Align2, FontId, Rect, RichText, Sense, Stroke, Vec2};
 use mapache_editor::module::{DayHours, HoursField, HoursForm, HoursSeason};
 use mapache_editor::ActionCall;
 use serde_json::json;
@@ -81,7 +82,8 @@ pub fn open_tab(ctx: &egui::Context, f: &HoursForm, key: &str, scope: egui::Id) 
     }
 }
 
-pub fn show(ui: &mut egui::Ui, f: &HoursForm, out: &mut Vec<ActionCall>, scope: egui::Id) {
+pub fn show(ui: &mut egui::Ui, f: &HoursForm, cx: &mut PanelCx) {
+    let (out, scope) = (&mut *cx.out, cx.scope);
     if f.fields.is_empty() {
         return;
     }
@@ -265,7 +267,7 @@ fn field(ui: &mut egui::Ui, f: &HoursForm, field: &HoursField, out: &mut Vec<Act
     let names = names();
     let body = FontId::proportional(theme::size::BODY);
     let small = FontId::proportional(theme::size::SMALL);
-    let label_w = names.iter().map(|t| ui.painter().layout_no_wrap(t.to_string(), body.clone(), Color32::WHITE).size().x).fold(0.0f32, f32::max) + space::M;
+    let label_w = crate::ui::col_width(ui, &names, false) + space::M;
     let width = ui.available_width();
     let bar_x = |r: Rect| (r.left() + label_w, r.right() - space::S);
     let v = ui.visuals().clone();
@@ -776,7 +778,7 @@ mod tests {
         let ctx = egui::Context::default();
         ctx.data_mut(|d| d.insert_temp(days(one), (1u8, 0usize)));
         for scope in [one, other] {
-            ctx.run_ui(Default::default(), |ui| show(ui, &f, &mut Vec::new(), scope)).textures_delta.clear();
+            ctx.run_ui(Default::default(), |ui| show(ui, &f, &mut PanelCx { out: &mut Vec::new(), hover: &mut Vec::new(), preview: &mut None, scope })).textures_delta.clear();
         }
         let picked = |scope| ctx.data(|d| d.get_temp::<(u8, usize)>(days(scope))).map(|p| p.0);
         assert_eq!(picked(one), Some(1));

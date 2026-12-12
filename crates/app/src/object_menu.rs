@@ -11,7 +11,7 @@ pub fn show(resp: &egui::Response, ds: &DataSet, web: &str, p: Prim) -> Option<A
     resp.context_menu(|ui| {
         let id = ds.osm_id(p);
         let on_server = id.id > 0;
-        let b = ui.add_enabled(on_server, egui::Button::new(icons::with("external-link", tr("Open on OpenStreetMap")))).on_disabled_hover_text(tr("Not uploaded yet: it isn't on OpenStreetMap"));
+        let b = ui.add_enabled(on_server, egui::Button::new(icons::with("external-link", tr("Open on OpenStreetMap")))).on_disabled_hover_text(tr("Not uploaded yet, so it isn't on OpenStreetMap"));
         if b.clicked() {
             ui.ctx().open_url(egui::OpenUrl::new_tab(mapache_io::url::object_page(web, id)));
             ui.close();

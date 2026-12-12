@@ -34,6 +34,8 @@ while you continue editing and reports:
 Clicking any count selects those objects so you can step through them
 one by one using the previous/next buttons at the top of the tab — each
 object is framed on the map while the right panel shows what it lacks.
+After the last one, next goes back to the first, and previous on the
+first goes to the last.
 
 ## Heatmap and coverage gaps
 

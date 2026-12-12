@@ -333,10 +333,16 @@ impl DayHours {
 #[derive(Clone, Debug, Serialize)]
 pub struct BrandForm {
     pub status: String,
+    pub kinds: Vec<BrandKind>,
+    pub action: String,
+}
+
+#[derive(Clone, Debug, Serialize)]
+pub struct BrandKind {
+    pub kind: String,
     pub matched: Option<BrandChoice>,
     pub changes: Vec<BrandChange>,
     pub options: Vec<BrandChoice>,
-    pub action: String,
 }
 
 #[derive(Clone, Debug, Serialize)]

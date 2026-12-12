@@ -107,6 +107,10 @@ fn main() -> eframe::Result {
     }
     let shot = debug::unattended();
     let viewport = egui::ViewportBuilder::default().with_inner_size([1400.0, 900.0]).with_title("Mapache").with_icon(icons::window_icon());
+    let viewport = match debug::window_at().filter(|_| shot) {
+        Some(at) => viewport.with_position(at).with_active(false),
+        None => viewport,
+    };
     let state = mapache_editor::config::dir().map(|d| d.join(if shot { "window-shot.ron" } else { "window.ron" }));
     if let (true, Some(f)) = (shot, &state) {
         let _ = std::fs::remove_file(f);
@@ -218,6 +222,7 @@ struct App {
     keep_view: bool,
     zoom_target: Option<BBox>,
     show_world: bool,
+    launch_view: Option<(f64, f64, f64)>,
     debug: debug::Debug,
     menus: Vec<menus::Menu>,
     #[cfg(target_os = "macos")]
@@ -269,6 +274,7 @@ struct App {
     tool_bar_rect: Option<egui::Rect>,
     tool_rects: Vec<(String, egui::Rect)>,
     session_path: Option<PathBuf>,
+    session_saved: Vec<(u64, usize)>,
     title: String,
     accounts: Vec<mapache_editor::Account>,
     notes: notes_ui::Notes,
@@ -277,6 +283,7 @@ struct App {
     quit_after_upload: bool,
     reset_asking: bool,
     merge_asking: Option<(ActionCall, mapache_editor::MergeReport)>,
+    far_drag_asking: Option<(ActionCall, f64)>,
     mode_change: Option<ModeChange>,
     link_choice: Option<remote::Command>,
     start: start_ui::StartWindow,
@@ -424,6 +431,7 @@ impl App {
             keep_view: false,
             zoom_target: None,
             show_world: true,
+            launch_view: None,
             debug: debug::Debug::from_env(),
             menus,
             #[cfg(target_os = "macos")]
@@ -473,6 +481,7 @@ impl App {
             tool_rects: Vec::new(),
             accounts: Vec::new(),
             session_path: None,
+            session_saved: Vec::new(),
             title: String::new(),
             notes: notes_ui::Notes::default(),
             quit_asking: false,
@@ -480,6 +489,7 @@ impl App {
             quit_after_upload: false,
             reset_asking: false,
             merge_asking: None,
+            far_drag_asking: None,
             mode_change: None,
             link_choice: None,
             start: start_ui::StartWindow::new(false, 0),
@@ -525,6 +535,7 @@ impl App {
         app.map.drag_pans = app.settings.empty_drag == "pan";
         app.map.pad_pans = app.settings.trackpad_scroll == "pan";
         app.map.scroll_reversed = app.settings.scroll_reversed;
+        app.map.far_drag = (!app.settings.far_drag_never).then(|| app.settings.far_drag_m.unwrap_or(map::FAR_DRAG_M));
         app.map.pad_zoomed = std::env::var_os("MAPACHE_PAD_ZOOMED").is_some();
         if let Ok(k) = std::env::var("MAPACHE_MODE_CHANGE")
             && app.changes_mode(&k)
@@ -532,6 +543,10 @@ impl App {
             app.mode_change = Some(ModeChange { to: k, confirmed: false, then_off: None, then_link: None });
         }
         let scripted = debug::unattended() || std::env::var_os("MAPACHE_ACTIONS").is_some();
+        let key = app.editor.server.key();
+        if !scripted {
+            app.launch_view = app.settings.last_work.as_ref().filter(|w| mapache_editor::config::of_server(&w.server, &key)).and_then(|w| w.view);
+        }
         let start = std::env::var("MAPACHE_TAB").is_ok_and(|t| t == "start") || (!app.settings.start_window_off && !opened_with_files && !scripted);
         app.start = start_ui::StartWindow::new(start, app.settings.tip_next);
         let version = env!("MAPACHE_VERSION").to_string();
@@ -710,6 +725,8 @@ impl App {
     }
 
     fn sign_in_job(&mut self, server: mapache_io::osm_auth::Server, scopes: String, want: Option<mapache_editor::Account>) {
+        let had = want.as_ref().or_else(|| mapache_editor::default_account(&self.accounts, &server.web)).map(|a| a.permissions.as_slice()).unwrap_or_default();
+        let scopes = mapache_io::osm_auth::scopes_keeping(had, &scopes);
         match mapache_io::osm_auth::client_id(&server) {
             None => self.set_status(trf("⚠ This build can't sign in to {server}, because it was built without an app registration there", &[("server", &tr(&mapache_editor::server_label(&server.web)))])),
             Some(id) => {
@@ -787,10 +804,6 @@ impl App {
         if let Some(u) = &self.review.upload_as {
             p["account"] = json!(u);
         }
-        if self.review.only_selection {
-            let ids: Vec<String> = self.selected_ids();
-            p["ids"] = json!(ids);
-        }
         match self.editor.plan_upload(&p) {
             Ok(u) => self.queue_job(Job::Upload(u)),
             Err(e) => self.set_status(trf("⚠ Can't upload: {why}", &[("why", &i18n::tr_msg(&e))])),
@@ -803,6 +816,11 @@ impl App {
             return;
         }
         match call.action.as_str() {
+            _ if call.params.get("ask_far").is_some() => {
+                let meters = call.params.as_object_mut().and_then(|p| p.remove("ask_far")).and_then(|v| v.as_f64()).unwrap_or_default();
+                self.far_drag_asking = Some((call, meters));
+                return;
+            }
             "tool.merge_into" => {
                 match (self.editor.check("tool.merge_into"), self.editor.selection()) {
                     (Ok(()), [from]) => self.props.start_merge_into(*from),
@@ -1020,7 +1038,7 @@ impl App {
                         self.map.round_nodes = mapache_tools::param_count(&Value::Object(remembered.clone()), "nodes");
                     }
                     self.tool_params.insert(id.clone(), Value::Object(remembered));
-                    self.last_tool = Some(LastTool { id, params, limits, selection: selection_before, layer: l.uid, step: l.history.len_done(), version: l.selection_version(), at: None });
+                    self.last_tool = Some(LastTool { id, params, limits, selection: selection_before, layer: l.uid, step: l.history.len_done(), version: l.selection_version(), at: None, applied: true });
                 }
             }
             Err(e) => self.warn(e),
@@ -1086,7 +1104,7 @@ impl App {
                         close = true;
                     }
                 });
-                egui::Grid::new("adjust_params").num_columns(2).spacing([theme::space::M, theme::space::S]).show(ui, |ui| {
+                crate::ui::form_grid(ui, "adjust_params", |ui| {
                     for spec in &info.params {
                         ui.label(tr(spec.label));
                         match spec.kind {
@@ -1154,11 +1172,15 @@ impl App {
             self.last_tool = None;
         } else if changed {
             let last = self.last_tool.take().unwrap();
-            self.run(ActionCall::new("edit.undo", Value::Null));
+            if last.applied {
+                self.run(ActionCall::new("edit.undo", Value::Null));
+            }
             self.run(ActionCall::new("selection.set", json!({ "ids": last.selection })));
-            self.run(ActionCall::new(format!("tool.{}", last.id), params));
+            self.run(ActionCall::new(format!("tool.{}", last.id), params.clone()));
             if let Some(again) = &mut self.last_tool {
                 again.at = Some(pos);
+            } else if let Some(l) = self.editor.layer() {
+                self.last_tool = Some(LastTool { params, step: l.history.len_done(), version: l.selection_version(), at: Some(pos), applied: false, ..last });
             }
         } else if let Some(last) = &mut self.last_tool {
             last.at = Some(pos);
@@ -1257,6 +1279,7 @@ impl App {
                         l.name = f.meta.name.clone();
                         l.path = f.meta.source.clone().filter(|p| p.is_file());
                         l.mark_unsaved();
+                        autosave::restore_before(l, &f.meta);
                     }
                     autosave::discard(&f);
                     self.zoom_pending = true;
@@ -1380,6 +1403,15 @@ impl App {
                     if let Some(a) = self.upload_account() {
                         self.changesets.refresh(&self.editor, &self.ctx, &a.server(), &a.user);
                     }
+                    let key = self.settings.server().key();
+                    if self.review.comment_written() {
+                        mapache_editor::config::remember_text(&mut self.settings.recent_comments, self.review.comment(), &key);
+                    }
+                    mapache_editor::config::remember_text(&mut self.settings.recent_sources, self.review.source(), &key);
+                    for (k, v) in self.review.extra_tags().iter().filter(|(k, v)| !k.trim().is_empty() && !v.trim().is_empty()).rev() {
+                        mapache_editor::config::remember_text(&mut self.settings.recent_changeset_tags, &format!("{}={}", k.trim(), v.trim()), &key);
+                    }
+                    self.save_settings();
                     match outcome.error {
                         None => self.review.uploaded(),
                         Some(e) => {
@@ -1404,11 +1436,11 @@ impl App {
                 self.styles.remove(&format!("layer:{id}"));
                 self.restyle();
                 let (rules, skipped) = self.style_stats.get(&id).copied().unwrap_or_default();
-                self.set_status(trf("Style {title} draws {rules} rules ({skipped} not supported)", &[("title", &title), ("rules", &rules), ("skipped", &skipped)]));
+                self.set_status(i18n::trnf("Style {title} draws {n} rule ({skipped} not supported)", "Style {title} draws {n} rules ({skipped} not supported)", rules, &[("title", &title), ("skipped", &skipped)]));
                 self.save_settings();
             }
             Ok(loader::Done::JosmRules(rules, mapcss)) => {
-                self.set_status(trf("JOSM's rules are a pack: {rules} rules, and {mapcss} more run as MapCSS (Settings → Packs)", &[("rules", &rules), ("mapcss", &mapcss)]));
+                self.set_status(i18n::trnf("JOSM's rules are now a pack of {n} rule, and {mapcss} more run as MapCSS (Settings → Packs)", "JOSM's rules are now a pack of {n} rules, and {mapcss} more run as MapCSS (Settings → Packs)", rules, &[("mapcss", &mapcss)]));
                 self.after_rules_change();
                 self.editor.validate(mapache_validator::Scope::Changes);
             }
@@ -1418,9 +1450,9 @@ impl App {
             Ok(loader::Done::Conflicts(fetched)) => {
                 if let Some((merged, open)) = self.on_target(target, |ed| ed.load_conflicts(*fetched)) {
                     self.set_status(match (merged, open) {
-                        (0, 0) => "No conflicts: the server has nothing newer than your edits".into(),
-                        (m, 0) => trf("Merged {m} objects changed on the server; upload again", &[("m", &m)]),
-                        (m, o) => trf("Merged {m} automatically; {o} need your choice (Review panel)", &[("m", &m), ("o", &o)]),
+                        (0, 0) => tr("No conflicts, the server has nothing newer than your edits").into(),
+                        (m, 0) => i18n::trn("Merged {n} object changed on the server; upload again", "Merged {n} objects changed on the server; upload again", m),
+                        (m, o) => format!("{}; {}", i18n::trn("Merged {n} automatically", "Merged {n} automatically", m), i18n::trn("{n} needs your choice (Review panel)", "{n} need your choice (Review panel)", o)),
                     });
                     self.review.open();
                     self.show_right = true;
@@ -1486,9 +1518,7 @@ impl App {
     }
 
     fn map_top_left(&self) -> egui::Pos2 {
-        let r = self.map.scale_rect;
-        let top = if r.is_positive() { r.bottom() + theme::space::S } else { self.map.rect.top() + theme::MARGIN };
-        egui::pos2(self.map.rect.left() + theme::MARGIN, top)
+        self.map.rect.left_top() + egui::vec2(theme::MARGIN, theme::MARGIN)
     }
 
     fn download_server(&self, params: &Value) -> mapache_io::osm_auth::Server {
@@ -1848,7 +1878,7 @@ impl App {
             if decided.is_none() {
                 let (choice, remember) = (&mut a.choice, &mut a.remember);
                 let modal = theme::modal(ctx, "agent-consent", |ui| {
-                    ui.set_width(480.0);
+                    ui.set_width(crate::ui::width::MODAL_MD);
                     theme::dialog_title(ui, "bot", &trf("Let {client} work on your currently open data?", &[("client", &client)]));
                     ui.label(RichText::new(tr("An AI agent asks to read the data you have open and edit it. Each edit shows on the map, is marked as the agent's in the history and the changes, and can be undone. It can never upload. You review and upload.")).weak());
                     ui.add_space(theme::space::M);
@@ -1911,7 +1941,7 @@ impl App {
             let mut decided = None;
             let mut always = self.agents.as_ref().is_some_and(|a| a.remember);
             let modal = theme::modal(ctx, "agent-wants", |ui| {
-                ui.set_width(480.0);
+                ui.set_width(crate::ui::width::MODAL_MD);
                 theme::dialog_title(ui, "bot", &trf("Let {client} {what}?", &[("client", &client), ("what", &what.join(&format!(" {} ", tr("and"))))]));
                 ui.label(RichText::new(trf("It needs it for “{action}”. You gave it access to the currently open data only.", &[("action", &label)])).weak());
                 ui.add_space(theme::space::M);
@@ -1966,7 +1996,7 @@ impl App {
             };
             if decided.is_none() {
                 let modal = theme::modal(ctx, "agent-big-change", |ui| {
-                    ui.set_width(480.0);
+                    ui.set_width(crate::ui::width::MODAL_MD);
                     theme::dialog_title(ui, "bot", &trnf("Let {client} change {n} object?", "Let {client} change {n} objects?", count, &[("client", &client), ("n", &count)]));
                     ui.label(RichText::new(trf("“{step}” changes more than {limit} objects at once. It has been reverted pending your confirmation; if allowed, it will be reapplied and can still be undone.", &[("step", &name), ("limit", &agent::ASK_ABOVE)])).weak());
                     if theme::dialog_buttons(
@@ -2264,6 +2294,7 @@ impl App {
             "ui.toggle_right_angles" => self.map.show_right_angles,
             "ui.toggle_oneway_arrows" => self.map.show_oneway,
             "ui.toggle_new_highlight" => !self.settings.hide_new_highlight,
+            "ui.toggle_shortcut_tips" => !self.settings.hide_shortcut_tips,
             "ui.toggle_wireframe" => self.editor.view.style == "wireframe",
             "ui.toggle_sidewalk_colors" => self.map.color_sidewalks,
             "ui.toggle_lanes" => self.map.show_lanes,
@@ -2363,6 +2394,12 @@ impl App {
     }
 
     fn dispatch(&mut self, id: &str) {
+        if (id == "edit.undo" || id == "edit.redo") && (self.map.drawing_way() || self.map.rect_mode.is_some()) {
+            if id == "edit.undo" {
+                self.map.take_back_drawn();
+            }
+            return;
+        }
         if id.starts_with("app.") || id.starts_with("view.") || id.starts_with("ui.") {
             self.run_app_command(id);
         } else {
@@ -2385,9 +2422,9 @@ impl App {
 
     fn can_run(&self, id: &str) -> bool {
         match id {
+            "edit.undo" if self.map.drawing_way() || self.map.rect_mode.is_some() => true,
             "app.save" | "app.save_as" | "app.export_journal" | "app.replace_tags" | "view.zoom_data" => self.editor.layer().is_some(),
             "app.review" | "app.export_changes" => self.has_upload(),
-            "app.review_selection" => self.has_upload() && self.editor.layer().is_some_and(|l| !l.selection().is_empty()),
             "app.download_view" => self.map.scale < 60.0,
             "app.buildings_3d" => self.editor.has_3d(),
             "app.download_selected_polygon" => self.editor.selected_feature().is_some_and(|f| f.is_area()),
@@ -2460,7 +2497,7 @@ impl App {
             }
             "app.automation_guide" => self.ctx.open_url(egui::OpenUrl::new_tab(start_ui::guide_url("automation"))),
             "app.save_session" => {
-                if let Some(p) = crate::file_dialog::FileDialog::new().add_filter(tr("Mapache session"), &["mapache"]).set_file_name("session.mapache").save_file() {
+                if let Some(p) = self.ask_session_path() {
                     self.save_session(p);
                 }
             }
@@ -2556,6 +2593,10 @@ impl App {
                 self.view_version = self.view_version.wrapping_add(1);
                 self.sync_look();
             }
+            "ui.toggle_shortcut_tips" => {
+                self.settings.hide_shortcut_tips = !self.settings.hide_shortcut_tips;
+                self.save_settings();
+            }
             "ui.toggle_way_direction" => {
                 self.map.show_direction = !self.map.show_direction;
                 self.settings.hide_way_direction = !self.map.show_direction;
@@ -2583,8 +2624,8 @@ impl App {
             }
             "ui.toggle_right" => self.show_right = !self.show_right,
             "app.changesets" => self.changesets.open = !self.changesets.open,
-            "app.review" | "app.review_selection" => {
-                self.review.open_with(id == "app.review_selection");
+            "app.review" => {
+                self.review.open();
                 self.show_right = true;
                 if self.editor.issues_stale() {
                     self.editor.validate(mapache_validator::Scope::Changes);
@@ -2927,6 +2968,12 @@ impl App {
             return;
         }
         if self.map.is_drawing() {
+            if !cfg!(target_os = "macos") {
+                let undo = ctx.input_mut(|i| self.keymap.iter().filter(|(_, id)| id == "edit.undo" || id == "edit.redo").find(|(k, _)| i.consume_shortcut(k)).map(|(_, id)| id.clone()));
+                if let Some(id) = undo {
+                    self.dispatch(&id);
+                }
+            }
             return;
         }
         if self.map.pending_area.is_some() && ctx.input_mut(|i| i.consume_key(Modifiers::NONE, Key::Enter)) {
@@ -2947,10 +2994,10 @@ impl App {
                 return;
             }
         }
+        if self.had_focus && ctx.input(|i| i.key_pressed(Key::Escape)) {
+            return;
+        }
         if ctx.input_mut(|i| i.consume_key(Modifiers::NONE, Key::Escape)) {
-            if self.had_focus {
-                return;
-            }
             if self.props.stop_map_mode() {
                 return;
             }
@@ -3104,7 +3151,20 @@ impl App {
 
 impl App {
     fn unsaved_layers(&self) -> Vec<String> {
-        self.editor.layers().iter().filter(|l| l.has_unsaved_edits()).map(|l| l.name.clone()).collect()
+        self.editor.layers().iter().filter(|l| l.has_unsaved_edits() && !self.session_saved.contains(&(l.uid, l.history.len_done()))).map(|l| l.name.clone()).collect()
+    }
+
+    fn note_session_saved(&mut self) {
+        self.session_saved = self.editor.layers().iter().map(|l| (l.uid, l.history.len_done())).collect();
+    }
+
+    fn ask_session_path(&self) -> Option<PathBuf> {
+        let name = self.session_path.as_ref().and_then(|p| p.file_name()).map_or_else(|| "session.mapache".to_string(), |n| n.to_string_lossy().into_owned());
+        let mut dialog = crate::file_dialog::FileDialog::new().add_filter(tr("Mapache session"), &["mapache"]).set_file_name(name);
+        if let Some(dir) = self.session_path.as_ref().and_then(|p| p.parent()) {
+            dialog = dialog.set_directory(dir);
+        }
+        dialog.save_file()
     }
 
     fn photos_along_selection(&self) -> Vec<(usize, String)> {
@@ -3196,6 +3256,7 @@ impl App {
                 self.set_status(i18n::trnf("Session saved to {name} with {n} data layer", "Session saved to {name} with {n} data layers", data.len(), &[("name", &name)]));
                 self.remember_file(&path);
                 self.session_path = Some(path);
+                self.note_session_saved();
                 self.update_title();
             }
             Err(e) => self.warn(e),
@@ -3287,6 +3348,7 @@ impl App {
         let msg = i18n::trnf("Opened session {name} with {n} data layer", "Opened session {name} with {n} data layers", file.layers.len(), &[("name", &name)]);
         self.set_status(if problems.is_empty() { msg } else { format!("{msg} · ⚠ {}", problems.join(" · ")) });
         self.session_path = Some(path);
+        self.note_session_saved();
         self.update_title();
     }
 
@@ -3449,12 +3511,19 @@ impl App {
                 }
                 StartOut::Settings(section) => self.settings_win.show_section(section),
                 StartOut::Url(u) => ctx.open_url(egui::OpenUrl::new_tab(u)),
+                StartOut::App(id) => {
+                    if id == "app.download_area" {
+                        self.start.open = false;
+                    }
+                    self.run_app_command(id);
+                }
             }
         }
     }
 
     fn reset_app_session(&mut self) {
         self.session_path = None;
+        self.session_saved.clear();
         self.session_downloads.clear();
         self.update_title();
         self.open_queue.clear();
@@ -3659,7 +3728,7 @@ impl App {
             if !report.collisions.is_empty() {
                 ui.add_space(theme::space::S);
                 ui.label(theme::strong(tr("Values that change"), theme::size::BODY));
-                egui::Grid::new("merge_collisions").num_columns(2).spacing([theme::space::M, theme::space::XS]).show(ui, |ui| {
+                crate::ui::FormGrid::new("merge_collisions").tight().show(ui, |ui| {
                     for (k, now, new) in &report.collisions {
                         ui.monospace(k);
                         ui.label(format!("{now} → {new}"));
@@ -3691,6 +3760,23 @@ impl App {
                 self.run(call);
             }
             Some(false) => self.merge_asking = None,
+            None => {}
+        }
+    }
+
+    fn far_drag_guard(&mut self, ctx: &egui::Context) {
+        let Some((call, meters)) = &self.far_drag_asking else { return };
+        let title = trf("Move it {distance}?", &[("distance", &mapache_core::measure::format_length(*meters))]);
+        let choice = theme::confirm(ctx, "far_drag", "move", &title, tr("Move"), false, |ui| {
+            ui.label(tr("That is farther than a drag usually goes: the pointer may have grabbed it instead of the map."));
+        });
+        match choice {
+            Some(true) => {
+                let call = call.clone();
+                self.far_drag_asking = None;
+                self.run(call);
+            }
+            Some(false) => self.far_drag_asking = None,
             None => {}
         }
     }
@@ -3737,7 +3823,7 @@ impl App {
         if self.quit_after_upload {
             let mut stay = false;
             theme::modal(ctx, "quit-upload", |ui| {
-                ui.set_width(420.0);
+                ui.set_width(crate::ui::width::MODAL_SM);
                 theme::dialog_title(ui, "hourglass", tr("Quitting when the upload ends"));
                 ui.label(tr("Stopping an upload halfway can leave the server with part of it while this layer doesn't know, and the next upload would create those objects again."));
                 ui.add_space(theme::space::L);
@@ -3777,7 +3863,7 @@ impl App {
         match choice {
             Leave::Save => self.save_unsaved(),
             Leave::SaveSession => {
-                let Some(p) = crate::file_dialog::FileDialog::new().add_filter(tr("Mapache session"), &["mapache"]).set_file_name("session.mapache").save_file() else { return false };
+                let Some(p) = self.ask_session_path() else { return false };
                 self.save_session(p.clone());
                 self.session_path.as_ref() == Some(&p)
             }
@@ -3832,7 +3918,7 @@ impl App {
             return;
         }
         let mut choice = None;
-        theme::modal(ctx, "recover", |ui| {
+        let shown = theme::modal(ctx, "recover", |ui| {
             ui.set_width(460.0);
             theme::dialog_title(ui, "life-buoy", tr("Recover unsaved edits?"));
             ui.label(RichText::new(tr("Mapache closed without saving these layers. Their last autosave can be reopened.")).weak());
@@ -3846,10 +3932,10 @@ impl App {
                 ui,
                 |ui| ui.button(tr("Not now")).on_hover_text(tr("Ask again next time")).clicked(),
                 |ui| {
-                    if ui.add_enabled(any, egui::Button::new(icons::with("rotate-ccw", tr("Recover")))).clicked() {
+                    if crate::ui::primary_button_if(ui, any, icons::with("rotate-ccw", tr("Recover"))).clicked() {
                         choice = Some("recover");
                     }
-                    if ui.add_enabled(any, egui::Button::new(icons::with("trash-2", tr("Discard")))).on_hover_text(tr("Delete the selected autosaves for good")).clicked() {
+                    if crate::ui::destructive_button_if(ui, any, icons::with("trash-2", tr("Discard"))).on_hover_text(tr("Delete the selected autosaves for good")).clicked() {
                         choice = Some("discard");
                     }
                 },
@@ -3857,6 +3943,9 @@ impl App {
                 choice = Some("later");
             }
         });
+        if choice.is_none() && shown.should_close() {
+            choice = Some("later");
+        }
         if std::env::var_os("MAPACHE_AUTO_RECOVER").is_some() {
             choice = Some("recover");
         }
@@ -3899,7 +3988,7 @@ impl eframe::App for App {
 
     fn on_exit(&mut self) {
         if !debug::unattended() {
-            self.settings.last_work = Some(self.last_work()).filter(|w| !w.is_empty());
+            self.settings.last_work = Some(self.last_work());
             self.save_settings();
         }
         if self.view3d.window_rect != self.settings.view3d_window_rect && !debug::unattended() {
@@ -4005,7 +4094,6 @@ impl eframe::App for App {
                 Some("changes") => self.outliner.tab = outliner::Tab::Changes,
                 Some("layers") => self.outliner.tab = outliner::Tab::Layers,
                 Some("review") => self.run_app_command("app.review"),
-                Some("review-selection") => self.run_app_command("app.review_selection"),
                 Some("changesets") => self.changesets.open = true,
                 Some("log") => self.log_window.open = true,
                 Some("agents") => self.settings_win.show_section("automation"),
@@ -4124,7 +4212,7 @@ impl eframe::App for App {
             ui.horizontal(|ui| {
                 let key_tip = keymap::with_key;
                 let tool_button = |ui: &mut egui::Ui, icon: &str, tip: &str, enabled: bool| {
-                    let b = egui::Button::new(RichText::new(icons::icon(icon)).size(theme::size::ICON + 1.0)).min_size(Vec2::new(28.0, 28.0));
+                    let b = theme::toolbar_button(icon);
                     ui.add_enabled(enabled, b).on_hover_text(tip).on_disabled_hover_text(tip).clicked()
                 };
                 ui.spacing_mut().item_spacing.x = 4.0;
@@ -4147,8 +4235,13 @@ impl eframe::App for App {
                     app_cmds.push(if self.review.open { "app.review_close" } else { "app.review" });
                 }
                 group(ui);
-                if tool_button(ui, "undo-2", &key_tip(tr("Undo"), "edit.undo"), self.editor.check("edit.undo").is_ok()) {
-                    calls.push(ActionCall::new("edit.undo", Value::Null));
+                let drawing = self.map.drawing_way() || self.map.rect_mode.is_some();
+                if tool_button(ui, "undo-2", &key_tip(tr("Undo"), "edit.undo"), drawing || self.editor.check("edit.undo").is_ok()) {
+                    if drawing {
+                        self.map.take_back_drawn();
+                    } else {
+                        calls.push(ActionCall::new("edit.undo", Value::Null));
+                    }
                 }
                 if tool_button(ui, "redo-2", &key_tip(tr("Redo"), "edit.redo"), self.editor.check("edit.redo").is_ok()) {
                     calls.push(ActionCall::new("edit.redo", Value::Null));
@@ -4163,7 +4256,7 @@ impl eframe::App for App {
                 let open3d = self.view3d.open;
                 if self.editor.has_3d() {
                     let tip = key_tip(tr("3D view around the selection (or the map's middle)"), "app.buildings_3d");
-                    let b = egui::Button::new(RichText::new(icons::icon("box")).size(theme::size::ICON + 1.0)).selected(open3d).min_size(Vec2::new(28.0, 28.0));
+                    let b = theme::toolbar_button("box").selected(open3d);
                     if ui.add(b).on_hover_text(&tip).clicked() {
                         if open3d {
                             self.view3d.open = false;
@@ -4176,7 +4269,7 @@ impl eframe::App for App {
                     let open = self.shapes_win.open;
                     let to_edit = self.has_shape_areas() && !(open && *self.shapes_win.sources() == *self.shape_areas());
                     let tip = if to_edit { tr("Edit the selection precisely") } else { tr("Precision shapes") };
-                    let b = egui::Button::new(RichText::new(icons::icon("drafting-compass")).size(theme::size::ICON + 1.0)).selected(open).min_size(Vec2::new(28.0, 28.0));
+                    let b = theme::toolbar_button("drafting-compass").selected(open);
                     if ui.add(b).on_hover_text(tip).clicked() {
                         if to_edit {
                             calls.push(ActionCall::new("shapes.edit", json!({ "ids": *self.shape_areas() })));
@@ -4190,7 +4283,7 @@ impl eframe::App for App {
                 if self.notes.added && self.notes.enabled {
                     group(ui);
                     let placing = self.map.placing_note;
-                    let b = egui::Button::new(RichText::new(icons::icon("message-square-plus")).size(theme::size::ICON + 1.0)).selected(placing).min_size(Vec2::new(28.0, 28.0));
+                    let b = theme::toolbar_button("message-square-plus").selected(placing);
                     if ui.add(b).on_hover_text(key_tip(tr("New note"), "app.new_note")).clicked() {
                         if placing {
                             self.map.placing_note = false;
@@ -4221,7 +4314,7 @@ impl eframe::App for App {
                         if on {
                             let part = if left { egui::Rect::from_x_y_ranges(frame.left()..=split, frame.y_range()) } else { egui::Rect::from_x_y_ranges(split..=frame.right(), frame.y_range()) };
                             let radius = if left { egui::CornerRadius { nw: 3, sw: 3, ne: 0, se: 0 } } else { egui::CornerRadius { nw: 0, sw: 0, ne: 3, se: 3 } };
-                            p.rect_filled(part, radius, ui.visuals().selection.bg_fill);
+                            p.rect_filled(part, radius, crate::ui::indicator(ui));
                         }
                         p.rect_stroke(frame, 3.0, egui::Stroke::new(1.5, ink), egui::StrokeKind::Middle);
                         p.line_segment([egui::pos2(split, frame.top()), egui::pos2(split, frame.bottom())], egui::Stroke::new(1.5, ink));
@@ -4346,8 +4439,13 @@ impl eframe::App for App {
         self.map.grid = if analysis_on { self.outliner.analysis.grid.clone() } else { None };
         self.map.gaps = if analysis_on { self.outliner.analysis.gap_marks.clone() } else { None };
 
+        crate::ui::left_panel("left_rail").frame(theme::panel_frame(ui.style())).resizable(false).default_size(0.0).min_size(0.0).show(ui, |ui| {
+            if let Some(tab) = self.outliner.rail(ui, &self.editor, self.show_left) {
+                (self.show_left, self.outliner.tab) = tab.clicked(self.show_left, self.outliner.tab);
+            }
+        });
         if self.show_left {
-            egui::Panel::left("left").frame(theme::panel_frame(ui.style())).default_size(260.0).min_size(220.0).show(ui, |ui| {
+            crate::ui::left_panel("left").frame(theme::panel_frame(ui.style())).default_size(220.0).min_size(180.0).show(ui, |ui| {
                 self.outliner.show_bounds = self.map.show_bounds;
                 self.outliner.veil_osm_maps = self.map.veil_osm_maps;
                 self.outliner.veil_strength = self.settings.osm_map_veil();
@@ -4412,13 +4510,14 @@ impl eframe::App for App {
         self.map.picked.clear();
         self.map.click_action = None;
         if self.show_right {
-            egui::Panel::right("props").frame(theme::panel_frame(ui.style())).default_size(340.0).min_size(310.0).show(ui, |ui| {
+            crate::ui::right_panel("props").frame(theme::panel_frame(ui.style())).default_size(340.0).min_size(310.0).show(ui, |ui| {
                 calls.extend(ui.scope(|ui| self.props.isolated(ui, &self.editor)).inner);
                 let scroll = ui::Scroll::vertical().auto_shrink([false, false]).show(ui, |ui| {
                     self.props.photo_layers = !self.photos.layers.is_empty();
                     self.props.photos_near = self.photos_along_selection();
                     self.props.drag_pans = self.map.drag_pans;
                     self.props.pad_pans = self.map.pad_pans;
+                    self.props.shortcut_tips = !self.settings.hide_shortcut_tips;
                     self.props.tags_copied = self.tag_clipboard.is_some();
                     calls.extend(self.props.ui(ui, &self.editor));
                     if let Some(c) = std::env::var("MAPACHE_PREVIEW").ok().and_then(|s| serde_json::from_str::<ActionCall>(&s).ok()) {
@@ -4475,6 +4574,10 @@ impl eframe::App for App {
                 let user = self.upload_account().map(|a| a.user);
                 let names: Vec<String> = self.accounts.iter().filter(|a| a.server == server.web && a.signed_in()).map(|a| a.user.clone()).collect();
                 let default = mapache_editor::default_index(&self.accounts, &server.web);
+                let key = server.key();
+                let recent_comments = mapache_editor::config::texts_of(&self.settings.recent_comments, &key);
+                let recent_sources = mapache_editor::config::texts_of(&self.settings.recent_sources, &key);
+                let recent_tags = mapache_editor::config::texts_of(&self.settings.recent_changeset_tags, &key);
                 let acc = review::AccountView {
                     server: &server.name,
                     web: &server.web,
@@ -4489,6 +4592,9 @@ impl eframe::App for App {
                     can_match: self.editor.layer().filter(|l| l.server().is_none() && l.ds.has_server_objects() && !l.ds.upload_never).map(|_| server.key()),
                     open_changesets: self.changesets.open_ones(),
                     imagery_used: self.editor.layer().and_then(|l| self.imagery_used.get(&l.uid)).map(|u| u.1.as_slice()).unwrap_or_default(),
+                    recent_comments: &recent_comments,
+                    recent_sources: &recent_sources,
+                    recent_tags: &recent_tags,
                 };
                 if let Some(u) = &user {
                     self.changesets.ensure(&self.editor, &ctx, &server, u);
@@ -4528,6 +4634,11 @@ impl eframe::App for App {
                 self.props.stop_map_mode();
             }
         });
+        if self.map.rect.width() > 1.0
+            && let Some((lat, lon, scale)) = self.launch_view.take()
+        {
+            self.set_view(lat, lon, scale);
+        }
         if self.show_world && self.map.rect.width() > 1.0 {
             self.show_world = false;
             if self.zoom_target.is_none() {
@@ -4549,46 +4660,73 @@ impl eframe::App for App {
         let adjusting = self.adjusting().map(str::to_string);
         if !groups.is_empty() && !self.map.is_drawing() {
             let pos = self.map_top_left();
-            let shown = egui::Area::new(egui::Id::unique("context_bar")).fixed_pos(pos).pivot(egui::Align2::LEFT_TOP).order(egui::Order::Background).show(&ctx, |ui| {
-                theme::bar_frame(ui.style()).show(ui, |ui| {
-                    ui.vertical(|ui| {
-                        for (g, group) in groups.iter().enumerate() {
-                        if g > 0 {
-                            let (r, _) = ui.allocate_exact_size(Vec2::new(32.0, theme::space::L), egui::Sense::hover());
-                            let color = ui.visuals().weak_text_color().gamma_multiply(0.6);
-                            ui.painter().line_segment([egui::pos2(r.left() + 4.0, r.center().y), egui::pos2(r.right() - 4.0, r.center().y)], egui::Stroke::new(1.0, color));
+            let scale = self.map.scale_rect;
+            let bottom = if scale.is_positive() { scale.top() - theme::space::S } else { self.map.rect.bottom() - theme::MARGIN };
+            let shown = egui::Area::new(egui::Id::unique("context_bar")).fixed_pos(pos).pivot(egui::Align2::LEFT_TOP).order(egui::Order::Background).constrain_to(self.map.rect).show(&ctx, |ui| {
+                let frame = theme::bar_frame(ui.style());
+                let tall = (bottom - pos.y - frame.total_margin().sum().y).max(theme::control::BTN_TOOLBAR);
+                frame.show(ui, |ui| {
+                    let gap = ui.spacing().item_spacing.y;
+                    let (button, line) = (theme::control::BTN_TOOLBAR + gap, theme::space::L + gap);
+                    let mut columns: Vec<Vec<(usize, usize)>> = vec![Vec::new()];
+                    let mut used = 0.0;
+                    for (g, group) in groups.iter().enumerate() {
+                        for i in 0..group.len() {
+                            let col = columns.last_mut().unwrap();
+                            let starts_group = i == 0 && !col.is_empty();
+                            let need = button + if starts_group { line } else { 0.0 };
+                            if !col.is_empty() && used + need > tall + gap {
+                                columns.push(vec![(g, i)]);
+                                used = button;
+                            } else {
+                                col.push((g, i));
+                                used += need;
+                            }
                         }
-                        for (id, name, key, icon) in group {
-                            let what = self.editor.tool(id).map(|t| t.info().description).unwrap_or("");
-                            let why = match &self.preview {
-                                Some(((k, _, _), Err(e))) if self.hovered_tool.as_deref() == Some(id.as_str()) && k.split('|').next() == Some(id.as_str()) => Some(i18n::tr_msg(e)),
-                                _ => None,
-                            };
-                            let b = egui::Button::new(RichText::new(icons::icon(icon)).size(theme::size::ICON + 3.0)).selected(adjusting.as_ref() == Some(id)).min_size(Vec2::new(32.0, 32.0));
-                            let r = ui.add(b).on_hover_ui(|ui| {
-                                ui.set_max_width(260.0);
-                                ui.horizontal(|ui| {
-                                    ui.label(RichText::new(tr(name)).strong());
-                                    if let Some(k) = key {
-                                        ui.label(RichText::new(icons::shortcut(k)).weak());
+                    }
+                    ui.horizontal_top(|ui| {
+                        for col in &columns {
+                            ui.vertical(|ui| {
+                                let mut last_group = None;
+                                for &(g, i) in col {
+                                    if last_group.is_some_and(|l| l != g) {
+                                        let (r, _) = ui.allocate_exact_size(Vec2::new(theme::control::BTN_TOOLBAR, theme::space::L), egui::Sense::hover());
+                                        let color = ui.visuals().weak_text_color().gamma_multiply(0.6);
+                                        ui.painter().line_segment([egui::pos2(r.left() + 4.0, r.center().y), egui::pos2(r.right() - 4.0, r.center().y)], egui::Stroke::new(1.0, color));
                                     }
-                                });
-                                if !what.is_empty() {
-                                    ui.label(i18n::tr_msg(what));
-                                }
-                                if let Some(why) = &why {
-                                    crate::theme::problem(ui, why);
+                                    last_group = Some(g);
+                                    let (id, name, key, icon) = &groups[g][i];
+                                    let what = self.editor.tool(id).map(|t| t.info().description).unwrap_or("");
+                                    let why = match &self.preview {
+                                        Some(((k, _, _), Err(e))) if self.hovered_tool.as_deref() == Some(id.as_str()) && k.split('|').next() == Some(id.as_str()) => Some(i18n::tr_msg(e)),
+                                        _ => None,
+                                    };
+                                    let b = theme::toolbar_button(icon).selected(adjusting.as_ref() == Some(id));
+                                    let r = ui.add(b).on_hover_ui(|ui| {
+                                        ui.set_max_width(crate::ui::width::INPUT_MD);
+                                        ui.horizontal(|ui| {
+                                            ui.label(RichText::new(tr(name)).strong());
+                                            if let Some(k) = key {
+                                                ui.label(RichText::new(icons::shortcut(k)).weak());
+                                            }
+                                        });
+                                        if !what.is_empty() {
+                                            ui.label(i18n::tr_msg(what));
+                                        }
+                                        if let Some(why) = &why {
+                                            crate::ui::notice(ui, crate::ui::Status::Warning, why);
+                                        }
+                                    });
+                                    self.tool_rects.push((id.clone(), r.rect));
+                                    if r.hovered() {
+                                        hovered_tool = Some(id.clone());
+                                        column_hover = true;
+                                    }
+                                    if r.clicked() {
+                                        calls.push(ActionCall::new(format!("tool.{id}"), Value::Null));
+                                    }
                                 }
                             });
-                            self.tool_rects.push((id.clone(), r.rect));
-                            if r.hovered() {
-                                hovered_tool = Some(id.clone());
-                                column_hover = true;
-                            }
-                            if r.clicked() {
-                                calls.push(ActionCall::new(format!("tool.{id}"), Value::Null));
-                            }
-                        }
                         }
                     });
                 });
@@ -4606,11 +4744,11 @@ impl eframe::App for App {
             let warn = if deg2 <= mapache_io::api::MAX_AREA {
                 None
             } else if !has_overpass {
-                Some("Too large for the development server: it has no Overpass, and its API takes at most 0.25 square degrees")
+                Some(tr("Too large for the development server (it has no Overpass, and its API takes at most 0.25 square degrees)"))
             } else if deg2 <= 1.0 {
                 None
             } else {
-                Some("Very large area: the download may take minutes or time out")
+                Some(tr("Very large area, so the download may take minutes or time out"))
             };
             let pos = egui::pos2(self.map.rect.center().x, self.map.bottom_bars);
             egui::Area::new(egui::Id::unique("pending_area_bar")).fixed_pos(pos).pivot(egui::Align2::CENTER_BOTTOM).order(egui::Order::Background).show(&ctx, |ui| {
@@ -4626,7 +4764,7 @@ impl eframe::App for App {
                             }
                         }).response.on_hover_text(trf("Where the data comes from. Uploads go to {server}; data from elsewhere can be edited but not uploaded there.", &[("server", &tr(&mapache_editor::server_label(&configured.web)))]));
                         if let Some(w) = warn {
-                            ui.label(RichText::new(icons::with("triangle-alert", w)).color(theme::warning(ui)));
+                            crate::ui::notice_raw(ui, crate::ui::Status::Warning, w);
                         }
                         let mut whole = self.settings.download_whole_relations;
                         if ui
@@ -4878,7 +5016,7 @@ impl eframe::App for App {
                         egui::Area::new(egui::Id::unique("radial_why")).fixed_pos(at).pivot(pivot).order(egui::Order::Foreground).interactable(false).fade_in(false).show(&ctx, |ui| {
                             radial::label_frame(ui.style()).show(ui, |ui| {
                                 ui.set_max_width(280.0);
-                                theme::problem(ui, e);
+                                crate::ui::notice(ui, crate::ui::Status::Warning, e);
                             });
                         });
                     }
@@ -4965,9 +5103,9 @@ impl eframe::App for App {
             match o {
                 traces_ui::Out::Fetch(c) => self.run_fetched(c),
                 traces_ui::Out::SignIn => {
-                    if let Some(a) = account.as_ref() {
-                        self.sign_in_for(a.server(), mapache_io::osm_auth::scopes_adding(&a.permissions, mapache_io::osm_auth::READ_GPX));
-                    }
+                    let had = account.as_ref().map(|a| a.permissions.as_slice()).unwrap_or_default();
+                    let server = account.as_ref().map_or_else(|| self.settings.server(), |a| a.server());
+                    self.sign_in_for(server, mapache_io::osm_auth::scopes_keeping(had, mapache_io::osm_auth::READ_GPX));
                 }
             }
         }
@@ -5118,8 +5256,8 @@ impl eframe::App for App {
         let account = self.upload_account();
         match self.changesets.ui(&self.editor, &ctx, &server, account.as_ref()) {
             Some(changesets_ui::Ask::SignInForComments) => {
-                let notes = account.as_ref().is_some_and(|a| a.can("allow_write_notes"));
-                self.sign_in_for(server.clone(), if notes { mapache_io::osm_auth::SCOPES_ALL } else { mapache_io::osm_auth::SCOPES_WITH_COMMENTS }.to_string());
+                let had = account.as_ref().map(|a| a.permissions.as_slice()).unwrap_or_default();
+                self.sign_in_for(server.clone(), mapache_io::osm_auth::scopes_keeping(had, mapache_io::osm_auth::SCOPES_WITH_COMMENTS));
             }
             Some(changesets_ui::Ask::Frame(b)) => self.zoom_target = Some(b),
             Some(changesets_ui::Ask::UploadInto(id)) => {
@@ -5217,6 +5355,7 @@ impl eframe::App for App {
                 drag_pans: self.map.drag_pans,
                 pad_pans: self.map.pad_pans,
                 scroll_reversed: self.map.scroll_reversed,
+                far_drag: (!self.settings.far_drag_never, self.settings.far_drag_m.unwrap_or(map::FAR_DRAG_M)),
                 overpass: &self.settings.overpass,
                 overpass_fallback: !self.settings.overpass_no_fallback,
                 start_imagery: self.settings.start_imagery(),
@@ -5261,6 +5400,12 @@ impl eframe::App for App {
                     settings_ui::Out::SetDragPans(on) => {
                         self.map.drag_pans = on;
                         self.settings.empty_drag = if on { "pan".into() } else { String::new() };
+                        self.save_settings();
+                    }
+                    settings_ui::Out::SetFarDrag(on, meters) => {
+                        self.settings.far_drag_never = !on;
+                        self.settings.far_drag_m = (meters != map::FAR_DRAG_M).then_some(meters);
+                        self.map.far_drag = on.then_some(meters);
                         self.save_settings();
                     }
                     settings_ui::Out::SetScrollReversed(on) => {
@@ -5529,12 +5674,13 @@ impl eframe::App for App {
                 self.query_win.text = text;
                 self.query_win.show();
             }
+            Some(Pick::Refused(why)) => self.set_status(why),
             None => {}
         }
 
         if let (Some(_), Some((_, Err(e))), false) = (&hovered_tool, &self.preview, column_hover || radial_why) {
             egui::Tooltip::always_open(ctx.clone(), egui::LayerId::background(), egui::Id::unique("preview_err"), egui::PopupAnchor::Pointer).show(|ui| {
-                crate::theme::problem(ui, e);
+                crate::ui::notice(ui, crate::ui::Status::Warning, e);
             });
         }
         if self.debug.hover_tool.is_some() {
@@ -5549,7 +5695,17 @@ impl eframe::App for App {
             ctx.request_repaint();
         }
         for c in calls {
+            let drawn = (matches!(c.action.as_str(), "draw.way" | "draw.node") && c.params.get("tags").is_none()).then(|| self.editor.layer().map(|l| l.selection_version()));
             self.run(c);
+            if let Some(before) = drawn
+                && let Some(l) = self.editor.layer()
+                && before != Some(l.selection_version())
+                && let [p] = l.selection()[..]
+                && l.ds.tags(p).is_empty()
+            {
+                self.show_right = true;
+                self.props.open_type_search(&self.editor);
+            }
         }
         for id in app_cmds {
             self.run_app_command(id);
@@ -5578,6 +5734,7 @@ impl eframe::App for App {
         self.quit_guard(&ctx);
         self.reset_guard(&ctx);
         self.merge_guard(&ctx);
+        self.far_drag_guard(&ctx);
         self.mode_guard(&ctx);
         self.link_choice_guard(&ctx);
         let copied = ctx.output(|o| o.commands.iter().rev().find_map(|c| if let egui::OutputCommand::CopyText(t) = c { Some(t.clone()) } else { None }));
@@ -5698,6 +5855,7 @@ struct LastTool {
     step: usize,
     version: u64,
     at: Option<egui::Pos2>,
+    applied: bool,
 }
 
 impl LastTool {
@@ -5760,7 +5918,7 @@ mod another_selection_tests {
         let c = Prim::Node(b.node(0.0, 0.001, &[]));
         let mut l = mapache_editor::Layer::new("data", b.done(), None);
         l.select(vec![a]);
-        let last = LastTool { id: "extend".into(), params: Value::Null, limits: Vec::new(), selection: Vec::new(), layer: l.uid, step: l.history.len_done(), version: l.selection_version(), at: None };
+        let last = LastTool { id: "extend".into(), params: Value::Null, limits: Vec::new(), selection: Vec::new(), layer: l.uid, step: l.history.len_done(), version: l.selection_version(), at: None, applied: true };
         assert!(last.current(&l));
         l.select(vec![a]);
         assert!(last.current(&l), "the same selection");

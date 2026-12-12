@@ -18,6 +18,7 @@ pub enum StartOut {
     ShowAtStart(bool),
     Settings(&'static str),
     Url(String),
+    App(&'static str),
 }
 
 pub struct StartState<'a> {
@@ -95,8 +96,8 @@ impl StartWindow {
     }
 
     fn tip_box(&mut self, ui: &mut egui::Ui) {
-        theme::block_frame(ui).inner_margin(theme::MARGIN).show(ui, |ui| {
-            ui.set_width(ui.available_width());
+        let frame = theme::block_frame(ui).inner_margin(theme::MARGIN);
+        theme::block_in(ui, frame, |ui| {
             ui.horizontal(|ui| {
                 ui.label(theme::strong(icons::with("lightbulb", tr("Tip")), theme::size::TITLE));
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
@@ -144,7 +145,7 @@ fn header(ui: &mut egui::Ui, st: &StartState, logo: &egui::TextureHandle, out: &
     if let Some(host) = &st.dev_server {
         ui.add_space(theme::space::S);
         ui.horizontal_wrapped(|ui| {
-            ui.label(egui::RichText::new(icons::with("flask-conical", &trf("Development server. What you upload goes to {host}, for trying things out, not to OpenStreetMap.", &[("host", host)]))).color(theme::warning(ui)));
+            ui.label(egui::RichText::new(icons::with("flask-conical", &trf("Development server. What you upload goes to {host}", &[("host", host)]))).color(theme::warning(ui)));
             if ui.link(tr("Change")).clicked() {
                 out.push(StartOut::Settings("services"));
             }
@@ -219,7 +220,9 @@ fn recent_files(ui: &mut egui::Ui, list: &[Recent], out: &mut Vec<StartOut>) {
     });
     ui.add_space(theme::space::M);
     if list.is_empty() {
-        ui.label(theme::hint(tr("Files and sessions you open or save show here.")));
+        if ui.button(icons::with("folder-open", tr("Open…"))).clicked() {
+            out.push(StartOut::App("app.open_dialog"));
+        }
         return;
     }
     for r in list.iter().take(8) {
@@ -247,7 +250,9 @@ fn recent_downloads(ui: &mut egui::Ui, list: &[RecentDownload], out: &mut Vec<St
     });
     ui.add_space(theme::space::M);
     if list.is_empty() {
-        ui.label(theme::hint(tr("Areas and queries you download show here, to download them again.")));
+        if ui.button(icons::with("cloud-download", tr("Download Area…"))).clicked() {
+            out.push(StartOut::App("app.download_area"));
+        }
         return;
     }
     for d in list.iter().take(8) {

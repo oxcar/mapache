@@ -1,4 +1,4 @@
-use eframe::egui::{self, RichText};
+use eframe::egui;
 use mapache_core::{DataSet, Prim};
 use mapache_editor::ActionCall;
 
@@ -69,7 +69,7 @@ pub fn rating_picker(ui: &mut egui::Ui, rating: &mut Option<(String, String)>) {
     let current = rating.as_ref().and_then(|(pk, pr)| choices.iter().find(|(a, b, _)| a == pk && b == pr)).map(|x| x.2.clone()).unwrap_or_else(|| tr("Nobody").to_string());
     ui.horizontal(|ui| {
         ui.label(tr("Accessibility for"));
-        egui::ComboBox::from_id_salt("onto_rating").selected_text(current).show_ui(ui, |ui| {
+        egui::ComboBox::from_id_salt("onto_rating").selected_text(current).width(ui.available_width()).truncate().show_ui(ui, |ui| {
             if ui.selectable_label(rating.is_none(), tr("Nobody")).clicked() {
                 *rating = None;
             }
@@ -86,13 +86,6 @@ pub fn rating_picker(ui: &mut egui::Ui, rating: &mut Option<(String, String)>) {
     let Some((pk, _)) = rating.as_ref() else { return };
     let Some(a) = packs.iter().find(|c| c.id() == pk).and_then(|c| c.assessment.as_ref()) else { return };
     ui.indent("rating_legend", |ui| {
-        ui.horizontal_wrapped(|ui| {
-            ui.spacing_mut().item_spacing = egui::Vec2::new(crate::theme::space::S, crate::theme::space::XS);
-            let small = crate::theme::size::SMALL;
-            for l in a.levels.iter().filter(|l| l.level > 0) {
-                ui.label(RichText::new("■").color(colour(&l.colour)).size(small));
-                ui.label(RichText::new(l.label.get(&lang).unwrap_or_default()).size(small).weak());
-            }
-        });
+        crate::ui::legend(ui, a.levels.iter().filter(|l| l.level > 0).map(|l| (colour(&l.colour), l.label.get(&lang).unwrap_or_default().to_string())));
     });
 }

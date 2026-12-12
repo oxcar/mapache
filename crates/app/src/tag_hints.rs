@@ -213,21 +213,37 @@ impl TagHints {
     }
 
     pub fn values(&mut self, ctx: &egui::Context, key: &str) -> Vec<Used> {
-        if !self.on || key.trim().is_empty() {
+        if key.trim().is_empty() {
+            return Vec::new();
+        }
+        let k = key.to_string();
+        self.lookup(ctx, key.to_string(), move || mapache_io::taginfo::values(&k, VALUES))
+    }
+
+    pub fn roles(&mut self, ctx: &egui::Context, rtype: &str) -> Vec<Used> {
+        if rtype.trim().is_empty() {
+            return Vec::new();
+        }
+        let t = rtype.to_string();
+        self.lookup(ctx, format!("\nroles {rtype}"), move || mapache_io::taginfo::roles(&t, VALUES))
+    }
+
+    fn lookup(&mut self, ctx: &egui::Context, id: String, fetch: impl FnOnce() -> Result<Vec<Used>, String> + Send + 'static) -> Vec<Used> {
+        if !self.on {
             return Vec::new();
         }
         self.receive();
-        if !self.values.contains_key(key) {
-            let fresh = self.disk().values.get(key).filter(|(at, _)| crate::cache::fresh(*at)).map(|(_, v)| v.clone());
+        if !self.values.contains_key(&id) {
+            let fresh = self.disk().values.get(&id).filter(|(at, _)| crate::cache::fresh(*at)).map(|(_, v)| v.clone());
             if let Some(v) = fresh {
-                self.values.insert(key.to_string(), Some(v));
+                self.values.insert(id.clone(), Some(v));
             } else {
-                self.values.insert(key.to_string(), None);
-                let key = key.to_string();
-                crate::loader::reply(&self.tx, ctx, move || Msg::Values(key.clone(), mapache_io::taginfo::values(&key, VALUES)));
+                self.values.insert(id.clone(), None);
+                let asked = id.clone();
+                crate::loader::reply(&self.tx, ctx, move || Msg::Values(asked, fetch()));
             }
         }
-        self.values.get(key).cloned().flatten().unwrap_or_default()
+        self.values.get(&id).cloned().flatten().unwrap_or_default()
     }
 
     pub fn keys(&mut self, ctx: &egui::Context, typed: &str) -> Vec<Used> {

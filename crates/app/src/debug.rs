@@ -10,6 +10,15 @@ pub fn unattended() -> bool {
     set("MAPACHE_SCREENSHOT")
 }
 
+pub fn window_at() -> Option<[f32; 2]> {
+    let v = std::env::var("MAPACHE_WINDOW_AT").ok().filter(|v| !v.is_empty())?;
+    let xy: Vec<f32> = v.split(',').filter_map(|n| n.trim().parse().ok()).collect();
+    match xy[..] {
+        [x, y] => Some([x, y]),
+        _ => panic!("MAPACHE_WINDOW_AT is x,y"),
+    }
+}
+
 pub fn menu_log() -> bool {
     static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
     *ON.get_or_init(|| std::env::var_os("MAPACHE_DEBUG_MENU").is_some_and(|v| !v.is_empty()))

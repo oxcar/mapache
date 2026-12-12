@@ -243,13 +243,12 @@ pub const REDIRECT_URI: &str = "http://127.0.0.1:8765/callback";
 pub const SCOPES: &str = "read_prefs write_api";
 pub const SCOPES_WITH_NOTES: &str = "read_prefs write_api write_notes";
 pub const SCOPES_WITH_COMMENTS: &str = "read_prefs write_api write_changeset_comments";
-pub const SCOPES_ALL: &str = "read_prefs write_api write_notes write_changeset_comments";
 pub const READ_GPX: &str = "read_gpx";
 
-pub fn scopes_adding(permissions: &[String], scope: &str) -> String {
+pub fn scopes_keeping(permissions: &[String], scopes: &str) -> String {
     let mut out: Vec<&str> = SCOPES.split(' ').collect();
-    for p in permissions.iter().filter_map(|p| p.strip_prefix("allow_")).chain([scope]) {
-        if !out.contains(&p) {
+    for p in permissions.iter().filter_map(|p| p.strip_prefix("allow_")).chain(scopes.split(' ')) {
+        if !p.is_empty() && !out.contains(&p) {
             out.push(p);
         }
     }
@@ -506,8 +505,9 @@ mod tests {
     #[test]
     fn scopes_added_keep_the_others() {
         let had = vec!["allow_read_prefs".to_string(), "allow_write_api".into(), "allow_write_notes".into()];
-        assert_eq!(scopes_adding(&had, READ_GPX), "read_prefs write_api write_notes read_gpx");
-        assert_eq!(scopes_adding(&[], READ_GPX), "read_prefs write_api read_gpx");
+        assert_eq!(scopes_keeping(&had, READ_GPX), "read_prefs write_api write_notes read_gpx");
+        assert_eq!(scopes_keeping(&[], READ_GPX), "read_prefs write_api read_gpx");
+        assert_eq!(scopes_keeping(&had, SCOPES_WITH_COMMENTS), "read_prefs write_api write_notes write_changeset_comments");
     }
 
     #[test]

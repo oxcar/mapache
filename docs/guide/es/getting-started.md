@@ -9,7 +9,10 @@ todavía tiene detalles por pulir. Si algo falla, cuéntamelo en un
 > [!NOTE]
 > Al empezar, Mapache se conecta al **servidor de desarrollo de OSM** —un
 > entorno de pruebas con datos de ejemplo—, así que nada de lo que hagas
-> llega a openstreetmap.org. Cuando quieras trabajar con datos reales,
+> llega a openstreetmap.org. Tiene sus propias cuentas: para subir
+> cambios ahí, crea una en
+> [master.apis.dev.openstreetmap.org](https://master.apis.dev.openstreetmap.org/user/new)
+> (tu cuenta de openstreetmap.org no sirve ahí). Cuando quieras trabajar con datos reales,
 > añade tu cuenta de openstreetmap.org en **Ajustes → Servicios** y
 > selecciónala.
 
@@ -48,12 +51,14 @@ Al abrir Mapache, la **ventana de inicio** te ayuda a retomar el trabajo:
   puedes recuperar o descartar sus cambios sin guardar.
 - **Seguir donde lo dejaste**: vuelve a abrir tus archivos y descarga de
   nuevo las mismas zonas con datos frescos, restaurando las imágenes de
-  fondo y la vista del mapa.
+  fondo. El mapa siempre se abre donde lo dejaste, haya trabajo que
+  retomar o no.
 - **Archivos, sesiones y descargas recientes**: abre archivos locales,
   sesiones guardadas (archivos `.mapache` que reúnen todas las capas,
   ediciones, imágenes y vista en un solo archivo) o vuelve a descargar
   una zona reciente con un clic. Cada servidor guarda su propio
-  historial.
+  historial. Mientras las listas siguen vacías, **Abrir…** y **Descargar
+  área…** te ayudan a empezar.
 - **Novedades y consejos**: la primera vez que abres una versión nueva te
   muestra los cambios, incluye un consejo breve y te avisa si tus subidas
   apuntan al servidor de desarrollo (o a otro mapa).

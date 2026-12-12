@@ -66,16 +66,28 @@ created, modified, and deleted object, highlights them on the map, shows
 the validator's verdict (errors block uploading), and suggests a
 changeset comment. Under **Source**, it suggests imagery layers that
 were visible while you edited (excluding maps rendered from OSM data) —
-click any to add it.
+click any to add it. **Recent**, under the comment, the source, and the
+tags, offers the last ten you uploaded with on that server; nothing is
+filled in until you pick one.
 
 - **Inspecting changes**: hover over a modified object in **Review &
   Upload** or the **Changes to upload** tab to preview the exact diff on
   the map: its previous geometry (dashed), added vertices (green),
   removed vertices (red `✕`), and moved vertices (orange, with a line
   from their previous position).
-- **Partial uploads and `.osc` export**: **File → Upload Selection…**
-  uploads only the changes for the currently selected objects. **Export
-  .osc…** saves the pending changes to a file instead of uploading. If
+- **Reverting one object**: the arrow at the right of its row (shown
+  under the pointer) puts it back as it was loaded, leaving nothing of it
+  to upload, without undoing what you did after it. It is there when
+  only its tags or its place changed (a way: its tags and the untagged
+  vertices that moved), in this session: not for a way whose vertices
+  were added or removed, a relation whose members changed, new or
+  deleted objects, or changes from a recovered session. **Undo** brings
+  the change back.
+- **All changes go together**: an upload sends every pending change of
+  the layer, so an edit that touched several objects (a split, a join)
+  never reaches the map half done. To keep unrelated work in separate
+  changesets, upload after each piece of work.
+- **`.osc` export**: **Export .osc…** saves the pending changes to a file instead of uploading. If
   you open a file from another editor that does not specify which server
   its objects came from, click **Check it against** to verify those
   objects and versions on the target server before uploading.

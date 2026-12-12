@@ -14,6 +14,9 @@ impl Changes {
     pub fn len(&self) -> usize {
         self.created.len() + self.modified.len() + self.deleted.len()
     }
+    pub fn all(&self) -> impl Iterator<Item = Prim> + '_ {
+        self.created.iter().chain(&self.modified).chain(&self.deleted).copied()
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -72,27 +75,6 @@ impl DataSet {
         ordered.reverse();
         for (slot, r) in c.deleted[..rels].iter_mut().zip(ordered) {
             *slot = Prim::Relation(r);
-        }
-        c
-    }
-
-    pub fn changes_of(&self, prims: impl IntoIterator<Item = Prim>) -> Changes {
-        let mut need = std::collections::HashSet::new();
-        let mut stack: Vec<Prim> = prims.into_iter().collect();
-        while let Some(p) = stack.pop() {
-            if !need.insert(p) {
-                continue;
-            }
-            let new = |q: &Prim| self.meta(*q).is_new() && !need.contains(q);
-            match p {
-                Prim::Way(w) => stack.extend(self.way(w).nodes.iter().map(|&n| Prim::Node(n)).filter(new)),
-                Prim::Relation(r) => stack.extend(self.relation(r).members.iter().map(|m| m.prim).filter(new)),
-                Prim::Node(_) => {}
-            }
-        }
-        let mut c = self.changes();
-        for list in [&mut c.created, &mut c.modified, &mut c.deleted] {
-            list.retain(|p| need.contains(p));
         }
         c
     }
@@ -276,34 +258,5 @@ mod tests {
             ds.changes().deleted,
             vec![Prim::Relation(top), Prim::Relation(parent), Prim::Relation(child), Prim::Way(w), Prim::Node(a)]
         );
-    }
-
-    #[test]
-    fn changes_of_a_selection_bring_the_new_objects_they_need() {
-        let mut ds = DataSet::new();
-        let m = |id| Meta { id, version: 1, ..Default::default() };
-        let a = ds.load_node(m(1), Tags::default(), LatLon::from_degrees(0.0, 0.0));
-        let b = ds.load_node(m(2), Tags::default(), LatLon::from_degrees(0.0, 0.001));
-        let w = ds.load_way(m(10), Tags::default(), vec![a, b]);
-        ds.finish_load();
-
-        let c = ds.alloc_node(LatLon::from_degrees(0.001, 0.0));
-        let (d, e) = (ds.alloc_node(LatLon::from_degrees(0.002, 0.0)), ds.alloc_node(LatLon::from_degrees(0.002, 0.001)));
-        let other = ds.alloc_way();
-        ds.apply_all(vec![
-            ds.create_edit(Prim::Node(c)),
-            Edit::WayNodes { way: w, nodes: vec![a, b, c] },
-            Edit::Coord { node: a, coord: LatLon::from_degrees(0.0, 0.0001) },
-            ds.create_edit(Prim::Node(d)),
-            ds.create_edit(Prim::Node(e)),
-            ds.create_edit(Prim::Way(other)),
-            Edit::WayNodes { way: other, nodes: vec![d, e] },
-        ]);
-        let only = ds.changes_of([Prim::Way(w)]);
-        assert_eq!(only.created, vec![Prim::Node(c)], "the way's new node comes along, the moved one doesn't");
-        assert_eq!(only.modified, vec![Prim::Way(w)]);
-        let drawn = ds.changes_of([Prim::Way(other)]);
-        assert_eq!(drawn.created, vec![Prim::Node(d), Prim::Node(e), Prim::Way(other)]);
-        assert!(ds.changes_of([Prim::Node(b)]).is_empty(), "an unchanged object adds nothing");
     }
 }
