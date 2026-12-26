@@ -268,6 +268,7 @@ pub struct MapView {
     pub frame_ms: f32,
     detail: FxHashMap<u64, mapache_render::Detail>,
     pub radial_at: Option<Pos2>,
+    pub next_asked: bool,
     pub photos: Vec<(LatLon, Option<f32>, Color32, bool)>,
     pub photo_clicked: Option<usize>,
     pub notes: Vec<(i64, LatLon, bool)>,
@@ -373,6 +374,7 @@ impl Default for MapView {
             frame_ms: 0.0,
             detail: FxHashMap::default(),
             radial_at: None,
+            next_asked: false,
             change_overlay: None,
             deleted: None,
             marks: Vec::new(),
@@ -797,11 +799,40 @@ impl MapView {
         }
     }
 
-    pub fn pick(&self, ds: &DataSet, p: Pos2, skip: &FxHashSet<NodeIdx>) -> Option<Hit> {
+    fn reach(&self, p: Pos2) -> BBox {
         let w = self.to_world(p);
         let r = PICK_PX as f64 * self.scale;
-        let b = BBox::around([EastNorth::new(w.x - r, w.y - r), EastNorth::new(w.x + r, w.y + r)].map(LatLon::from_en));
-        let vertices = self.shows_vertices();
+        BBox::around([EastNorth::new(w.x - r, w.y - r), EastNorth::new(w.x + r, w.y + r)].map(LatLon::from_en))
+    }
+
+    fn node_pickable(&self, ds: &DataSet, n: NodeIdx) -> bool {
+        (self.shows_vertices() || ds.is_standalone(n) || !ds.node(n).tags.is_empty()) && self.look.filters.pickable(ds, Prim::Node(n))
+    }
+
+    pub fn all_at(&self, ds: &DataSet, p: Pos2) -> Vec<Prim> {
+        if self.grid_cell_at(p).is_some() {
+            return Vec::new();
+        }
+        let b = self.reach(p);
+        let near = |mut found: Vec<(f32, Prim)>| {
+            found.retain(|(d, _)| *d <= PICK_PX);
+            found.sort_by_key(|&(d, p)| (d.round() as i32, p));
+            found.into_iter().map(|(_, p)| p)
+        };
+        let nodes = ds.nodes_in(&b).into_iter().filter(|&n| self.node_pickable(ds, n)).map(|n| (self.screen(ds, n).distance(p), Prim::Node(n))).collect();
+        let to_way = |w: WayIdx| ds.way(w).nodes.windows(2).map(|s| seg_dist(p, self.screen(ds, s[0]), self.screen(ds, s[1])).0).fold(f32::INFINITY, f32::min);
+        let ways = ds.ways_in(&b).into_iter().filter(|&w| self.look.filters.pickable(ds, Prim::Way(w))).map(|w| (to_way(w), Prim::Way(w))).collect();
+        let mut all: Vec<Prim> = near(nodes).chain(near(ways)).collect();
+        for a in self.areas_at(ds, p) {
+            if !all.contains(&a) {
+                all.push(a);
+            }
+        }
+        all
+    }
+
+    pub fn pick(&self, ds: &DataSet, p: Pos2, skip: &FxHashSet<NodeIdx>) -> Option<Hit> {
+        let b = self.reach(p);
         let filters = &self.look.filters;
         let preferred_node = |n: NodeIdx| self.prefer.contains(&Prim::Node(n)) || ds.ways_of(n).any(|w| self.prefer.contains(&Prim::Way(w)));
         let (mut best_node, mut pref_node): (Option<(f32, NodeIdx)>, Option<(f32, NodeIdx)>) = (None, None);
@@ -809,8 +840,7 @@ impl MapView {
             if skip.contains(&n) {
                 continue;
             }
-            let visible = vertices || ds.is_standalone(n) || !ds.node(n).tags.is_empty();
-            if !visible || !filters.pickable(ds, Prim::Node(n)) {
+            if !self.node_pickable(ds, n) {
                 continue;
             }
             let d = self.screen(ds, n).distance(p);
@@ -856,9 +886,13 @@ impl MapView {
     }
 
     fn area_at(&self, ds: &DataSet, p: Pos2) -> Option<Prim> {
+        self.areas_at(ds, p).first().copied()
+    }
+
+    fn areas_at(&self, ds: &DataSet, p: Pos2) -> Vec<Prim> {
         let ll = LatLon::from_en(self.to_world(p));
         let filters = &self.look.filters;
-        let mut best: Option<(f64, Prim)> = None;
+        let mut found: Vec<(f64, Prim)> = Vec::new();
         let mut seen = FxHashSet::default();
         for w in ds.ways_in(&BBox::point(ll)) {
             if !ds.way(w).is_closed() {
@@ -876,12 +910,11 @@ impl MapView {
                     continue;
                 }
                 let size: f64 = mapache_core::multipolygon::area_polygons(ds, a).iter().map(|(outer, _)| mapache_core::measure::ring_area(ds, outer).abs()).sum();
-                if best.is_none_or(|(b, _)| size < b) {
-                    best = Some((size, a));
-                }
+                found.push((size, a));
             }
         }
-        best.map(|(_, a)| a)
+        found.sort_by(|a, b| a.0.total_cmp(&b.0));
+        found.into_iter().map(|(_, a)| a).collect()
     }
 
     pub fn ui(
@@ -1268,6 +1301,10 @@ impl MapView {
                 out.push(select(ds, &[h.prim()]));
             }
             self.radial_at = pointer.or(response.interact_pointer_pos());
+        }
+
+        if response.middle_clicked() {
+            self.next_asked = true;
         }
 
         if response.drag_started_by(egui::PointerButton::Primary) && self.drawing.is_some() && self.drag_pans {
@@ -4399,6 +4436,26 @@ mod slide_tests {
             assert!(matches!(m.pick(&ds, at, &FxHashSet::default()), Some(Hit::Node(x)) if x == n), "scale {scale}, way selected");
             m.prefer.clear();
         }
+    }
+
+    #[test]
+    fn everything_under_the_pointer_is_found() {
+        let mut b = mapache_core::testkit::Builder::new();
+        let ring: Vec<NodeIdx> = [(-0.004, -0.004), (-0.004, 0.004), (0.004, 0.004), (0.004, -0.004)].iter().map(|&(la, lo)| b.point(la, lo)).collect();
+        let park = b.way(&[ring.clone(), vec![ring[0]]].concat(), &[("leisure", "park")]);
+        let (a, c, d) = (b.point(0.0, -0.002), b.point(0.0, 0.0), b.point(0.0, 0.002));
+        let road = b.way(&[a, c, d], &[("highway", "tertiary")]);
+        let over = b.way(&[d, c, a], &[("highway", "tertiary")]);
+        let ds = b.done();
+        let mut m = MapView { rect: Rect::from_min_size(Pos2::ZERO, Vec2::new(800.0, 600.0)), scale: 1.0, ..Default::default() };
+        let at = |m: &MapView, lon: f64| m.to_screen(LatLon::from_degrees(0.0, lon).project());
+        let (road, over, park) = (Prim::Way(road), Prim::Way(over), Prim::Way(park));
+        assert_eq!(m.all_at(&ds, at(&m, 0.001)), [road, over, park]);
+        assert_eq!(m.all_at(&ds, at(&m, 0.0)), [Prim::Node(c), road, over, park], "with the node they share");
+        assert_eq!(m.all_at(&ds, at(&m, 0.003)), [park]);
+        assert!(m.all_at(&ds, at(&m, 0.01)).is_empty());
+        m.prefer = [over].into_iter().collect();
+        assert_eq!(m.all_at(&ds, at(&m, 0.001)), [road, over, park]);
     }
 
     #[test]

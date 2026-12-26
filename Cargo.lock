@@ -2635,6 +2635,7 @@ dependencies = [
  "mapache-core",
  "mapache-editor",
  "mapache-io",
+ "mapache-mapcss",
  "mapache-mcp",
  "mapache-mod-analysis",
  "mapache-mod-brands",

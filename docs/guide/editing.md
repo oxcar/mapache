@@ -93,6 +93,7 @@ icons). It stays open while you type.
 | --- | --- |
 | Click / `⇧` + click | Select / add to the selection |
 | Click inside an area, away from its outline | Select the smallest area there (dragging there still acts as on empty map) |
+| `S` / `⇧S`, or middle click | Select the next / previous of the objects under the pointer (see below) |
 | Drag on an object | Move it (or the entire selection) |
 | Drag on empty map | Box select, or pan (see below) |
 | `⇧` + drag / `Alt` + drag (`⌥` on macOS) on empty map | Box select adding to selection / lasso select |
@@ -106,6 +107,15 @@ icons). It stays open while you type.
 | `Ctrl+Alt+Z` / `⌥⌘Z` and `Ctrl+Alt+⇧+Z` / `⌥⇧⌘Z` | Previous / next selection |
 | `⇧L` | Select connected pieces |
 | `Delete` / `Backspace` | Delete the selection |
+
+**Objects on top of one another** (two ways along the same nodes, a
+point over a way): with the pointer on them, press `S` to select the next
+one, `⇧S` to go back, or middle-click, which goes to the next too. A list
+beside the pointer shows them all, with the selected one marked: nodes
+first, then ways, then the areas you are inside, the smallest first.
+Point at a row to see its object on the map, click it to select it, or
+`⇧` + click to add it to the selection. `Esc`, a click elsewhere or
+moving the map closes the list and keeps the selection.
 
 Mapache remembers each layer's recent selections, so one lost to a
 stray click or `Esc` comes back with **Edit → Previous Selection**. A
@@ -264,6 +274,11 @@ See [Keyboard shortcuts](shortcuts.md) for the complete reference.
   `key=value` lines from another app paste the same way. Pasting adds
   missing tags and replaces values of existing keys without removing
   other keys.
+- **Values that differ**: with several objects selected, a tag they don't
+  all have alike shows `‹mixed›`. Click it to list the values the
+  selected objects have, each with how many have it (`1 of 18`), and
+  pick one to set it on all of them. As you type, their values come
+  first, then the usual suggestions.
 - **Find and Replace in Tags (`Ctrl+⇧+F` / `⇧⌘F`)**: search and replace
   keys or values across the selection or layer, with regular expression
   support (`$1` for capture groups; leaving the replacement empty
@@ -274,6 +289,13 @@ See [Keyboard shortcuts](shortcuts.md) for the complete reference.
 - **Connecting**: Join at crossings (`⇧J`), Extend to next way (`X`),
   Trim overshoot (`⇧T`), Connect loose ends, Merge nodes (`M`),
   Disconnect (`G`).
+- **Disconnect** frees the selected nodes from all their ways: each way
+  gets a new node in the same place, so none changes shape, and the
+  freed node keeps its tags, relations and history. Select one or more
+  ways with the node (`⇧` + click) to disconnect it only from those. A
+  node with no tags and in no relation stays in one of its ways, so no
+  empty point is left behind. With several nodes selected, it's offered
+  only when all of them can be disconnected.
 - **Shapes**: Orthogonalize (`Q`), Round corners, Align in line (`L`),
   Align in circle (`O`), Parallel way, Simplify way (`⇧Y`), Rotate,
   Scale, Mirror horizontally and vertically, Create circle, Extrude,

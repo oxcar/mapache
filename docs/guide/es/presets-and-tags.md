@@ -95,6 +95,12 @@ Haz clic en el título de cualquier sección del panel derecho (**Campos**,
 módulos) para plegarla o desplegarla. Arrastra el asa a la derecha del
 título para reordenarlas; tu disposición se guarda automáticamente.
 
+**Idiomas**: los preajustes de iD, sus campos y sus palabras de búsqueda
+están en todos los idiomas de la interfaz (**Ajustes → General →
+Idioma**). Lo que los traductores de iD aún no han hecho se muestra en
+inglés, y las palabras en inglés encuentran un preajuste en cualquier
+idioma.
+
 **Preajustes de JOSM**: los preajustes activos proceden de los packs
 activados en **Ajustes → Packs** (los de iD por defecto) y se listan en
 **Ajustes → Etiquetado → Preajustes**. Para cargar un archivo de

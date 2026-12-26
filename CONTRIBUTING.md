@@ -39,16 +39,18 @@ The interface strings live in [`crates/app/locales/`](crates/app/locales/),
 one file per language: `es.po` (Spanish, complete), `pt-BR.po`
 (Brazilian Portuguese), plus `de.po` (German),
 `fr.po` (French) and `it.po` (Italian), which are partial and in
-progress, and `ja.po` (Japanese), `zh-CN.po` (Simplified Chinese),
-`zh-TW.po` and `zh-HK.po` (Traditional Chinese, Taiwan and Hong Kong),
-ready to translate.
+progress, and `ja.po` (Japanese), `ru.po` (Russian), `zh-CN.po`
+(Simplified Chinese), `zh-TW.po` and `zh-HK.po` (Traditional Chinese,
+Taiwan and Hong Kong), ready to translate.
 `mapache.pot` is the template containing every English string.
 
 - Translate with [Poedit](https://poedit.net) or any text editor: each
   `msgid` is the English text, its `msgstr` the translation.
 - Keep what is in braces as it is (`{name}`, `{n}`): Mapache fills it in.
 - A text you aren't sure about can stay empty: the English one shows.
-- For a language that isn't there yet, open an issue and it will be added.
+- For a language that isn't there yet, open an issue and it will be added:
+  you get its file, with every text ready to translate. A part of it is
+  welcome too, and you can attach the file to the issue.
 
 A pull request with the translated file is welcome.
 

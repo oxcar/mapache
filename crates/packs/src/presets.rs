@@ -3,7 +3,7 @@ use std::collections::BTreeMap;
 use mapache_presets as mp;
 use serde::{Deserialize, Serialize};
 
-use crate::pack::{Pack, Text};
+use crate::pack::{more_general, Pack, Text};
 
 pub type Words = BTreeMap<String, Vec<String>>;
 
@@ -216,7 +216,7 @@ fn humanize(id: &str) -> String {
 
 fn words(w: &Words, lang: &str) -> Vec<String> {
     let mut out: Vec<String> = Vec::new();
-    for l in [lang, "en"] {
+    for l in std::iter::successors(Some(lang), |l| more_general(l)).chain(["en"]) {
         for x in w.get(l).into_iter().flatten() {
             if !out.contains(x) {
                 out.push(x.clone());
@@ -530,7 +530,7 @@ mod tests {
             };
             assert!(first.starts_with(rest), "{}: {first:?}", p.id);
             assert!(!crossing || p.more_fields[0] == "crossing_raised", "{}", p.id);
-            assert!(p.name.is_empty() || p.name == theirs.name, "{}", p.id);
+            assert!(p.name.is_empty() || p.name == theirs.name, "{}: iD's name, in every language", p.id);
         }
         for p in ids.presets.iter().filter(|p| p.fields.iter().any(|f| f == "crossing")) {
             let left = p.id.ends_with("/informal") || p.id == "railway/crossing";

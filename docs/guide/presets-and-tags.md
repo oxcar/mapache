@@ -90,6 +90,11 @@ Click any section header in the right panel (**Fields**, **Tags**,
 Drag the grip handle on the right side of a header to reorder sections;
 your layout is saved automatically.
 
+**Languages**: iD's presets, their fields and their search words come in
+every language of the interface (**Settings → General → Language**).
+What iD's translators haven't done yet shows in English, and English
+words find a preset in any language.
+
 **JOSM presets**: active presets come from the packs enabled in
 **Settings → Packs** (iD's by default) and are listed under **Settings →
 Tagging → Presets**. To load a JOSM tagging presets file (`.xml`, such

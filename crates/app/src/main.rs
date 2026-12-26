@@ -16,6 +16,7 @@ mod file_dialog;
 mod graphics;
 mod icons;
 mod styles_ui;
+mod style_files;
 mod poi;
 mod wiki_ui;
 mod wikidata;
@@ -70,6 +71,7 @@ mod crossings_ui;
 mod palette;
 mod props;
 mod radial;
+mod under_pointer;
 mod theme;
 mod ui;
 mod terrain;
@@ -193,6 +195,7 @@ enum Job {
     ImportReference(String, loader::RefMeta),
     JosmRules,
     InstallStyle(String, String, String),
+    StyleFile(style_files::Copy),
     Recover(autosave::Found),
 }
 
@@ -247,6 +250,9 @@ struct App {
     settings_win: settings_ui::SettingsWindow,
     hovered_tool: Option<String>,
     radial_shown: Option<radial::Shown>,
+    under_pointer: under_pointer::UnderPointer,
+    style_files_looked: Option<std::time::Instant>,
+    style_file_seen: Option<(String, u64)>,
     preview: Option<((String, u64, u64), Result<Command, String>)>,
     preview_asked: Option<String>,
     had_focus: bool,
@@ -457,6 +463,9 @@ impl App {
             settings_win: settings_ui::SettingsWindow::default(),
             hovered_tool: None,
             radial_shown: None,
+            under_pointer: Default::default(),
+            style_files_looked: None,
+            style_file_seen: None,
             preview: None,
             preview_asked: None,
             had_focus: false,
@@ -677,6 +686,82 @@ impl App {
         }
     }
 
+    fn read_style(&mut self, path: &str) -> Result<mapache_render::mapcss::Style, String> {
+        let src = std::fs::read_to_string(path).map_err(|e| format!("{path}: {e}"))?;
+        let s = mapache_render::mapcss::Style::parse(&src).map_err(|e| format!("{path}: {e}"))?;
+        let file = std::path::Path::new(path);
+        let images = match (file.parent(), file.file_name()) {
+            (Some(dir), Some(name)) => mapache_io::styles::images(dir, std::path::Path::new(name)).into_iter().collect(),
+            _ => Default::default(),
+        };
+        let options = self.settings.style_options.get(path).cloned().unwrap_or_default();
+        let s = s.with_images(images).with_settings(&options);
+        self.style_options.insert(format!("main:{path}"), s.settings.clone());
+        Ok(s)
+    }
+
+    fn style_file_copied(&mut self, copied: style_files::Copied) {
+        let (id, reload) = (copied.id.clone(), copied.reload);
+        let title = match style_files::keep(&mut self.settings.style_layers, copied) {
+            Ok(Some(title)) => title,
+            Ok(None) => {
+                if let Some(d) = mapache_editor::config::styles_dir() {
+                    let _ = std::fs::remove_dir_all(d.join(&id));
+                }
+                return;
+            }
+            Err(why) => {
+                self.warn(&why);
+                if !reload {
+                    self.settings_win.say("map", why);
+                }
+                return;
+            }
+        };
+        self.styles.remove(&format!("layer:{id}"));
+        self.restyle();
+        self.save_settings();
+        let _ = self.style_layer(&id);
+        let (rules, skipped) = self.style_stats.get(&id).copied().unwrap_or_default();
+        let about = [("title", &title as &dyn std::fmt::Display), ("skipped", &skipped)];
+        self.set_status(if reload {
+            i18n::trnf("Style {title} reloaded, with {n} rule ({skipped} not supported)", "Style {title} reloaded, with {n} rules ({skipped} not supported)", rules, &about)
+        } else {
+            i18n::trnf("Style {title} draws {n} rule ({skipped} not supported)", "Style {title} draws {n} rules ({skipped} not supported)", rules, &about)
+        });
+    }
+
+    fn follow_style_files(&mut self, ctx: &egui::Context) {
+        let base = Some(self.editor.view.style.clone()).filter(|s| !matches!(s.as_str(), "dark" | "light" | "wireframe"));
+        if base.is_none() && self.settings.style_layers.iter().all(|l| l.file.is_none()) {
+            return;
+        }
+        ctx.request_repaint_after(style_files::EVERY);
+        if self.style_files_looked.is_some_and(|t| t.elapsed() < style_files::EVERY) {
+            return;
+        }
+        self.style_files_looked = Some(std::time::Instant::now());
+        for copy in style_files::changed(&mut self.settings.style_layers) {
+            self.queue_job(Job::StyleFile(copy));
+        }
+        let Some(path) = base else { return };
+        let Some(at) = style_files::modified(std::path::Path::new(&path)) else { return };
+        let was = self.style_file_seen.replace((path.clone(), at));
+        if !was.is_some_and(|(p, t)| p == path && t != at) {
+            return;
+        }
+        match self.read_style(&path) {
+            Ok(s) => {
+                let (rules, skipped) = (s.rule_count(), s.skipped);
+                self.styles.insert(path.clone(), std::sync::Arc::new(s));
+                self.restyle();
+                let title = std::path::Path::new(&path).file_name().unwrap_or_default().to_string_lossy();
+                self.set_status(i18n::trnf("Style {title} reloaded, with {n} rule ({skipped} not supported)", "Style {title} reloaded, with {n} rules ({skipped} not supported)", rules, &[("title", &title), ("skipped", &skipped)]));
+            }
+            Err(e) => self.warn(e),
+        }
+    }
+
     fn restyle(&mut self) {
         self.styles.retain(|k, _| !k.contains('|'));
         self.view_version = self.view_version.wrapping_add(1_000_000);
@@ -705,17 +790,7 @@ impl App {
                     "dark" => Ok(mapache_render::mapcss::Style::dark()),
                     "light" => Ok(mapache_render::mapcss::Style::light()),
                     "wireframe" => Ok(mapache_render::mapcss::Style::wireframe()),
-                    path => std::fs::read_to_string(path).map_err(|e| format!("{path}: {e}")).and_then(|src| mapache_render::mapcss::Style::parse(&src).map_err(|e| format!("{path}: {e}"))).map(|s| {
-                        let file = std::path::Path::new(path);
-                        let images = match (file.parent(), file.file_name()) {
-                            (Some(dir), Some(name)) => mapache_io::styles::images(dir, std::path::Path::new(name)).into_iter().collect(),
-                            _ => Default::default(),
-                        };
-                        let options = self.settings.style_options.get(path).cloned().unwrap_or_default();
-                        let s = s.with_images(images).with_settings(&options);
-                        self.style_options.insert(format!("main:{path}"), s.settings.clone());
-                        s
-                    }),
+                    path => self.read_style(path),
                 };
                 parsed.map(|s| {
                     let s = std::sync::Arc::new(s);
@@ -1281,6 +1356,7 @@ impl App {
             Job::Import(url) => loader::Loading::import(url, ctx),
             Job::JosmRules => loader::Loading::josm_rules(ctx),
             Job::InstallStyle(url, id, title) => loader::Loading::install_style(url, id, title, ctx),
+            Job::StyleFile(copy) => loader::Loading::style_file(copy, ctx),
             Job::Recover(found) => {
                 let path = found.osm.clone();
                 self.recovering.push(found);
@@ -1486,13 +1562,14 @@ impl App {
             Ok(loader::Done::Imported(path)) => self.open_file(path),
             Ok(loader::Done::StyleInstalled { id, title, url }) => {
                 self.settings.style_layers.retain(|l| l.id != id);
-                self.settings.style_layers.push(mapache_editor::config::StyleLayer { id: id.clone(), title: title.clone(), url, enabled: true, options: Default::default() });
+                self.settings.style_layers.push(mapache_editor::config::StyleLayer { id: id.clone(), title: title.clone(), url, file: None, enabled: true, options: Default::default() });
                 self.styles.remove(&format!("layer:{id}"));
                 self.restyle();
                 let (rules, skipped) = self.style_stats.get(&id).copied().unwrap_or_default();
                 self.set_status(i18n::trnf("Style {title} draws {n} rule ({skipped} not supported)", "Style {title} draws {n} rules ({skipped} not supported)", rules, &[("title", &title), ("skipped", &skipped)]));
                 self.save_settings();
             }
+            Ok(loader::Done::StyleFile(copied)) => self.style_file_copied(copied),
             Ok(loader::Done::JosmRules(rules, mapcss)) => {
                 self.set_status(i18n::trnf("JOSM's rules are now a pack of {n} rule, and {mapcss} more run as MapCSS (Settings → Packs)", "JOSM's rules are now a pack of {n} rules, and {mapcss} more run as MapCSS (Settings → Packs)", rules, &[("mapcss", &mapcss)]));
                 self.after_rules_change();
@@ -1660,6 +1737,7 @@ impl App {
 
     fn install_pack(&mut self, params: Value) {
         self.pack_install_url = params["url"].as_str().map(str::to_string);
+        self.settings_win.said = None;
         let (tx, rx) = std::sync::mpsc::channel();
         let ctx = self.ctx.clone();
         match mapache_packs::manage::install_in_background(params, move |r| {
@@ -1716,10 +1794,14 @@ impl App {
                 let id = v["id"].as_str().unwrap_or_default().to_string();
                 let classes = v["classes"].as_u64().unwrap_or(0) as usize;
                 let rules = v["rules"].as_u64().unwrap_or(0) as usize;
+                let presets = v["presets"].as_u64().unwrap_or(0) as usize;
                 let skipped = v["report"].as_array().map_or(0, Vec::len);
+                let draws_too = v["report"].as_array().is_some_and(|r| r.iter().any(|x| x == mapache_validator::mapcss_pack::DRAWS_TOO));
                 let reloaded = v["reloaded"] == true;
                 let mut msg = match (classes, reloaded) {
                     _ if v["restored"] == true => i18n::trf("{id} restored", &[("id", &id)]),
+                    (0, true) if rules == 0 && presets > 0 => i18n::trnf("{id} reloaded, with {n} preset", "{id} reloaded, with {n} presets", presets, &[("id", &id)]),
+                    (0, false) if rules == 0 && presets > 0 => i18n::trnf("{id} installed, with {n} preset", "{id} installed, with {n} presets", presets, &[("id", &id)]),
                     (0, true) => i18n::trnf("{id} reloaded, with {n} rule", "{id} reloaded, with {n} rules", rules, &[("id", &id)]),
                     (0, false) => i18n::trnf("{id} installed, with {n} rule", "{id} installed, with {n} rules", rules, &[("id", &id)]),
                     (n, true) => i18n::trnf("{id} reloaded, with {n} class", "{id} reloaded, with {n} classes", n, &[("id", &id)]),
@@ -1729,12 +1811,20 @@ impl App {
                     msg = format!("{msg} · {}", i18n::trn("{n} note on its conversion", "{n} notes on its conversion", skipped));
                 }
                 self.set_status(msg);
+                if draws_too && !reloaded {
+                    self.settings_win.say("packs", tr("Its validation rules were added. The file also has a map style, which wasn't: add it in Settings → Map → Style layers too.").into());
+                }
                 self.editor.packs_changed();
                 self.editor.invalidate_issues();
                 self.props.refresh_inspectors();
             }
             Err(e) => match (self.pack_install_url.take(), mapache_packs::manage::needs_acceptance_of(&e)) {
                 (Some(url), Some((id, licence))) => self.settings_win.ask_licence(url, id, licence),
+                _ if e.ends_with(mapache_validator::mapcss_pack::IS_STYLE) => {
+                    let why = tr("This file is a map style, not validation rules. Add it in Settings → Map → Style layers.");
+                    self.warn(why);
+                    self.settings_win.say("packs", why.into());
+                }
                 _ => self.warn(e),
             },
         }
@@ -2498,6 +2588,17 @@ impl App {
         }
     }
 
+    fn select_under_pointer(&mut self, forward: bool) {
+        if self.map.is_drawing() {
+            return;
+        }
+        let Some(l) = self.editor.layer() else { return };
+        let at = self.map.hover_ll.map(|ll| self.map.to_screen(ll.project()));
+        if let Some(call) = self.under_pointer.next(l, at, forward, |p| self.map.all_at(&l.ds, p)) {
+            self.run(call);
+        }
+    }
+
     fn run_app_command(&mut self, id: &str) {
         match id {
             "app.cycle_imagery" => {
@@ -2772,6 +2873,7 @@ impl App {
                 self.view3d.set_layer("buildings", true);
                 self.view3d.show_at(at);
             }
+            "app.next_under_pointer" | "app.previous_under_pointer" => self.select_under_pointer(id == "app.next_under_pointer"),
             "app.building_mode" => {
                 if self.editor.layer().is_none() {
                     self.run(ActionCall::new("file.new", Value::Null));
@@ -2782,6 +2884,12 @@ impl App {
             "ui.show_view" => {
                 self.outliner.tab = outliner::Tab::View;
                 self.show_left = true;
+            }
+            "app.add_style" => {
+                if let Some(path) = crate::file_dialog::FileDialog::new().add_filter(tr("MapCSS style"), &["mapcss", "css", "zip"]).pick_file() {
+                    self.settings_win.said = None;
+                    self.queue_job(Job::StyleFile(style_files::Copy::new(&self.settings.style_layers, path)));
+                }
             }
             "app.open_style" => {
                 if let Some(p) = crate::file_dialog::FileDialog::new().add_filter(tr("MapCSS style"), &["mapcss", "css"]).pick_file() {
@@ -3073,6 +3181,9 @@ impl App {
                 return;
             }
             if self.map.stop_zooming_area() {
+                return;
+            }
+            if self.under_pointer.close() {
                 return;
             }
             if self.last_tool.take().is_some() {
@@ -4239,6 +4350,7 @@ impl eframe::App for App {
         self.poll_brands(&ctx);
         self.poll_pack_install();
         self.follow_pack_files(&ctx);
+        self.follow_style_files(&ctx);
         self.keep_default_packs(&ctx);
         self.poll_wikidata_facts();
         self.map.loading = self.loading.is_some();
@@ -4701,6 +4813,9 @@ impl eframe::App for App {
                 self.map.highlight = self.outliner.hover.clone();
             }
             if self.map.highlight.is_empty() {
+                self.map.highlight.clone_from(&self.under_pointer.hover);
+            }
+            if self.map.highlight.is_empty() {
                 self.map.highlight.clone_from(&self.recent.hover);
             }
             self.map.keys_elsewhere = self.palette.open;
@@ -5104,6 +5219,14 @@ impl eframe::App for App {
         }
         if self.map.radial_at.is_none() {
             self.radial_shown = None;
+        }
+
+        if std::mem::take(&mut self.map.next_asked) {
+            self.select_under_pointer(true);
+        }
+        if self.under_pointer.is_open() {
+            let view = radial::Shown { selection: self.editor.selection().to_vec(), center: self.map.center, scale: self.map.scale };
+            calls.extend(self.under_pointer.ui(&ctx, &self.editor, self.map.rect, view));
         }
 
         if let Some(l) = &self.loading {

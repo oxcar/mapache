@@ -54,6 +54,7 @@ pub fn install(url: &str, dir: &Path) -> Result<PathBuf, String> {
 const MAX_FILE: u64 = 32 << 20;
 const MAX_TOTAL: u64 = 256 << 20;
 const MAX_FILES: usize = 20_000;
+const MAX_IMAGE: u64 = 2 << 20;
 
 fn install_bytes(bytes: &[u8], dir: &Path) -> Result<PathBuf, String> {
     if dir.exists() {
@@ -69,6 +70,50 @@ fn install_bytes(bytes: &[u8], dir: &Path) -> Result<PathBuf, String> {
         std::fs::write(dir.join("style.mapcss"), bytes).map_err(|e| e.to_string())?;
     }
     main_file(dir).ok_or_else(|| "no MapCSS file in it".to_string())
+}
+
+pub fn install_file<T, E: From<String>>(path: &Path, dir: &Path, named: impl Fn(&str) -> Vec<String>, check: impl Fn(&str) -> Result<T, E>) -> Result<T, E> {
+    let size = std::fs::metadata(path).map_err(|e| e.to_string())?.len();
+    if size > MAX_TOTAL {
+        return Err(format!("the file is too big for a style (over {} MB)", MAX_TOTAL >> 20).into());
+    }
+    let bytes = std::fs::read(path).map_err(|e| e.to_string())?;
+    let mut fresh = dir.as_os_str().to_owned();
+    fresh.push(".new");
+    let fresh = PathBuf::from(fresh);
+    let made = (|| {
+        let main = install_bytes(&bytes, &fresh)?;
+        let text = std::fs::read_to_string(fresh.join(&main)).map_err(|e| e.to_string())?;
+        let checked = check(&text)?;
+        if !bytes.starts_with(b"PK") {
+            copy_images(path.parent().unwrap_or(Path::new("")), &fresh, &named(&text));
+        }
+        if dir.exists() {
+            std::fs::remove_dir_all(dir).map_err(|e| e.to_string())?;
+        }
+        std::fs::rename(&fresh, dir).map_err(|e| e.to_string())?;
+        Ok(checked)
+    })();
+    if made.is_err() {
+        let _ = std::fs::remove_dir_all(&fresh);
+    }
+    made
+}
+
+fn copy_images(from: &Path, to: &Path, named: &[String]) {
+    for name in named {
+        let rel = Path::new(name.trim_start_matches("./"));
+        let inside = rel.components().all(|c| matches!(c, std::path::Component::Normal(_)));
+        let source = from.join(rel);
+        if !inside || !std::fs::metadata(&source).is_ok_and(|m| m.is_file() && m.len() < MAX_IMAGE) {
+            continue;
+        }
+        let dest = to.join(rel);
+        if let Some(p) = dest.parent() {
+            let _ = std::fs::create_dir_all(p);
+        }
+        let _ = std::fs::copy(&source, &dest);
+    }
 }
 
 fn unzip(bytes: &[u8], dir: &Path) -> Result<(), String> {
@@ -126,7 +171,7 @@ pub fn images(dir: &Path, main: &Path) -> Vec<(String, Vec<u8>)> {
                 stack.push(p);
             } else if p.extension().is_some_and(|x| ["png", "jpg", "svg"].iter().any(|e| x.eq_ignore_ascii_case(e)))
                 && let (Ok(b), Ok(rel)) = (std::fs::read(&p), p.strip_prefix(&base))
-                && b.len() < 2 << 20
+                && (b.len() as u64) < MAX_IMAGE
             {
                 out.push((rel.to_string_lossy().replace('\\', "/"), b));
             }
@@ -156,6 +201,34 @@ mod tests {
             zip.write_all(data).unwrap();
         }
         zip.finish().unwrap().into_inner()
+    }
+
+    #[test]
+    fn a_style_file_is_copied_with_its_images() {
+        let base = std::env::temp_dir().join(format!("mapache-style-file-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&base);
+        let (from, dir) = (base.join("from"), base.join("styles/mine"));
+        std::fs::create_dir_all(from.join("icons")).unwrap();
+        for f in ["icons/a.svg", "other.png", "../secret.png"] {
+            std::fs::write(from.join(f), "x").unwrap();
+        }
+        let file = from.join("mine.mapcss");
+        let named = |_: &str| ["./icons/a.svg", "gone.png", "../secret.png"].map(String::from).to_vec();
+        let check = |t: &str| if t.contains("bad") { Err("refused".to_string()) } else { Ok(t.len()) };
+        std::fs::write(&file, "way {}").unwrap();
+        assert_eq!(install_file(&file, &dir, named, check), Ok(6));
+        assert!(dir.join("icons/a.svg").exists() && !dir.join("other.png").exists());
+        assert!(!base.join("styles/secret.png").exists(), "nothing from outside its folder");
+        std::fs::write(&file, "bad").unwrap();
+        assert_eq!(install_file(&file, &dir, named, check), Err("refused".to_string()));
+        assert!(install_file(&from.join("none.mapcss"), &dir, named, check).is_err());
+        assert_eq!(std::fs::read_to_string(dir.join(main_file(&dir).unwrap())).unwrap(), "way {}");
+        assert_eq!(std::fs::read_dir(base.join("styles")).unwrap().count(), 1, "nothing left half made");
+        let zip = from.join("mine.zip");
+        std::fs::write(&zip, zip_of(&[("s/main.mapcss", b"node {}"), ("s/b.png", b"x")])).unwrap();
+        assert_eq!(install_file(&zip, &dir, named, check), Ok(7));
+        assert!(dir.join("s/b.png").exists() && !dir.join("icons").exists());
+        let _ = std::fs::remove_dir_all(&base);
     }
 
     #[test]

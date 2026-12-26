@@ -60,8 +60,14 @@ different numbers along it gets *Node network route through more than
 two nodes*. Both only when the route is all downloaded and has no gaps,
 and not for routes with `state=connection` or `state=proposed`.
 
-Click any issue to frame it on the map. **Fix** repairs it as an
-undoable edit. Click the eye icon to ignore a warning (right-click to
+Click any issue to select its objects and go to where the problem is:
+for a gap in a long route, to the gap, not to the whole route. *Route
+along a way closed to it* selects only the way; its row names the route,
+which is also under **Member of** in the properties panel. Right-click
+an issue and choose **Copy ids** to copy the ids of all its objects. The
+tab covers what you changed and the relations that contain it; to check
+all the loaded data, use [Analysis](modules/analysis.md). **Fix**
+repairs an issue as an undoable edit. Click the eye icon to ignore a warning (right-click to
 ignore all warnings of that type, or disable the underlying check or
 pack rule permanently); errors cannot be ignored. **Settings →
 Validation** lists everything you've ignored so you can restore
@@ -238,7 +244,8 @@ pack, with **Discard** to reset them).
 - **JOSM validator rules**: under **Other packs** in **Settings →
   Packs**, click **Get JOSM's rules** to download JOSM's tag checks as a
   local pack (**JOSM's rules**). **Add a file…** and the URL field do
-  the same for any JOSM MapCSS rule file (`.mapcss`). Most rules compile
+  the same for any JOSM MapCSS rule file (`.mapcss`; one with a map
+  style goes in [Settings → Map](map.md)). Most rules compile
   into simple tag checks; rules that inspect other objects or
   expressions run directly as JOSM wrote them and are listed in the
   pack's notes.

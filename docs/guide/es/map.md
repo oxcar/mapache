@@ -120,9 +120,17 @@ un ajuste por su nombre y abre su página:
 - **Servicios** (**Ajustes → Servicios**): gestiona tus cuentas de OSM,
   la instancia de Overpass y tus claves de imágenes.
 - **Estilo del mapa e iconos de puntos** (**Ajustes → Mapa**): elige el
-  estilo base (Oscuro, Claro, Wireframe o un archivo MapCSS propio), el
+  estilo base (Oscuro, Claro, Wireframe o un archivo MapCSS tuyo con
+  **Sustituir por un archivo…**, que cambia todo el estilo), el
   fondo inicial y configura **Iconos de puntos** para cambiar u ocultar
   el icono de determinados puntos.
 - **Estilos de pintura de JOSM** (**Ajustes → Mapa → Obtener estilos de
   JOSM…**): instala estilos de JOSM sobre el estilo principal; actívalos
   y ordénalos en **Capas de estilo**.
+- **Tus propios estilos** (**Ajustes → Mapa → Añadir un archivo de
+  estilo…**): dibuja un estilo tuyo sobre el principal, como una más de
+  las **Capas de estilo**. Elige un archivo `.mapcss`, o un `.zip` con el
+  estilo y sus imágenes. Mapache guarda una copia, así que la capa sigue
+  ahí si mueves o borras el archivo, y vuelve a leer el archivo cada vez
+  que lo guardas: edita un estilo y míralo en el mapa. Si añades otra vez
+  el mismo archivo, se actualiza su capa.

@@ -24,6 +24,7 @@ arboard = { version = "3.6", default-features = false }
 chrono = { version = "0.4", default-features = false, features = ["clock"] }
 mapache-io.workspace = true
 mapache-render.workspace = true
+mapache-mapcss.workspace = true
 mapache-presets.workspace = true
 mapache-validator.workspace = true
 mapache-packs.workspace = true

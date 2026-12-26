@@ -179,6 +179,43 @@ pub fn declarations(body: &str) -> Vec<(String, String)> {
         .collect()
 }
 
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Purpose {
+    pub draws: bool,
+    pub checks: bool,
+}
+
+pub fn purpose(src: &str) -> Purpose {
+    const DRAWN: [&str; 5] = ["color", "width", "opacity", "dashes", "text"];
+    const DRAWN_PARTS: [&str; 9] = ["fill-", "casing-", "left-casing-", "right-casing-", "symbol-", "icon-", "text-", "dashes-", "repeat-image"];
+    let mut out = Purpose::default();
+    for b in blocks(&strip_comments(src.trim_start_matches('\u{feff}'))) {
+        let word = b.selectors.split(|c: char| !c.is_alphanumeric()).next().unwrap_or("");
+        if matches!(word, "meta" | "canvas" | "setting" | "settings") {
+            continue;
+        }
+        for (name, _) in declarations(&b.body) {
+            out.checks |= name.starts_with("throw");
+            out.draws |= DRAWN.contains(&name.as_str()) || DRAWN_PARTS.iter().any(|p| name.starts_with(p));
+        }
+    }
+    out
+}
+
+pub fn images_named(src: &str) -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    for (_, value) in blocks(&strip_comments(src)).iter().flat_map(|b| declarations(&b.body)) {
+        let words = value.split(['"', '\'']).enumerate().flat_map(|(i, part)| if i % 2 == 1 { vec![part] } else { part.split(|c: char| c.is_whitespace() || "(),".contains(c)).collect() });
+        for w in words {
+            let is_image = w.rsplit_once('.').is_some_and(|(_, x)| ["png", "jpg", "svg"].iter().any(|e| x.eq_ignore_ascii_case(e)));
+            if is_image && !out.iter().any(|o| o == w) {
+                out.push(w.to_string());
+            }
+        }
+    }
+    out
+}
+
 pub fn unquote(s: &str) -> String {
     let s = s.trim();
     let quoted = s.len() >= 2 && ((s.starts_with('"') && s.ends_with('"')) || (s.starts_with('\'') && s.ends_with('\'')));
@@ -202,6 +239,25 @@ pub fn unquote(s: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_style_is_told_from_validator_rules() {
+        let of = |s: &str| {
+            let p = purpose(s);
+            (p.draws, p.checks)
+        };
+        assert_eq!(of("meta { title: \"x\"; } way[highway] { color: red; }"), (true, false));
+        assert_eq!(of("node[amenity=bench] { icon-image: \"b.svg\"; }"), (true, false));
+        assert_eq!(of("way[highway][!name] { throwWarning: \"no name\"; fixAdd: \"name=x\"; }"), (false, true));
+        assert_eq!(of("way { width: 2; } way[x] { throwError: \"x\"; }"), (true, true));
+        assert_eq!(of("canvas { fill-color: #000; } /* way { width: 2; } */ way { set .a; }"), (false, false));
+    }
+
+    #[test]
+    fn the_images_a_style_names() {
+        let src = "node { icon-image: \"icons/my bench.svg\"; } way { repeat-image: a.PNG; fill-image: 'icons/b.jpg'; } area { icon-image: eval(cond(tag(x), \"c.png\", \"a.PNG\")); text: name; }";
+        assert_eq!(images_named(src), ["icons/my bench.svg", "a.PNG", "icons/b.jpg", "c.png"]);
+    }
 
     #[test]
     fn comments_go_strings_stay() {

@@ -97,9 +97,11 @@ Mapache lets you keep familiar habits and resources from both editors:
     Osmose, MapRoulette, and the Tasking Manager open directly in
     Mapache ([Remote control](remote-control.md)).
   - **Rules, presets, and map styles**: install JOSM's validator rules
-    or custom `.mapcss` / `.xml` preset files in **Settings → Packs**
-    ([Checking and uploading](checking-and-uploading.md#packs)), and add
-    JOSM map paint styles in **Settings → Map → Get JOSM styles…**.
+    or your own rule (`.mapcss`) and preset (`.xml`) files in
+    **Settings → Packs**
+    ([Checking and uploading](checking-and-uploading.md#packs)). Map
+    paint styles, `.mapcss` files too, go in **Settings → Map**: **Get
+    JOSM styles…**, or **Add a style file…** for one of yours.
   - **Sessions**: `.mapache` sessions work like JOSM's `.joz`, and `.osm`
     / `.osc` files remain compatible.
 - **Coming from iD:**

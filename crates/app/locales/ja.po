@@ -109,6 +109,10 @@ msgstr ""
 msgid "3D view around the selection (or the map's middle)"
 msgstr ""
 
+#: crates/app/src/settings_ui.rs
+msgid "A MapCSS style (.mapcss), or a .zip with it and its images, drawn over the map style"
+msgstr ""
+
 #: crates/app/src/shapes_ui.rs
 msgid "A PNG or JPEG picture of yours under the design (a plan to trace)"
 msgstr ""
@@ -513,6 +517,10 @@ msgstr ""
 msgid "Add a shared node wherever the selected ways cross (with one way, wherever it crosses any other)"
 msgstr ""
 
+#: crates/app/src/settings_ui.rs
+msgid "Add a style file…"
+msgstr ""
+
 #: crates/app/src/review.rs
 msgid "Add a tag"
 msgstr ""
@@ -548,6 +556,10 @@ msgstr ""
 
 #: crates/app/src/outliner.rs
 msgid "Add imagery"
+msgstr ""
+
+#: crates/app/src/settings_ui.rs
+msgid "Add in Packs…"
 msgstr ""
 
 #: crates/app/src/props.rs
@@ -2155,6 +2167,10 @@ msgstr ""
 msgid "Copy coordinates"
 msgstr ""
 
+#: crates/app/src/outliner.rs
+msgid "Copy ids"
+msgstr ""
+
 #: crates/app/src/main.rs
 msgid "Copy it into the data layer as new ways or points (simplified), to tag and upload; only from sources whose license allows it in OSM"
 msgstr ""
@@ -3576,6 +3592,10 @@ msgstr ""
 msgid "Free move"
 msgstr ""
 
+#: crates/tools/src/topology/ways.rs
+msgid "Free the selected nodes from their ways, or only from the ways selected with them (each way gets its own node)"
+msgstr ""
+
 #: crates/app/src/hours_ui.rs
 msgid "Fri"
 msgstr ""
@@ -3614,6 +3634,10 @@ msgstr ""
 
 #: crates/app/src/settings_ui.rs
 msgid "From {file}, installed again each time it is saved"
+msgstr ""
+
+#: crates/app/src/settings_ui.rs
+msgid "From {file}, read again each time it is saved"
 msgstr ""
 
 #: crates/app/src/outliner.rs
@@ -4392,6 +4416,10 @@ msgstr ""
 msgid "Its tags would be:"
 msgstr ""
 
+#: crates/app/src/main.rs
+msgid "Its validation rules were added. The file also has a map style, which wasn't: add it in Settings → Map → Style layers too."
+msgstr ""
+
 #: crates/app/src/settings_ui.rs
 msgid "JOSM map paint styles drawn over the map style, in this order (the last one on top)."
 msgstr ""
@@ -4967,10 +4995,6 @@ msgstr ""
 
 #: crates/app/src/settings_ui.rs
 msgid "Map style"
-msgstr ""
-
-#: crates/app/src/settings_ui.rs
-msgid "MapCSS file…"
 msgstr ""
 
 #: crates/app/src/main.rs
@@ -6697,6 +6721,10 @@ msgstr ""
 msgid "Opening {file}"
 msgstr ""
 
+#: crates/app/src/settings_ui.rs
+msgid "Opens Settings → Packs, where preset files (.xml) and rule files (.mapcss) are added, turned off and removed"
+msgstr ""
+
 #: crates/app/src/changesets_ui.rs
 msgid "Opens the server's page to allow Mapache to comment on changesets"
 msgstr ""
@@ -7330,6 +7358,10 @@ msgctxt "GPS trace"
 msgid "Private"
 msgstr ""
 
+#: crates/app/src/outliner.rs
+msgid "Problems in what you created or changed, and in the relations that contain it. Analysis checks all the loaded data."
+msgstr ""
+
 #: crates/app/src/wiki_ui.rs
 msgid "Proposed, not voted on yet"
 msgstr ""
@@ -7828,6 +7860,10 @@ msgstr ""
 
 #: crates/app/src/replace_ui.rs
 msgid "Replace with ($1 for a group; empty removes what matches)"
+msgstr ""
+
+#: crates/app/src/settings_ui.rs
+msgid "Replace with a file…"
 msgstr ""
 
 #: crates/app/src/menus.rs
@@ -8598,7 +8634,7 @@ msgid "Select nodes or ways"
 msgstr ""
 
 #: crates/tools/src/topology/ways.rs
-msgid "Select nodes shared by several ways"
+msgid "Select nodes shared by several ways, or nodes of a way that have tags or are in a relation"
 msgstr ""
 
 #: crates/mod-transit/src/tools.rs
@@ -8681,6 +8717,10 @@ msgstr ""
 msgid "Select the members first"
 msgstr ""
 
+#: crates/app/src/palette.rs
+msgid "Select the next object under the pointer"
+msgstr ""
+
 #: crates/tools/src/topology/ways.rs
 msgid "Select the node to split at"
 msgstr ""
@@ -8691,6 +8731,10 @@ msgstr ""
 
 #: crates/app/src/analysis_ui.rs
 msgid "Select the objects of every place"
+msgstr ""
+
+#: crates/app/src/palette.rs
+msgid "Select the previous object under the pointer"
 msgstr ""
 
 #: crates/mod-transit/src/master.rs crates/mod-transit/src/tools.rs
@@ -8807,10 +8851,6 @@ msgstr ""
 #: crates/app/src/hours_ui.rs
 msgctxt "month"
 msgid "Sep"
-msgstr ""
-
-#: crates/tools/src/topology/ways.rs
-msgid "Separate ways at the selected shared nodes (each way gets its own node)"
 msgstr ""
 
 #: crates/mod-phone/src/checks.rs
@@ -9826,6 +9866,11 @@ msgid "Style {title} draws {n} rule ({skipped} not supported)"
 msgid_plural "Style {title} draws {n} rules ({skipped} not supported)"
 msgstr[0] ""
 
+#: crates/app/src/main.rs
+msgid "Style {title} reloaded, with {n} rule ({skipped} not supported)"
+msgid_plural "Style {title} reloaded, with {n} rules ({skipped} not supported)"
+msgstr[0] ""
+
 #: crates/app/src/settings_ui.rs
 msgid "Styles are MapCSS, as JOSM's. They support node/way/area/relation selectors with tag conditions (also regexes, numbers, classes, zoom ranges, parent > child, the style's options); color, width, z-index (draw layer 0–9), casings, dashes, fills, symbol shapes and outlines, icons, text labels, visibility. Rules Mapache can't draw yet are left out. The canvas block sets the background and selection colors."
 msgstr ""
@@ -10403,6 +10448,10 @@ msgstr ""
 msgid "The start window"
 msgstr ""
 
+#: crates/app/src/style_files.rs
+msgid "The style {file} can't be read: {why}"
+msgstr ""
+
 #: crates/tools/src/topology/areas.rs
 msgid "The two nodes are next to each other, so there's nothing to cut"
 msgstr ""
@@ -10588,6 +10637,18 @@ msgstr ""
 
 #: crates/mod-sidewalks/src/crossings.rs
 msgid "This crossing has no curb nodes"
+msgstr ""
+
+#: crates/app/src/style_files.rs
+msgid "This file has no map style: nothing in it draws."
+msgstr ""
+
+#: crates/app/src/style_files.rs
+msgid "This file has validation rules, not a map style. Add it in Settings → Packs."
+msgstr ""
+
+#: crates/app/src/main.rs
+msgid "This file is a map style, not validation rules. Add it in Settings → Map → Style layers."
 msgstr ""
 
 #: crates/app/src/outliner.rs crates/app/src/review.rs
@@ -11082,7 +11143,7 @@ msgstr ""
 msgid "Untyped (area or line)"
 msgstr ""
 
-#: crates/app/src/props.rs
+#: crates/app/src/props.rs crates/app/src/under_pointer.rs
 msgid "Untyped ({geometry})"
 msgstr ""
 
@@ -13815,6 +13876,10 @@ msgstr ""
 msgid "{copy} on the map copies objects; {paste} pastes them at the pointer and {paste_in_place} where they were."
 msgstr ""
 
+#: crates/app/src/outliner.rs
+msgid "{count} in your changes"
+msgstr ""
+
 #: crates/mod-buildings/src/lib.rs
 msgid "{detail} · {0}"
 msgstr ""
@@ -13885,6 +13950,11 @@ msgid_plural "{id} installed, with {n} classes"
 msgstr[0] ""
 
 #: crates/app/src/main.rs
+msgid "{id} installed, with {n} preset"
+msgid_plural "{id} installed, with {n} presets"
+msgstr[0] ""
+
+#: crates/app/src/main.rs
 msgid "{id} installed, with {n} rule"
 msgid_plural "{id} installed, with {n} rules"
 msgstr[0] ""
@@ -13932,6 +14002,11 @@ msgstr ""
 #: crates/app/src/main.rs
 msgid "{id} reloaded, with {n} class"
 msgid_plural "{id} reloaded, with {n} classes"
+msgstr[0] ""
+
+#: crates/app/src/main.rs
+msgid "{id} reloaded, with {n} preset"
+msgid_plural "{id} reloaded, with {n} presets"
 msgstr[0] ""
 
 #: crates/app/src/main.rs
@@ -14256,6 +14331,10 @@ msgstr[0] ""
 
 #: crates/app/src/main.rs
 msgid "{name}: {n} features · click a line or polygon to download the OSM data along or inside it"
+msgstr ""
+
+#: crates/app/src/under_pointer.rs
+msgid "{next} next, {back} previous"
 msgstr ""
 
 #: crates/mod-phone/src/checks.rs
@@ -14662,7 +14741,7 @@ msgstr[0] ""
 msgid "{n} of them already have both sides drawn apart and are left as they are."
 msgstr ""
 
-#: crates/app/src/traces_ui.rs
+#: crates/app/src/props.rs crates/app/src/traces_ui.rs
 msgid "{n} of {total}"
 msgstr ""
 

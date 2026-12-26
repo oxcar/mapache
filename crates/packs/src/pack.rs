@@ -33,13 +33,18 @@ impl<'de> Deserialize<'de> for Text {
     }
 }
 
+pub(crate) fn more_general(lang: &str) -> Option<&str> {
+    lang.rsplit_once('-').map(|(l, _)| l)
+}
+
 impl Text {
     pub fn is_empty(&self) -> bool {
         self.0.values().all(|s| s.trim().is_empty())
     }
 
     pub fn get(&self, lang: &str) -> Option<&str> {
-        self.0.get(lang).or_else(|| self.0.get("en")).or_else(|| self.0.values().next()).map(String::as_str)
+        let own = std::iter::successors(Some(lang), |l| more_general(l)).find_map(|l| self.0.get(l));
+        own.or_else(|| self.0.get("en")).or_else(|| self.0.values().next()).map(String::as_str)
     }
 }
 

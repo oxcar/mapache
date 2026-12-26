@@ -90,8 +90,16 @@ pub fn import_localized(presets_json: &str, fields_json: &str, en_json: &str, lo
                     }
                     ("options", Some(old)) => {
                         let mut opts = old.as_object().cloned().unwrap_or_default();
-                        if let Some(lo) = v.as_object() {
-                            opts.extend(lo.clone());
+                        for (value, own) in v.as_object().into_iter().flatten() {
+                            match (opts.get_mut(value).and_then(Value::as_object_mut), own) {
+                                (Some(old), Value::Object(own)) => old.extend(own.clone()),
+                                (Some(old), Value::String(title)) => {
+                                    old.insert("title".to_string(), Value::from(title.as_str()));
+                                }
+                                _ => {
+                                    opts.insert(value.clone(), own.clone());
+                                }
+                            }
                         }
                         m.insert(k.clone(), Value::Object(opts));
                     }

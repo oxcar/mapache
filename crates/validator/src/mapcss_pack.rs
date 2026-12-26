@@ -113,14 +113,24 @@ pub fn josm_pack(files: &[(String, String)], version: &str) -> (Pack, Vec<String
     (pack, report)
 }
 
+pub const IS_STYLE: &str = "a map style, not validation rules: add it in Settings → Map → Style layers";
+pub const DRAWS_TOO: &str = "it also has a map style, not added here: add the file in Settings → Map → Style layers too";
+
 pub fn import(text: &str, at: &str, _format: Option<&str>, id: &str, _mapping: Option<&str>) -> Result<mapache_packs::manage::Converted, String> {
     let set = RuleSet::parse(id, text);
+    let purpose = mapache_mapcss::text::purpose(text);
+    if purpose.draws && !purpose.checks {
+        return Err(format!("{at}: {IS_STYLE}"));
+    }
     if set.is_empty() {
         return Err(format!("{at}: no rules Mapache's MapCSS reader understands ({} it doesn't)", set.skipped));
     }
     let stem = at.rsplit(['/', '\\']).next().unwrap_or(at).trim_end_matches(".mapcss").trim_end_matches(".validator");
     let name = Text(BTreeMap::from([("en".to_string(), stem.to_string())]));
-    let (mut pack, report) = pack_of(id, name, &[(id.to_string(), text.to_string())], "1");
+    let (mut pack, mut report) = pack_of(id, name, &[(id.to_string(), text.to_string())], "1");
+    if purpose.draws {
+        report.push(DRAWS_TOO.to_string());
+    }
     pack.source = at.to_string();
     Ok((pack, report, "mapcss"))
 }
@@ -398,6 +408,19 @@ way[highway][!name][noname!=yes] { throwOther: tr("{0} without {1}", "{0.key}", 
 *[lanes][count(split("|", tag("turn:lanes"))) != tag(lanes)] { throwWarning: "lanes and turn:lanes differ"; }
 *[addr:street][addr:street=*name] { throwWarning: "the street of its own name"; }
 "#;
+
+    #[test]
+    fn a_map_style_is_not_made_a_pack() {
+        let of = |text: &str| import(text, "/d/style.mapcss", None, "style", None);
+        let e = of("way[highway=residential] { color: #ff00ff; width: 8; }").map(|_| ()).unwrap_err();
+        assert!(e.ends_with(IS_STYLE), "{e}");
+        let (pack, report, _) = of("way[highway] { width: 8; } way[highway][!name] { throwWarning: \"no name\"; }").unwrap();
+        assert_eq!(pack.rules.len() + pack.mapcss.len(), 1);
+        assert!(report.iter().any(|r| r == DRAWS_TOO));
+        let (_, report, _) = of("way[highway][!name] { throwWarning: \"no name\"; }").unwrap();
+        assert!(!report.iter().any(|r| r == DRAWS_TOO));
+        assert!(of("way { set .x; }").map(|_| ()).unwrap_err().contains("no rules"));
+    }
 
     #[test]
     fn a_rule_file_as_a_pack_finds_the_same() {

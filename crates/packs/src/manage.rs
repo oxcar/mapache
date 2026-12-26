@@ -610,7 +610,7 @@ fn install_now(p: &Value) -> Result<Done, String> {
     let on = store::enabled(&dir).contains(&got.pack.id);
     reload();
     let rules = got.pack.rules.len() + got.pack.mapcss.iter().map(|m| m.rules.len()).sum::<usize>();
-    let v = json!({ "id": got.pack.id, "classes": got.pack.classes.len(), "rules": rules, "licence": got.pack.licence, "enabled": on, "report": got.report, "base": base });
+    let v = json!({ "id": got.pack.id, "classes": got.pack.classes.len(), "rules": rules, "presets": got.pack.presets.len(), "licence": got.pack.licence, "enabled": on, "report": got.report, "base": base });
     Ok(Done { value: v, refresh: on })
 }
 

@@ -12,7 +12,8 @@ pub fn is_josm_presets(text: &str) -> bool {
 pub fn import(xml: &str, id: &str) -> Result<(Pack, Vec<String>), String> {
     let en = mp::josm::import(xml, id, "en")?;
     let langs = mp::josm::languages(xml)?;
-    let others: Vec<(&str, mp::Pack)> = langs.iter().filter(|l| *l != "en").map(|l| mp::josm::import(xml, id, l).map(|i| (l.as_str(), i.pack))).collect::<Result<_, _>>()?;
+    let codes: Vec<String> = langs.iter().map(|l| l.replace('_', "-")).collect();
+    let others: Vec<(&str, mp::Pack)> = langs.iter().zip(&codes).filter(|(l, _)| *l != "en").map(|(l, code)| mp::josm::import(xml, id, l).map(|i| (code.as_str(), i.pack))).collect::<Result<_, _>>()?;
     let (fields, presets) = crate::presets::from_languages(&en.pack, &others);
     let text = |of: &dyn Fn(&mp::Pack) -> &str| {
         let first = of(&en.pack);
@@ -76,5 +77,24 @@ mod tests {
         let es = crate::presets::presets_in(&pack, "es").unwrap();
         assert_eq!(es.presets[0].name, "Banca");
         assert_eq!(es.presets[0].terms, ["mobiliario", "street furniture"]);
+    }
+
+    #[test]
+    fn a_josm_files_regional_languages_are_the_interfaces() {
+        let xml = r#"<presets xmlns="http://josm.openstreetmap.de/tagging-preset-1.0" shortdescription="Town" zh_CN.shortdescription="城镇">
+            <item name="Bench" zh_CN.name="长椅" pt.name="Banco" type="node">
+                <key key="amenity" value="bench"/>
+                <text key="material" text="Material used" pt_BR.text="Material usado" pt.text="Material utilizado"/>
+            </item>
+        </presets>"#;
+        let (pack, _) = import(xml, "town").unwrap();
+        let shown = |lang: &str| {
+            let p = crate::presets::presets_in(&pack, lang).unwrap();
+            (p.name.clone(), p.presets[0].name.clone(), p.fields["material"].label.clone())
+        };
+        let said = |a: &str, b: &str, c: &str| (a.to_string(), b.to_string(), c.to_string());
+        assert_eq!(shown("zh-CN"), said("城镇", "长椅", "Material used"));
+        assert_eq!(shown("pt-BR"), said("Town", "Banco", "Material usado"), "Portuguese where Brazil's says nothing");
+        assert_eq!(shown("zh-TW"), said("Town", "Bench", "Material used"), "another script: English");
     }
 }

@@ -411,6 +411,21 @@ mod tests {
     }
 
     #[test]
+    fn russian_has_three_forms() {
+        let ru = languages().iter().find(|l| l.code == "ru").unwrap();
+        assert_eq!((ru.name.as_str(), ru.plural.forms), ("Русский", 3));
+        let forms = [1, 21, 101, 2, 4, 22, 0, 5, 11, 12, 14, 111].map(|n| ru.plural.index(n));
+        assert_eq!(forms, [0, 0, 0, 1, 1, 1, 2, 2, 2, 2, 2, 2]);
+    }
+
+    #[test]
+    fn every_language_has_its_presets() {
+        for l in languages() {
+            assert!(mapache_presets::LANGUAGES.contains(&l.code.as_str()), "{}: add iD's translation to crates/presets/data/id-tagging-schema and to mapache_presets::LANGUAGES", l.code);
+        }
+    }
+
+    #[test]
     fn a_language_with_one_form_uses_it_for_every_count() {
         let po = "msgid \"\"\nmsgstr \"Plural-Forms: nplurals=1; plural=0;\\n\"\n\n\
                   msgid \"{n} way\"\nmsgid_plural \"{n} ways\"\nmsgstr[0] \"{n} 条路径\"\n";

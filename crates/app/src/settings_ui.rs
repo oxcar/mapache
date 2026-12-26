@@ -50,6 +50,7 @@ pub struct SettingsWindow {
     pack_confirm: Option<String>,
     pack_url: String,
     pack_licence: Option<(String, String, String)>,
+    pub said: Option<(&'static str, String)>,
     focus_module: Option<String>,
 }
 
@@ -82,6 +83,7 @@ fn search_index(st: &State) -> Vec<(Section, String)> {
         (Section::Map, "Map style"),
         (Section::Map, "Style layers"),
         (Section::Map, "Get JOSM styles…"),
+        (Section::Map, "Add a style file…"),
         (Section::Map, "Background at start"),
         (Section::Map, "Point icons"),
         (Section::Tagging, "Presets"),
@@ -252,6 +254,10 @@ impl SettingsWindow {
         self.show_section("packs");
     }
 
+    pub fn say(&mut self, page: &'static str, text: String) {
+        self.said = Some((page, text));
+    }
+
     pub fn show_section(&mut self, name: &str) {
         self.show();
         let (name, module) = name.split_once(':').map_or((name, None), |(s, m)| (s, Some(m)));
@@ -401,7 +407,7 @@ impl SettingsWindow {
                         }
                         Section::Map => {
                             page().show(ui, |ui| {
-                                map(ui, st, &mut out);
+                                map(ui, st, &mut out, said(&self.said, "map"));
                                 crate::theme::group_gap(ui);
                                 self.icon_rules(ui, st, &mut out);
                             });
@@ -429,7 +435,7 @@ impl SettingsWindow {
                             page().show(ui, |ui| self.validation(ui, st, &mut out));
                         }
                         Section::Packs => {
-                            page().show(ui, |ui| packs(ui, st, &mut out, &mut self.pack_confirm, &mut self.pack_url, &mut self.pack_licence));
+                            page().show(ui, |ui| packs(ui, st, &mut out, &mut self.pack_confirm, &mut self.pack_url, &mut self.pack_licence, said(&self.said, "packs")));
                         }
                         Section::Services => {
                             page().show(ui, |ui| {
@@ -762,6 +768,7 @@ impl SettingsWindow {
         if !any {
             crate::ui::empty_state(ui, tr("No pack turned on has rules."));
         }
+        self.add_in_packs(ui);
         crate::theme::group_gap(ui);
         crate::theme::group_title(ui, tr("My rules"), Some(tr("Rules of your own, saying which objects (a search, as in the search box) and what to say of them. They are a pack, My rules, in Settings → Packs.")));
         let lang = mapache_packs::manage::language();
@@ -1413,6 +1420,13 @@ fn remote_control(ui: &mut egui::Ui, st: &State, out: &mut Vec<Out>) {
 }
 
 impl SettingsWindow {
+    fn add_in_packs(&mut self, ui: &mut egui::Ui) {
+        ui.add_space(crate::theme::space::S);
+        if ui.button(icons::with("package", tr("Add in Packs…"))).on_hover_text(tr("Opens Settings → Packs, where preset files (.xml) and rule files (.mapcss) are added, turned off and removed")).clicked() {
+            self.section = Some(Section::Packs);
+        }
+    }
+
     fn presets(&mut self, ui: &mut egui::Ui, st: &State) {
         crate::theme::group_title(ui, tr("Presets"), Some(tr("The feature types offered when tagging, from the packs turned on in Settings → Packs. A JOSM presets file (.xml, like those on the JOSM wiki) is added there, as a pack.")));
         if !st.editor.presets.packs().any(|(p, on)| on && !p.presets.is_empty()) {
@@ -1424,6 +1438,7 @@ impl SettingsWindow {
                 ui.label(crate::theme::hint(crate::i18n::trn("{n} preset", "{n} presets", pack.presets.len())));
             });
         }
+        self.add_in_packs(ui);
     }
 }
 
@@ -1501,7 +1516,7 @@ fn module_page(ui: &mut egui::Ui, id: &str, st: &State, out: &mut Vec<Out>) {
 
 const SHOW_PACK_FOLDERS: bool = false;
 
-fn packs(ui: &mut egui::Ui, st: &State, out: &mut Vec<Out>, confirm: &mut Option<String>, url: &mut String, asked: &mut Option<(String, String, String)>) {
+fn packs(ui: &mut egui::Ui, st: &State, out: &mut Vec<Out>, confirm: &mut Option<String>, url: &mut String, asked: &mut Option<(String, String, String)>, said: Option<&str>) {
     use mapache_packs::{catalog, manage};
     let listed = manage::listed();
     let mut packs: Vec<&manage::Listed> = listed.iter().collect();
@@ -1582,6 +1597,9 @@ fn packs(ui: &mut egui::Ui, st: &State, out: &mut Vec<Out>, confirm: &mut Option
                 }
             }
         });
+        if let Some(text) = said {
+            crate::ui::notice_raw(ui, crate::ui::Status::Warning, text);
+        }
     });
     ui.add_space(crate::theme::space::S);
     crate::theme::section_title(ui, tr("Installed packs"), None, |_| {});
@@ -1899,7 +1917,11 @@ fn mouse(ui: &mut egui::Ui, st: &State, out: &mut Vec<Out>) {
     }
 }
 
-fn map(ui: &mut egui::Ui, st: &State, out: &mut Vec<Out>) {
+fn said<'a>(said: &'a Option<(&'static str, String)>, page: &str) -> Option<&'a str> {
+    said.as_ref().filter(|(p, _)| *p == page).map(|(_, text)| text.as_str())
+}
+
+fn map(ui: &mut egui::Ui, st: &State, out: &mut Vec<Out>, said: Option<&str>) {
     crate::theme::group_title(ui, tr("Map style"), Some(tr("Styles are MapCSS, as JOSM's. They support node/way/area/relation selectors with tag conditions (also regexes, numbers, classes, zoom ranges, parent > child, the style's options); color, width, z-index (draw layer 0–9), casings, dashes, fills, symbol shapes and outlines, icons, text labels, visibility. Rules Mapache can't draw yet are left out. The canvas block sets the background and selection colors.")));
     let style = st.editor.view.style.as_str();
     let mut styles: Vec<(Option<&str>, String)> = [("dark", "moon", "Dark"), ("light", "sun", "Light"), ("wireframe", "scan", "Wireframe")].into_iter().map(|(id, icon, label)| (Some(id), icons::with(icon, tr(label)))).collect();
@@ -1907,7 +1929,7 @@ fn map(ui: &mut egui::Ui, st: &State, out: &mut Vec<Out>) {
         let name = std::path::Path::new(style).file_name().map(|f| f.to_string_lossy().into_owned()).unwrap_or_default();
         styles.push((Some(style), icons::with("file-code", &name)));
     }
-    styles.push((None, icons::with("file-code", tr("MapCSS file…"))));
+    styles.push((None, icons::with("file-code", tr("Replace with a file…"))));
     match crate::ui::segmented_pick(ui, Some(style), &styles) {
         Some(Some(id)) => out.push(Out::Call(ActionCall::new("map.style", json!({ "style": id })))),
         Some(None) => out.push(Out::App("app.open_style")),
@@ -1929,7 +1951,12 @@ fn map(ui: &mut egui::Ui, st: &State, out: &mut Vec<Out>) {
     let n = layers.len();
     for (i, l) in layers.iter_mut().enumerate() {
         ui.horizontal(|ui| {
-            changed |= ui.checkbox(&mut l.enabled, &l.title).changed();
+            let mut row = ui.checkbox(&mut l.enabled, &l.title);
+            changed |= row.changed();
+            if let Some(f) = &l.file {
+                row = row.on_hover_text(trf("From {file}, read again each time it is saved", &[("file", &f.path.display())]));
+            }
+            drop(row);
             if let Some((rules, skipped)) = st.style_stats.get(&l.id) {
                 ui.label(crate::theme::hint(if *skipped > 0 { crate::i18n::trnf("{n} rule ({m} not supported)", "{n} rules ({m} not supported)", *rules, &[("m", skipped)]) } else { crate::i18n::trn("{n} rule", "{n} rules", *rules) }));
             }
@@ -1960,8 +1987,16 @@ fn map(ui: &mut egui::Ui, st: &State, out: &mut Vec<Out>) {
     if changed {
         out.push(Out::SetStyleLayers(layers));
     }
-    if ui.button(icons::with("palette", tr("Get JOSM styles…"))).clicked() {
-        out.push(Out::App("app.style_catalog"));
+    ui.horizontal_wrapped(|ui| {
+        if ui.button(icons::with("file-plus", tr("Add a style file…"))).on_hover_text(tr("A MapCSS style (.mapcss), or a .zip with it and its images, drawn over the map style")).clicked() {
+            out.push(Out::App("app.add_style"));
+        }
+        if ui.button(icons::with("palette", tr("Get JOSM styles…"))).clicked() {
+            out.push(Out::App("app.style_catalog"));
+        }
+    });
+    if let Some(text) = said {
+        crate::ui::notice_raw(ui, crate::ui::Status::Warning, text);
     }
     crate::theme::group_gap(ui);
     crate::theme::group_title(ui, tr("Background at start"), Some(tr("Shown when Mapache opens; more imagery is in Layers → Add.")));

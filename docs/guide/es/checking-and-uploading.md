@@ -63,8 +63,15 @@ más de dos nodos*. Ambos solo salen si la ruta está toda descargada y no
 tiene huecos, y no en las rutas con `state=connection` o
 `state=proposed`.
 
-Haz clic en un problema para encuadrarlo en el mapa. **Corregir** lo
-repara mediante una edición que puedes deshacer. El icono del ojo ignora
+Haz clic en un problema para seleccionar sus objetos e ir a donde está:
+si es un corte en una ruta larga, al corte, no a toda la ruta. *Ruta por
+una vía cerrada para ella* selecciona solo la vía; su fila dice el nombre
+de la ruta, que también está en **Miembro de** en el panel de
+propiedades. Con clic derecho en un problema, **Copiar ids** copia los
+ids de todos sus objetos. La pestaña abarca lo que has cambiado y las
+relaciones que lo contienen; para comprobar todos los datos cargados, usa
+[Análisis](modules/analysis.md). **Corregir** repara un problema mediante
+una edición que puedes deshacer. El icono del ojo ignora
 un aviso (con clic derecho puedes ignorar todos los de ese tipo o
 desactivar su comprobación o la regla del pack de forma permanente); los
 errores no se pueden ignorar. En **Ajustes → Validación** puedes ver lo
@@ -256,7 +263,8 @@ con **Descartar** para restablecerlos).
   **Ajustes → Packs**, pulsa **Obtener las reglas de JOSM** para
   descargar sus comprobaciones de etiquetas como un pack local (**Reglas
   de JOSM**). **Añadir un archivo…** y el campo de URL hacen lo mismo
-  con cualquier archivo MapCSS de JOSM (`.mapcss`). La mayoría se
+  con cualquier archivo de reglas MapCSS de JOSM (`.mapcss`; uno con un
+  estilo de mapa va en [Ajustes → Mapa](map.md)). La mayoría se
   compilan como reglas sencillas; las que inspeccionan otros objetos o
   expresiones se ejecutan tal como las escribió JOSM y figuran en las
   notas del pack.

@@ -126,6 +126,7 @@ pub enum Done {
     History(mapache_core::OsmId, Result<Vec<mapache_io::history::Version>, String>),
     JosmRules(usize, usize),
     StyleInstalled { id: String, title: String, url: String },
+    StyleFile(crate::style_files::Copied),
     Imported(PathBuf),
 }
 
@@ -304,6 +305,14 @@ impl Loading {
             let dir = mapache_editor::config::styles_dir().ok_or("no config folder")?.join(&id);
             mapache_io::styles::install(&url, &dir)?;
             Ok(Done::StyleInstalled { id, title, url })
+        })
+    }
+
+    pub fn style_file(copy: crate::style_files::Copy, ctx: egui::Context) -> Self {
+        let name = copy.path.file_name().unwrap_or_default().to_string_lossy().into_owned();
+        spawn(trf("Installing the style {title}", &[("title", &name)]), Kind::Rules, ctx, move |_, _| {
+            let dir = mapache_editor::config::styles_dir().ok_or("no config folder")?;
+            Ok(Done::StyleFile(copy.run(&dir)))
         })
     }
 

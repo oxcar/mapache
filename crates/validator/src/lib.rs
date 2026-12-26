@@ -157,6 +157,8 @@ pub struct Issue {
     pub detail: String,
     #[serde(skip)]
     pub prims: Vec<Prim>,
+    #[serde(skip)]
+    pub context: usize,
     pub fix: Option<Fix>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub source: Option<Source>,
@@ -165,13 +167,28 @@ pub struct Issue {
 }
 
 pub fn issue(severity: Severity, code: &'static str, message: &str, detail: String, prims: Vec<Prim>, fix: Option<Fix>) -> Issue {
-    Issue { severity, code, message: message.into(), detail, prims, fix, source: None, key: None }
+    Issue { severity, code, message: message.into(), detail, prims, context: 0, fix, source: None, key: None }
 }
 
 impl Issue {
     pub fn from_rule(mut self, pack: &str, rule: &str) -> Issue {
         self.source = Some(Source { pack: pack.to_string(), rule: rule.to_string() });
         self
+    }
+
+    pub fn with_context(mut self, n: usize) -> Issue {
+        self.context = n;
+        self
+    }
+
+    pub fn at_fault(&self) -> &[Prim] {
+        &self.prims[..self.prims.len().saturating_sub(self.context)]
+    }
+
+    pub fn place(&self, ds: &DataSet) -> Vec<Prim> {
+        let live: Vec<Prim> = self.at_fault().iter().copied().filter(|&p| ds.is_live(p)).collect();
+        let parts: Vec<Prim> = live.iter().copied().filter(|p| !matches!(p, Prim::Relation(_))).collect();
+        if ds.bbox_of(&parts).is_empty() { live } else { parts }
     }
 
     pub fn on_key(mut self, key: &str) -> Issue {
@@ -768,6 +785,7 @@ fn connection_checks(ds: &DataSet, w: WayIdx, issues: &mut Vec<Issue>) {
                 message: "Road ends near another".into(),
                 detail: format!("{dist:.1} m from {} without joining it", ds.osm_id(Prim::Way(o))),
                 prims: vec![Prim::Node(end), Prim::Way(w)],
+                context: 0,
                 fix: Some(Fix::new("Connect", "tool.connect_ends", json!({ "max": (dist + 0.5).max(NEAR_M) }))),
                 source: None,
                 key: None,
@@ -844,7 +862,7 @@ fn route_access(ds: &DataSet, r: mapache_core::RelIdx, issues: &mut Vec<Issue>) 
             continue;
         }
         let way = ds.osm_id(m.prim);
-        issues.push(issue(Severity::Warning, "route_access_no", "Route along a way closed to it", format!("{key}=no on {way}"), vec![m.prim, p], None).on_key(key));
+        issues.push(issue(Severity::Warning, "route_access_no", "Route along a way closed to it", format!("{key}=no on {way}"), vec![m.prim, p], None).with_context(1).on_key(key));
     }
 }
 
@@ -1407,6 +1425,21 @@ mod tests {
         let found: Vec<(Prim, Prim, String)> = validate(&ds, Scope::All).into_iter().filter(|i| i.code == "route_access_no").map(|i| (i.prims[0], i.prims[1], i.key.unwrap_or_default())).collect();
         let w = |w: WayIdx| Prim::Way(w);
         assert_eq!(found, [(w(foot_no), hiking, "foot".to_string()), (w(access_no), hiking, "access".into()), (w(vehicle_no), bicycle, "vehicle".into())]);
+        let i = validate(&ds, Scope::All).into_iter().find(|i| i.code == "route_access_no").unwrap();
+        assert_eq!((i.at_fault(), i.place(&ds)), (&[w(foot_no)][..], vec![w(foot_no)]));
+    }
+
+    #[test]
+    fn where_an_issue_is() {
+        let mut b = B::new();
+        let (x, y) = (b.point(0.0, 0.0), b.point(0.0, 0.001));
+        let w = Prim::Way(b.way(&[x, y], &[("highway", "path")]));
+        let r = Prim::Relation(b.rel(&[(w, "")], &[("type", "route")]));
+        let ds = b.done();
+        let place = |prims: Vec<Prim>| issue(Severity::Warning, "x", "X", String::new(), prims, None).place(&ds);
+        assert_eq!(place(vec![r, w, Prim::Node(y)]), [w, Prim::Node(y)]);
+        assert_eq!(place(vec![r]), [r], "the relation when it is all there is");
+        assert_eq!(place(vec![w, Prim::Way(WayIdx(0))]).len(), 2, "two roads that cross: both");
     }
 
     #[test]

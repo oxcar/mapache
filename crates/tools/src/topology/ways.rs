@@ -1,8 +1,9 @@
+use mapache_core::edit::EDIT_NOTE_KEYS;
 use mapache_core::{Command, DataSet, Edit, Member, NodeIdx, Prim, RelIdx, WayIdx};
 use rustc_hash::FxHashSet;
 use serde_json::Value;
 
-use crate::util::{new_node, nodes, remove_nodes_from_way, ways};
+use crate::util::{new_node, nodes, remove_nodes_from_way, ways, PendingWays};
 use crate::{Category, Output, Tool, ToolInfo};
 
 pub(crate) fn merge_tags(ds: &DataSet, prims: &[Prim]) -> Result<Vec<(String, String)>, String> {
@@ -314,41 +315,66 @@ impl Tool for Merge {
 
 pub struct Unglue;
 
+fn stands_alone(ds: &DataSet, n: NodeIdx) -> bool {
+    let p = Prim::Node(n);
+    ds.tag_pairs(p).any(|(k, _)| !EDIT_NOTE_KEYS.contains(&k)) || !ds.relations_of(p).is_empty()
+}
+
+fn ways_left(ds: &DataSet, n: NodeIdx, from: &FxHashSet<WayIdx>) -> (Vec<WayIdx>, bool) {
+    let parents = ds.parent_ways(n);
+    let mut left: Vec<WayIdx> = parents.iter().copied().filter(|w| from.is_empty() || from.contains(w)).collect();
+    let mut free = !left.is_empty() && left.len() == parents.len();
+    if free && !stands_alone(ds, n) {
+        left.remove(0);
+        free = false;
+    }
+    (left, free)
+}
+
 impl Tool for Unglue {
     fn info(&self) -> ToolInfo {
         ToolInfo {
             id: "unglue",
             icon: "unlink",
             name: "Disconnect",
-            description: "Separate ways at the selected shared nodes (each way gets its own node)",
+            description: "Free the selected nodes from their ways, or only from the ways selected with them (each way gets its own node)",
             category: Category::Topology,
             shortcut: Some("G"),
             params: vec![],
         }
     }
     fn check(&self, ds: &DataSet, sel: &[Prim]) -> Result<(), String> {
-        let ns = nodes(sel);
-        if !ns.is_empty() && ns.len() == sel.len() && ns.iter().any(|&n| ds.parent_ways(n).len() > 1) {
+        let (ns, from) = (nodes(sel), ways(sel));
+        let only_these = ns.len() + from.len() == sel.len();
+        let from: FxHashSet<WayIdx> = from.into_iter().collect();
+        if only_these && !ns.is_empty() && ns.iter().all(|&n| !ways_left(ds, n, &from).0.is_empty()) {
             Ok(())
         } else {
-            Err("Select nodes shared by several ways".into())
+            Err("Select nodes shared by several ways, or nodes of a way that have tags or are in a relation".into())
         }
     }
     fn run(&self, ds: &mut DataSet, sel: &[Prim], _: &Value) -> Result<Output, String> {
         self.check(ds, sel)?;
+        let from: FxHashSet<WayIdx> = ways(sel).into_iter().collect();
         let mut cmd = Command::new("Disconnect");
-        let mut new_nodes = Vec::new();
+        let mut pending = PendingWays::default();
+        let mut select = Vec::new();
         for n in nodes(sel) {
-            let parents = ds.parent_ways(n);
-            for &w in parents.iter().skip(1) {
+            let (left, free) = ways_left(ds, n, &from);
+            if free || from.is_empty() {
+                select.push(Prim::Node(n));
+            }
+            for w in left {
                 let copy = new_node(ds, &mut cmd, ds.coord(n), None);
-                let nodes: Vec<NodeIdx> = ds.way(w).nodes.iter().map(|&x| if x == n { copy } else { x }).collect();
-                cmd.push(Edit::WayNodes { way: w, nodes });
-                new_nodes.push(Prim::Node(copy));
+                for x in pending.nodes(ds, w).iter_mut().filter(|x| **x == n) {
+                    *x = copy;
+                }
+                if !free {
+                    select.push(Prim::Node(copy));
+                }
             }
         }
-        let mut select: Vec<Prim> = sel.to_vec();
-        select.extend(new_nodes);
+        pending.finish(&mut cmd);
         Ok(Output { command: cmd, select: Some(select) })
     }
 }
@@ -520,5 +546,74 @@ mod tests {
         ds.apply_all(out.command.edits);
         assert_eq!(out.select.unwrap().len(), 2);
         assert_ne!(ds.way(w1).nodes[0], ds.way(w2).nodes[0]);
+    }
+
+    #[test]
+    fn unglue_frees_a_node_that_is_something_from_all_its_ways() {
+        let mut b = B::new();
+        let (a, c, d) = (b.point(0.0, 0.0), b.point(0.0, 0.001), b.point(0.0, 0.002));
+        let (tagged, member) = (b.node(0.0, 0.0005, &[("lwn_name", "X")]), b.point(0.0, 0.0015));
+        let w1 = b.way(&[a, tagged, c, member, d], &[("highway", "footway")]);
+        let end = b.point(0.001, 0.0);
+        let w2 = b.way(&[tagged, end], &[("highway", "service")]);
+        let rel = b.rel(&[(n(member), "")], &[("type", "network")]);
+        let mut ds = b.done();
+        assert!(Unglue.check(&ds, &[n(c)]).is_err(), "a plain node of one way would be left an empty point");
+        let at = ds.coord(tagged);
+        let out = Unglue.run(&mut ds, &[n(tagged), n(member)], &Value::Null).unwrap();
+        ds.apply_all(out.command.edits);
+        assert_eq!(out.select, Some(vec![n(tagged), n(member)]), "only the freed nodes, to drag them away");
+        assert!(ds.is_standalone(tagged) && ds.parent_ways(member).is_empty());
+        assert_eq!(ds.tag(n(tagged), "lwn_name"), Some("X"));
+        assert_eq!(ds.relations_of(n(member)), [rel]);
+        let (one, two) = (ds.way(w1).nodes.clone(), ds.way(w2).nodes.clone());
+        assert_eq!((one.len(), one[0], one[2], one[4]), (5, a, c, d));
+        assert!(ds.coord(one[1]) == at && ds.coord(two[0]) == at, "no way changes shape");
+        assert_ne!(one[1], two[0], "the ways are apart too");
+    }
+
+    #[test]
+    fn unglue_leaves_only_the_ways_selected_with_the_node() {
+        let build = || {
+            let mut b = B::new();
+            let hub = b.node(0.0, 0.0, &[("highway", "crossing")]);
+            let ends = [b.point(0.0, 0.001), b.point(0.001, 0.0), b.point(0.0, -0.001)];
+            let ws = ends.map(|end| b.way(&[hub, end], &[("highway", "service")]));
+            (b.done(), hub, ws)
+        };
+        let (mut ds, hub, ws) = build();
+        let out = Unglue.run(&mut ds, &[n(hub), w(ws[0])], &Value::Null).unwrap();
+        ds.apply_all(out.command.edits);
+        assert_eq!(ds.parent_ways(hub), ws[1..]);
+        assert_eq!(out.select, Some(vec![n(ds.way(ws[0]).nodes[0])]), "the new node, to drag the way away");
+
+        let (mut ds, hub, ws) = build();
+        let out = Unglue.run(&mut ds, &[w(ws[2]), n(hub), w(ws[0])], &Value::Null).unwrap();
+        ds.apply_all(out.command.edits);
+        assert_eq!(ds.parent_ways(hub), [ws[1]]);
+        assert_ne!(ds.way(ws[0]).nodes[0], ds.way(ws[2]).nodes[0]);
+
+        let far = ds.way(ws[1]).nodes[1];
+        assert!(Unglue.check(&ds, &[n(far), w(ws[0])]).is_err(), "not a node of that way");
+    }
+
+    #[test]
+    fn unglue_several_nodes_of_the_same_closed_ways() {
+        let mut b = B::new();
+        let p: Vec<NodeIdx> = [(0.0, 0.0), (0.001, 0.0), (0.001, -0.001), (0.0, -0.001), (0.001, 0.001), (0.0, 0.001)].iter().map(|&(y, x)| b.point(y, x)).collect();
+        let w1 = b.way(&[p[0], p[1], p[2], p[3], p[0]], &[("building", "yes")]);
+        let w2 = b.way(&[p[0], p[1], p[4], p[5], p[0]], &[("building", "yes")]);
+        let mut ds = b.done();
+        let out = Unglue.run(&mut ds, &[n(p[0]), n(p[1])], &Value::Null).unwrap();
+        assert!(Unglue.check(&ds, &[n(p[0]), n(p[2])]).is_err(), "one of them can't be disconnected");
+        assert!(Unglue.check(&ds, &[n(p[0]), n(p[2]), w(w1)]).is_err());
+        assert!(Unglue.check(&ds, &[n(p[0]), n(p[1]), w(w1)]).is_ok());
+        assert!(Unglue.check(&ds, &[w(w1)]).is_err(), "no node");
+        let undo = ds.apply_all(out.command.edits);
+        assert!(ds.way(w2).is_closed());
+        assert!(ds.way(w2).nodes.iter().all(|x| !ds.way(w1).nodes.contains(x)));
+        assert_eq!(ds.way(w1).nodes, [p[0], p[1], p[2], p[3], p[0]], "a plain node stays in one way");
+        ds.apply_all(undo);
+        assert_eq!(ds.way(w2).nodes, [p[0], p[1], p[4], p[5], p[0]]);
     }
 }

@@ -580,11 +580,19 @@ pub const JOSM_RULES: &[&str] = &[
 const JOSM_RULES_URL: &str = "https://raw.githubusercontent.com/JOSM/josm/master/resources/data/validator/";
 
 #[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
+pub struct StyleFile {
+    pub path: PathBuf,
+    pub modified: u64,
+}
+
+#[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct StyleLayer {
     pub id: String,
     pub title: String,
     #[serde(default)]
     pub url: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub file: Option<StyleFile>,
     pub enabled: bool,
     #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
     pub options: std::collections::BTreeMap<String, bool>,

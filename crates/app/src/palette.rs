@@ -63,6 +63,8 @@ pub const APP_COMMANDS: &[AppCommand] = &[
     AppCommand { id: "app.new_note", name: "New OSM note (then click where it goes)", shortcut: Some("N"), icon: "message-square-plus" },
     AppCommand { id: "app.gpx_mine", name: "Your GPS traces on OpenStreetMap", shortcut: None, icon: "route" },
     AppCommand { id: "app.gpx_area", name: "GPS traces in view (reference layer)", shortcut: None, icon: "footprints" },
+    AppCommand { id: "app.next_under_pointer", name: "Select the next object under the pointer", shortcut: Some("S"), icon: "layers-2" },
+    AppCommand { id: "app.previous_under_pointer", name: "Select the previous object under the pointer", shortcut: Some("Shift+S"), icon: "layers-2" },
     AppCommand { id: "app.building_mode", name: "Draw buildings (rectangles by corner, corner and width)", shortcut: Some("B"), icon: "rectangle-horizontal" },
     AppCommand { id: "app.history", name: "History of the selected object", shortcut: Some("H"), icon: "history" },
     AppCommand { id: "app.buildings_3d", name: "3D view around the selection (or the map's middle)", shortcut: None, icon: "box" },

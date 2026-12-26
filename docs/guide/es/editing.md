@@ -102,6 +102,7 @@ escribes.
 | --- | --- |
 | Clic / `Mayús` + clic | Seleccionar / añadir a la selección |
 | Clic dentro de un área, lejos de su borde | Seleccionar el área más pequeña que hay ahí (arrastrar ahí sigue siendo como en una zona vacía) |
+| `S` / `⇧S`, o clic central | Seleccionar el siguiente / anterior de los objetos bajo el puntero (ver más abajo) |
 | Arrastrar un objeto | Moverlo (o mover toda la selección) |
 | Arrastrar sobre una zona vacía | Seleccionar con un rectángulo, o mover el mapa (ver abajo) |
 | `Mayús` + arrastrar / `Alt` + arrastrar (`⌥` en macOS) en vacío | Añadir a la selección con un rectángulo / seleccionar con un lazo |
@@ -115,6 +116,16 @@ escribes.
 | `Ctrl+Alt+Z` / `⌥⌘Z` y `Ctrl+Alt+⇧+Z` / `⌥⇧⌘Z` | Selección anterior / siguiente |
 | `⇧L` | Seleccionar tramos conectados |
 | `Supr` / `Retroceso` | Eliminar la selección |
+
+**Objetos uno encima de otro** (dos vías por los mismos nodos, un punto
+sobre una vía): con el puntero encima, pulsa `S` para seleccionar el
+siguiente, `⇧S` para volver atrás, o haz clic central, que también pasa
+al siguiente. Una lista junto al puntero los muestra todos, con el
+seleccionado marcado: primero los nodos, luego las vías y después las
+áreas en las que estás, de menor a mayor. Pasa el puntero por una fila
+para ver su objeto en el mapa, haz clic en ella para seleccionarlo, o
+`⇧` + clic para añadirlo a la selección. `Esc`, un clic fuera o mover el
+mapa cierran la lista y conservan la selección.
 
 Mapache recuerda las selecciones recientes de cada capa, así que una
 perdida por un clic de más o por `Esc` vuelve con **Edición → Selección
@@ -287,6 +298,11 @@ ambos editores. Consulta la referencia completa en
   `clave=valor` desde otro programa se pegan igual. Al pegar se añaden
   las etiquetas nuevas y se sustituyen los valores de las claves que ya
   existan, sin eliminar ninguna otra clave.
+- **Valores distintos**: con varios objetos seleccionados, una etiqueta
+  que no es igual en todos muestra `‹mixed›`. Haz clic en ella para ver
+  los valores que tienen los objetos seleccionados, cada uno con cuántos
+  lo tienen (`1 de 18`), y elige uno para ponerlo en todos. Al escribir,
+  sus valores salen primero y después las sugerencias de siempre.
 - **Buscar y reemplazar en etiquetas (`Ctrl+⇧+F` / `⇧⌘F`)**: busca y
   sustituye claves o valores en la selección o en toda la capa, con
   soporte para expresiones regulares (`$1` para grupos; si dejas el
@@ -297,6 +313,14 @@ ambos editores. Consulta la referencia completa en
 - **Conectar**: Unir en los cruces (`⇧J`), Prolongar hasta la siguiente
   vía (`X`), Recortar sobrante (`⇧T`), Conectar extremos sueltos,
   Fusionar nodos (`M`), Desconectar (`G`).
+- **Desconectar** suelta los nodos seleccionados de todas sus vías: cada
+  vía recibe un nodo nuevo en el mismo lugar, así que ninguna cambia de
+  forma, y el nodo suelto conserva sus etiquetas, relaciones e
+  historial. Selecciona una o más vías junto con el nodo (`⇧` + clic)
+  para desconectarlo solo de esas. Un nodo sin etiquetas y que no está
+  en ninguna relación se queda en una de sus vías, para no dejar un
+  punto vacío. Con varios nodos seleccionados, solo se ofrece si todos
+  se pueden desconectar.
 - **Formas**: Ortogonalizar (`Q`), Redondear esquinas, Alinear en línea
   (`L`), Alinear en círculo (`O`), Vía paralela, Simplificar vía (`⇧Y`),
   Rotar, Escalar, Reflejar horizontal y verticalmente, Crear círculo,

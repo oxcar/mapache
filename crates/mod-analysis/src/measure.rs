@@ -99,7 +99,12 @@ pub fn summary(ds: &DataSet, objects: &[Prim], packs: &[Arc<Compiled>], issues: 
         }
         row.count += 1;
         row.severity = row.severity.min(i.severity);
-        row.objects.extend(touched);
+        let faulty = touched.iter().copied().filter(|p| i.at_fault().contains(p));
+        let before = row.objects.len();
+        row.objects.extend(faulty);
+        if row.objects.len() == before {
+            row.objects.extend(touched);
+        }
     }
     let mut rows: Vec<IssueRow> = by_code.into_values().collect();
     for r in &mut rows {
@@ -243,6 +248,9 @@ mod tests {
         assert_eq!(s.issues[0].title, "Marked fixme");
         let s = summary(&ds, &objs, &[c], &[issue], |_| true);
         assert!(s.issues.is_empty() && s.with_problems.is_empty());
+        let route = mapache_validator::issue(Severity::Warning, "x_test", "Test", String::new(), vec![bare, half], None).with_context(1);
+        let of = |objs: &[Prim]| summary(&ds, objs, &[], std::slice::from_ref(&route), |_| false).issues[0].objects.clone();
+        assert_eq!((of(&objs), of(&[half])), (vec![bare], vec![half]));
         let _ = bench;
     }
 }

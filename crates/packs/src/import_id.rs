@@ -8,7 +8,7 @@ use crate::presets::Deprecation;
 
 pub const ID: &str = mp::BUILT_IN;
 
-const REVISION: u32 = 3;
+const REVISION: u32 = 5;
 
 const PRESET_KEYS: &[&str] = &["tags", "addTags", "removeTags", "geometry", "fields", "moreFields", "matchScore", "searchable", "icon", "related", "locationSet"];
 const FIELD_KEYS: &[&str] = &["key", "keys", "type", "options", "universal", "prerequisiteTag", "locationSet", "urlFormat", "pattern", "geometry"];
@@ -104,7 +104,9 @@ mod tests {
         let read = |f: &str| std::fs::read_to_string(format!("{DATA}{f}")).unwrap();
         let source = read("SOURCE.txt");
         let version = source.split_whitespace().nth(1).unwrap();
-        import(version, &read("presets.min.json"), &read("fields.min.json"), &read("deprecated.min.json"), &[("en", &read("en.min.json")), ("es", &read("es.min.json"))]).unwrap()
+        let texts: Vec<(&str, String)> = mp::LANGUAGES.iter().map(|l| (*l, read(&format!("{l}.min.json")))).collect();
+        let translations: Vec<(&str, &str)> = texts.iter().map(|(l, t)| (*l, t.as_str())).collect();
+        import(version, &read("presets.min.json"), &read("fields.min.json"), &read("deprecated.min.json"), &translations).unwrap()
     }
 
     #[test]
@@ -127,7 +129,7 @@ mod tests {
     #[test]
     fn the_editor_reads_the_same_presets() {
         let (pack, _) = made();
-        for lang in ["en", "es"] {
+        for &lang in mp::LANGUAGES {
             let want = &mp::builtin_packs_in(lang)[0];
             let got = crate::presets::presets_in(&pack, lang).unwrap();
             assert_eq!(got.presets.len(), want.presets.len());

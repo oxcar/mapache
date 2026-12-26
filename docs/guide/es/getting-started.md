@@ -103,10 +103,11 @@ Mapache te permite conservar costumbres y recursos de ambos editores:
     openstreetmap.org, Osmose, MapRoulette y el Tasking Manager se abren
     directamente en Mapache ([Control remoto](remote-control.md)).
   - **Reglas, preajustes y estilos**: instala las reglas del validador
-    de JOSM o tus archivos `.mapcss` / `.xml` de preajustes en
-    **Ajustes → Packs** ([Comprobar y
-    subir](checking-and-uploading.md#packs)), y añade estilos de mapa de
-    JOSM en **Ajustes → Mapa → Obtener estilos de JOSM…**.
+    de JOSM o tus archivos de reglas (`.mapcss`) y de preajustes
+    (`.xml`) en **Ajustes → Packs** ([Comprobar y
+    subir](checking-and-uploading.md#packs)). Los estilos de mapa,
+    también archivos `.mapcss`, van en **Ajustes → Mapa**: **Obtener
+    estilos de JOSM…**, o **Añadir un archivo de estilo…** para uno tuyo.
   - **Sesiones**: las sesiones `.mapache` cumplen el mismo papel que los
     `.joz` de JOSM, y los archivos `.osm` y `.osc` siguen siendo
     compatibles.

@@ -78,6 +78,7 @@ pub struct Props {
     suggest_sel: Option<usize>,
     tab_to: Option<usize>,
     counts: Option<(u64, FxHashMap<String, Vec<(String, usize)>>)>,
+    selected_values: Option<(SelKey, FxHashMap<String, std::rc::Rc<Vec<(String, usize)>>>)>,
     pub favorites: Vec<String>,
     pub recent: Vec<String>,
     pub prefs_changed: bool,
@@ -153,6 +154,16 @@ fn common_tags(ds: &DataSet, sel: &[Prim]) -> BTreeMap<String, Option<String>> {
         }
     }
     seen.into_iter().map(|(k, (v, n))| (ds.str(k).to_string(), v.filter(|_| n == sel.len()).map(|v| ds.str(v).to_string()))).collect()
+}
+
+fn values_of(ds: &DataSet, sel: &[Prim], key: &str) -> Vec<(String, usize)> {
+    let mut counts: FxHashMap<&str, usize> = FxHashMap::default();
+    for v in sel.iter().filter_map(|&p| ds.tag(p, key)) {
+        *counts.entry(v).or_default() += 1;
+    }
+    let mut v: Vec<(String, usize)> = counts.into_iter().map(|(v, n)| (v.to_string(), n)).collect();
+    v.sort_by(|a, b| b.1.cmp(&a.1).then_with(|| a.0.cmp(&b.0)));
+    v
 }
 
 fn text_edit(tags: &BTreeMap<String, Option<String>>, parsed: &[(String, String)]) -> Result<(Map<String, Value>, Vec<(String, String)>), String> {
@@ -306,9 +317,24 @@ fn set_tags(changes: Map<String, Value>) -> Option<ActionCall> {
 }
 
 impl Props {
-    fn suggestions(&mut self, ctx: &egui::Context, editor: &Editor, ds: &DataSet, key: Option<&str>, typed: &str) -> Vec<Suggestion> {
+    fn suggestions(&mut self, ctx: &egui::Context, editor: &Editor, ds: &DataSet, key: Option<&str>, typed: &str, mixed: bool) -> Vec<Suggestion> {
         const MAX: usize = 10;
+        const SELECTED: usize = 100;
         const LOCAL: usize = 5;
+        let t = typed.trim().to_lowercase();
+        let q = crate::i18n::Search::new(typed);
+        let wanted = |s: &str| s.to_lowercase() != t && q.finds(s);
+        let mut out: Vec<Suggestion> = Vec::new();
+        if let (true, Some(k), Some(l)) = (mixed, key, editor.layer()) {
+            let total = l.selection().len();
+            for (v, n) in self.values_selected(l, k).iter().filter(|(v, _)| wanted(v)).take(SELECTED) {
+                out.push(Suggestion { text: v.clone(), count: Some(trf("{n} of {total}", &[("n", n), ("total", &total)])), about: None });
+            }
+            if t.is_empty() {
+                return out;
+            }
+        }
+        let own = out.len();
         let generation = ds.generation();
         if self.counts.as_ref().is_none_or(|(g, _)| *g != generation) {
             self.counts = Some((generation, FxHashMap::default()));
@@ -326,18 +352,18 @@ impl Props {
             Some(k) => self.hints.values(ctx, k),
             None => self.hints.keys(ctx, typed),
         };
-        let t = typed.trim().to_lowercase();
-        let q = crate::i18n::Search::new(typed);
-        let wanted = |s: &str| s.to_lowercase() != t && q.finds(s);
-        let mut out: Vec<Suggestion> = Vec::new();
         for (v, _) in used.iter().filter(|(v, _)| wanted(v)).take(LOCAL) {
-            out.push(Suggestion { text: v.clone(), count: None, about: None });
+            if out.len() < MAX && !out[..own].iter().any(|o| o.text == *v) {
+                out.push(Suggestion { text: v.clone(), count: None, about: None });
+            }
         }
         for u in osm.iter().filter(|u| wanted(&u.text)) {
             let count = Some(mapache_io::taginfo::short_count(u.count));
-            if let Some(o) = out.iter_mut().find(|o| o.text == u.text) {
-                o.count = count;
-                o.about = u.description.clone();
+            if let Some(i) = out.iter().position(|o| o.text == u.text) {
+                if i >= own {
+                    out[i].count = count;
+                }
+                out[i].about = u.description.clone();
             } else if out.len() < MAX {
                 out.push(Suggestion { text: u.text.clone(), count, about: u.description.clone() });
             }
@@ -350,6 +376,15 @@ impl Props {
             }
         }
         out
+    }
+
+    fn values_selected(&mut self, l: &mapache_editor::Layer, key: &str) -> std::rc::Rc<Vec<(String, usize)>> {
+        let now = SelKey::of(l);
+        if self.selected_values.as_ref().is_none_or(|(k, _)| *k != now) {
+            self.selected_values = Some((now, FxHashMap::default()));
+        }
+        let cache = &mut self.selected_values.as_mut().unwrap().1;
+        cache.entry(key.to_string()).or_insert_with(|| values_of(&l.ds, l.selection(), key).into()).clone()
     }
 
     fn role_suggestions(&mut self, ctx: &egui::Context, editor: &Editor, ds: &DataSet, r: mapache_core::RelIdx, typed: &str) -> Vec<Suggestion> {
@@ -407,6 +442,7 @@ impl Props {
     }
 
     fn suggestion_picked(&mut self, ui: &egui::Ui, id: &str, items: &[Suggestion]) -> Option<usize> {
+        const ROWS: usize = 10;
         let (sid, rect, field) = self.suggest.clone()?;
         if sid != id || items.is_empty() {
             return None;
@@ -427,6 +463,7 @@ impl Props {
             picked = sel;
         }
         let pad = crate::theme::space::S;
+        let bar = if n > ROWS { pad } else { 0.0 };
         let font = egui::TextStyle::Monospace.resolve(ui.style());
         let small = egui::FontId::proportional(crate::theme::size::SMALL);
         let need = ui.ctx().fonts_mut(|f| {
@@ -435,7 +472,7 @@ impl Props {
                 .map(|s| {
                     let t = f.layout_no_wrap(s.text.clone(), font.clone(), egui::Color32::WHITE).size().x;
                     let c = s.count.as_ref().map_or(0.0, |c| f.layout_no_wrap(c.clone(), small.clone(), egui::Color32::WHITE).size().x + 2.0 * pad);
-                    t + c + 2.0 * pad
+                    t + c + 2.0 * pad + bar
                 })
                 .fold(0.0f32, f32::max)
         });
@@ -446,23 +483,25 @@ impl Props {
             egui::Frame::popup(ui.style()).inner_margin(4.0).show(ui, |ui| {
                 ui.set_min_width(w);
                 ui.spacing_mut().item_spacing.y = 0.0;
-                for (k, s) in items.iter().enumerate() {
-                    let (row, resp) = crate::theme::row_sized(ui, egui::vec2(w, crate::theme::ROW), sel == Some(k), false);
-                    if sel == Some(k) {
-                        resp.scroll_to_me(None);
+                crate::ui::Scroll::vertical().id_salt(id).auto_shrink([true, true]).max_height(ROWS as f32 * crate::theme::ROW).show(ui, |ui| {
+                    for (k, s) in items.iter().enumerate() {
+                        let (row, resp) = crate::theme::row_sized(ui, egui::vec2(w, crate::theme::ROW), sel == Some(k), false);
+                        if sel == Some(k) {
+                            resp.scroll_to_me(None);
+                        }
+                        ui.painter().text(row.left_center() + egui::vec2(pad, 0.0), egui::Align2::LEFT_CENTER, &s.text, font.clone(), ui.visuals().text_color());
+                        if let Some(c) = &s.count {
+                            ui.painter().text(row.right_center() - egui::vec2(pad + bar, 0.0), egui::Align2::RIGHT_CENTER, c, small.clone(), ui.visuals().weak_text_color());
+                        }
+                        let resp = match &s.about {
+                            Some(a) => resp.on_hover_text(a),
+                            None => resp,
+                        };
+                        if resp.clicked() {
+                            picked = Some(k);
+                        }
                     }
-                    ui.painter().text(row.left_center() + egui::vec2(pad, 0.0), egui::Align2::LEFT_CENTER, &s.text, font.clone(), ui.visuals().text_color());
-                    if let Some(c) = &s.count {
-                        ui.painter().text(row.right_center() - egui::vec2(pad, 0.0), egui::Align2::RIGHT_CENTER, c, small.clone(), ui.visuals().weak_text_color());
-                    }
-                    let resp = match &s.about {
-                        Some(a) => resp.on_hover_text(a),
-                        None => resp,
-                    };
-                    if resp.clicked() {
-                        picked = Some(k);
-                    }
-                }
+                });
             });
         });
         let elsewhere = ui.ctx().memory(|m| m.focused() != Some(field));
@@ -626,7 +665,7 @@ impl Props {
             }
             if self.suggest.as_ref().is_some_and(|(s, ..)| *s == sid) {
                 let typed = self.rows.get(k).map(|r| r.1.clone()).unwrap_or_default();
-                let items = self.suggestions(ui.ctx(), editor, ds, Some(k), &typed);
+                let items = self.suggestions(ui.ctx(), editor, ds, Some(k), &typed, v.is_none());
                 if let Some(v) = self.suggestion_popup(ui, &sid, &items) {
                     if let Some(row) = self.rows.get_mut(k) {
                         row.1 = v.clone();
@@ -700,14 +739,14 @@ impl Props {
         }
         let (typed_k, typed_v) = (self.new_row.0.clone(), self.new_row.1.clone());
         if self.suggest.as_ref().is_some_and(|(s, ..)| s == "k:new") {
-            let items = self.suggestions(ui.ctx(), editor, ds, None, &typed_k);
+            let items = self.suggestions(ui.ctx(), editor, ds, None, &typed_k, false);
             if let Some(k) = self.suggestion_popup(ui, "k:new", &items) {
                 self.new_row.0 = k;
                 vr.request_focus();
             }
         }
         if self.suggest.as_ref().is_some_and(|(s, ..)| s == "v:new") && !typed_k.trim().is_empty() {
-            let items = self.suggestions(ui.ctx(), editor, ds, Some(typed_k.trim()), &typed_v);
+            let items = self.suggestions(ui.ctx(), editor, ds, Some(typed_k.trim()), &typed_v, false);
             if let Some(v) = self.suggestion_popup(ui, "v:new", &items) {
                 self.new_row.1 = v;
             }
@@ -1098,7 +1137,7 @@ impl Props {
                 let values: Vec<String> = shown.split(';').map(|v| v.trim().to_string()).filter(|v| !v.is_empty()).collect();
                 let used: Vec<String> = if f.options.is_empty() {
                     let mut v: Vec<String> = Vec::new();
-                    for s in self.suggestions(ui.ctx(), editor, ds, Some(&f.key), "") {
+                    for s in self.suggestions(ui.ctx(), editor, ds, Some(&f.key), "", false) {
                         for part in s.text.split(';').map(str::trim).filter(|p| !p.is_empty()) {
                             if !values.iter().any(|x| x == part) && !v.iter().any(|x| x == part) {
                                 v.push(part.to_string());
@@ -1139,7 +1178,7 @@ impl Props {
                 let key = f.keys.first().filter(|_| f.key.is_empty()).unwrap_or(&f.key);
                 let used: Vec<String> = if prefixed {
                     let typed = self.fields.get(&format!("add:{key}")).map_or("", |t| t.trim()).to_string();
-                    self.suggestions(ui.ctx(), editor, ds, None, &format!("{}{typed}", f.key))
+                    self.suggestions(ui.ctx(), editor, ds, None, &format!("{}{typed}", f.key), false)
                         .into_iter()
                         .filter_map(|s| s.text.strip_prefix(f.key.as_str()).map(str::to_string))
                         .filter(|rest| !rest.is_empty() && own(rest) && !entries.iter().any(|(_, opt)| opt == rest))
@@ -1470,7 +1509,7 @@ impl Props {
                     sg.1 = r.rect;
                 }
                 if combo && self.suggest.as_ref().is_some_and(|(s, ..)| *s == sid) {
-                    let items = self.suggestions(ui.ctx(), editor, ds, Some(&f.key), &typed);
+                    let items = self.suggestions(ui.ctx(), editor, ds, Some(&f.key), &typed, mixed);
                     if let Some(v) = self.suggestion_popup(ui, &sid, &items) {
                         self.fields.insert(f.key.clone(), v.clone());
                         if v != shown {
@@ -4472,6 +4511,33 @@ mod tests {
         let one = common_tags(&ds, &[Prim::Node(a)]);
         assert_eq!(one.get("material"), Some(&Some("wood".to_string())));
         assert!(common_tags(&ds, &[]).is_empty());
+    }
+
+    #[test]
+    fn mixed_values_offer_the_selected_objects_own() {
+        let mut b = mapache_core::testkit::Builder::new();
+        let stages = [b.node(0.0, 0.0, &[("to", "Tours")]), b.node(0.0, 0.001, &[("to", "Chartres")]), b.node(0.0, 0.002, &[("to", "Tours")]), b.node(0.0, 0.003, &[])];
+        for i in 0..3 {
+            b.node(1.0, f64::from(i), &[("to", "Nantes")]);
+            b.node(2.0, f64::from(i), &[("to", "Chambord")]);
+        }
+        let sel = stages.map(Prim::Node);
+        let mut layer = mapache_editor::Layer::new("work", b.done(), None);
+        layer.select(sel.to_vec());
+        let mut ed = Editor::new();
+        ed.add_layer(layer);
+        let ds = &ed.layer().unwrap().ds;
+        let own = |v: &str, n: usize| (v.to_string(), n);
+        assert_eq!(values_of(ds, &sel, "to"), [own("Tours", 2), own("Chartres", 1)], "most used first; one has none");
+        assert!(values_of(ds, &sel, "via").is_empty());
+
+        let mut props = Props::default();
+        props.hints.on = false;
+        let ctx = egui::Context::default();
+        let mut offered = |typed: &str, mixed: bool| -> Vec<String> { props.suggestions(&ctx, &ed, ds, Some("to"), typed, mixed).into_iter().map(|s| s.text).collect() };
+        assert_eq!(offered("", true), ["Tours", "Chartres"], "only theirs until something is typed");
+        assert_eq!(offered("cha", true), ["Chartres", "Chambord"], "theirs first, once, then the data's");
+        assert_eq!(offered("", false), ["Chambord", "Nantes", "Tours", "Chartres"], "one value for all: as ever");
     }
 
     #[test]

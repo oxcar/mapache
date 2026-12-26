@@ -1501,7 +1501,9 @@ fn section_header(ui: &mut egui::Ui, id: &str, title: &str, add_tip: &str, count
 }
 
 fn issues_tab(ui: &mut egui::Ui, editor: &Editor, calls: &mut Vec<ActionCall>, cmds: &mut Vec<&'static str>) {
-    crate::theme::panel_title(ui, tr("Issues"), |_| {});
+    crate::theme::panel_title(ui, tr("Issues"), |ui| {
+        crate::theme::info(ui, tr("Problems in what you created or changed, and in the relations that contain it. Analysis checks all the loaded data."));
+    });
     let packs = mapache_packs::manage::enabled();
     let n: usize = packs.iter().map(|c| c.pack.rules.len() + c.pack.mapcss.iter().map(|m| m.rules.len()).sum::<usize>()).sum();
     ui.label(crate::theme::hint(if n == 0 { tr("Built-in checks").to_string() } else { crate::i18n::trn("Built-in + {n} rule of the packs", "Built-in + {n} rules of the packs", n) }));
@@ -1537,7 +1539,7 @@ fn issues_tab(ui: &mut egui::Ui, editor: &Editor, calls: &mut Vec<ActionCall>, c
     .filter(|(s, _)| count(*s) > 0)
     .map(|(_, text)| text)
     .collect();
-    ui.label(crate::theme::hint(parts.join(" · ")));
+    ui.label(crate::theme::hint(trf("{count} in your changes", &[("count", &parts.join(" · "))])));
     ignored_line(ui, calls);
     ui.add_space(crate::theme::space::S);
     let selected = l.selection();
@@ -1593,9 +1595,7 @@ fn issues_tab(ui: &mut egui::Ui, editor: &Editor, calls: &mut Vec<ActionCall>, c
                     let packed = matches!(g, Group::Pack(_));
                     open = crate::theme::collapsible_with(ui, &id, title, Some(idxs.len()), packed, |ui| {
                         if crate::theme::icon_button(ui, "scan").on_hover_text(tr("Select them all")).clicked() {
-                            let prims: Vec<mapache_core::Prim> = idxs.iter().flat_map(|&i| issues[i].prims.iter().copied()).collect();
-                            calls.push(ActionCall::new("selection.set", json!({ "ids": l.ds.id_strings(prims) })));
-                            cmds.push("view.zoom_selection");
+                            go_to_issues(&l.ds, &idxs.iter().map(|&i| &issues[i]).collect::<Vec<_>>(), calls, cmds);
                         }
                         if let Some(s) = &source {
                             ui.label(crate::theme::hint(s));
@@ -1616,10 +1616,9 @@ fn issues_tab(ui: &mut egui::Ui, editor: &Editor, calls: &mut Vec<ActionCall>, c
                 }
             };
             let issue = &issues[idx];
-            let live: Vec<mapache_core::Prim> = issue.prims.iter().copied().filter(|&p| l.ds.is_live(p)).collect();
+            let live: Vec<mapache_core::Prim> = issue.at_fault().iter().copied().filter(|&p| l.ds.is_live(p)).collect();
             let on = !live.is_empty() && live.iter().all(|p| selected.contains(p));
             let ids: Vec<String> = l.ds.id_strings(issue.prims.iter().copied());
-            let live_ids: Vec<String> = l.ds.id_strings(live.iter().copied());
             let fix_text = match &issue.fix {
                 Some(f) if f.action == mapache_validator::CHOOSE_TYPE => tr(&f.label).to_string(),
                 _ => tr("Fix").to_string(),
@@ -1653,10 +1652,14 @@ fn issues_tab(ui: &mut egui::Ui, editor: &Editor, calls: &mut Vec<ActionCall>, c
             };
             let message = crate::i18n::tr_msg(&issue.message);
             let detail = crate::i18n::tr_msg(&issue.detail);
+            let within = (issue.context > 0).then(|| in_context(&l.ds, issue));
             let (message, what) = match &group {
                 Some(Group::Pack(pack)) => (message.strip_prefix(&format!("{pack}: ")).map(str::to_string).unwrap_or(message), None),
-                Some(Group::Kind) => (ids.join(", "), Some(detail.clone())),
-                None => (message, None),
+                Some(Group::Kind) => match &within {
+                    Some((fault, around)) => (fault.clone(), Some(around.clone())),
+                    None => (ids.join(", "), Some(detail.clone())),
+                },
+                None => (message, within.as_ref().map(|(fault, around)| format!("{fault} · {around}"))),
             };
             let msg = line(message, egui::FontId::proportional(crate::theme::size::BODY), text_color, msg_w);
             let msg_h = msg.size().y;
@@ -1691,9 +1694,18 @@ fn issues_tab(ui: &mut egui::Ui, editor: &Editor, calls: &mut Vec<ActionCall>, c
                 }
             }
             let full = crate::i18n::tr_msg(&issue.message);
-            let resp = resp.on_hover_text(if issue.detail.is_empty() { full } else { format!("{full}\n{}", crate::i18n::tr_msg(&issue.detail)) });
-            if can_ignore {
-                resp.context_menu(|ui| {
+            let mut tip = if issue.detail.is_empty() { full } else { format!("{full}\n{detail}") };
+            if within.is_some() {
+                tip = format!("{tip}\n{}", ids.join(", "));
+            }
+            let resp = resp.on_hover_text(tip);
+            resp.context_menu(|ui| {
+                if ui.button(icons::with("copy", tr("Copy ids"))).on_hover_text(ids.join(", ")).clicked() {
+                    ui.ctx().copy_text(ids.join("\n"));
+                    ui.close();
+                }
+                if can_ignore {
+                    ui.separator();
                     if ui.button(icons::with("eye-off", tr("Ignore this one"))).clicked() {
                         calls.push(ActionCall::new("issue.ignore", json!({ "index": idx })));
                         ui.close();
@@ -1721,14 +1733,40 @@ fn issues_tab(ui: &mut egui::Ui, editor: &Editor, calls: &mut Vec<ActionCall>, c
                             }
                         }
                     }
-                });
-            }
-            if resp.clicked() && !fixed && !live_ids.is_empty() {
-                calls.push(ActionCall::new("selection.set", json!({ "ids": live_ids })));
-                cmds.push("view.zoom_selection");
+                }
+            });
+            if resp.clicked() && !fixed {
+                go_to_issues(&l.ds, &[issue], calls, cmds);
             }
         }
     });
+}
+
+fn go_to_issues(ds: &mapache_core::DataSet, issues: &[&mapache_validator::Issue], calls: &mut Vec<ActionCall>, cmds: &mut Vec<&'static str>) {
+    let live: Vec<mapache_core::Prim> = issues.iter().flat_map(|i| i.at_fault().iter().copied()).filter(|&p| ds.is_live(p)).collect();
+    if live.is_empty() {
+        return;
+    }
+    let place: Vec<mapache_core::Prim> = issues.iter().flat_map(|i| i.place(ds)).collect();
+    calls.push(crate::map::select(ds, &live));
+    let b = ds.bbox_of(&place);
+    if place.len() == live.len() || b.is_empty() {
+        cmds.push("view.zoom_selection");
+    } else {
+        calls.push(ActionCall::new("view.fit", json!({ "points": [[b.min.lat(), b.min.lon()], [b.max.lat(), b.max.lon()]], "meters": 120 })));
+    }
+}
+
+fn in_context(ds: &mapache_core::DataSet, issue: &mapache_validator::Issue) -> (String, String) {
+    let fault = issue.at_fault();
+    let mut said = ds.id_strings(fault.iter().copied()).join(", ");
+    if let (Some(k), [p]) = (&issue.key, fault)
+        && let Some(v) = ds.tag(*p, k)
+    {
+        said = format!("{said} · {k}={v}");
+    }
+    let around: Vec<String> = issue.prims[fault.len()..].iter().map(|&p| ds.title(p).unwrap_or_else(|| ds.osm_id(p).to_string())).collect();
+    (said, around.join(", "))
 }
 
 pub fn missing_members(n: usize) -> (String, String) {
@@ -1739,6 +1777,29 @@ pub fn missing_members(n: usize) -> (String, String) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn an_issue_takes_to_the_part_at_fault() {
+        use mapache_core::Prim;
+        use mapache_validator::issue;
+        let mut b = mapache_core::testkit::Builder::new();
+        let (x, y, z) = (b.point(0.0, 0.0), b.point(0.0, 0.001), b.point(0.0, 0.5));
+        let closed = Prim::Way(b.way(&[x, y], &[("highway", "path"), ("access", "no")]));
+        let rest = Prim::Way(b.way(&[y, z], &[("highway", "path")]));
+        let route = Prim::Relation(b.rel(&[(closed, ""), (rest, "")], &[("type", "route"), ("ref", "GR 654"), ("name", "Voie de Vézelay")]));
+        let ds = b.done();
+        let went = |i: &mapache_validator::Issue| {
+            let (mut calls, mut cmds) = (Vec::new(), Vec::new());
+            go_to_issues(&ds, &[i], &mut calls, &mut cmds);
+            (calls[0].params["ids"].clone(), calls.get(1).map(|c| c.params["points"].clone()), cmds)
+        };
+        let id = |p: Prim| ds.osm_id(p).to_string();
+        let access = issue(Severity::Warning, "route_access_no", "X", String::new(), vec![closed, route], None).with_context(1).on_key("access");
+        assert_eq!(went(&access), (json!([id(closed)]), None, vec!["view.zoom_selection"]));
+        assert_eq!(in_context(&ds, &access), (format!("{} · access=no", id(closed)), "GR 654 · Voie de Vézelay".to_string()));
+        let gap = issue(Severity::Warning, "x", "X", String::new(), vec![route, closed], None);
+        assert_eq!(went(&gap), (json!([id(route), id(closed)]), Some(json!([[0.0, 0.0], [0.0, 0.001]])), vec![]));
+    }
 
     #[test]
     fn a_tab_clicked() {

@@ -110,9 +110,16 @@ setting by name and opens its page:
 - **Services** (**Settings → Services**): manage your OSM accounts,
   Overpass instance, and imagery API keys.
 - **Map style and point icons** (**Settings → Map**): pick the base map
-  style (Dark, Light, Wireframe, or a custom MapCSS file), choose the
+  style (Dark, Light, Wireframe, or a MapCSS file of yours with
+  **Replace with a file…**, which changes the whole style), choose the
   default startup imagery, and configure **Point icons** to override or
   hide icons for specific point queries.
 - **JOSM map paint styles** (**Settings → Map → Get JOSM styles…**):
   install JOSM map paint styles on top of the active style; toggle and
   reorder them under **Style layers**.
+- **Your own styles** (**Settings → Map → Add a style file…**): draw a
+  style of yours over the active one, as another of the **Style
+  layers**. Pick a `.mapcss` file, or a `.zip` with the style and its
+  images. Mapache keeps a copy, so the layer stays if you move or delete
+  the file, and reads the file again each time you save it: edit a style
+  and see it on the map. Adding the same file again updates its layer.
