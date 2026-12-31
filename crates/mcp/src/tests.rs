@@ -24,6 +24,9 @@ impl Backend for Fake {
     fn mode(&self) -> &'static str {
         "own"
     }
+    fn version(&self) -> &'static str {
+        "2026.12.31b"
+    }
     fn hello(&mut self, client: &str) {
         self.client = Some(client.to_string());
     }
@@ -39,6 +42,7 @@ fn initialize_negotiates_and_learns_the_client() {
     let r = rpc(&mut b, "initialize", json!({ "protocolVersion": "2025-03-26", "capabilities": {}, "clientInfo": { "name": "some-agent", "version": "1" } }));
     assert_eq!(r["result"]["protocolVersion"], "2025-03-26");
     assert!(r["result"]["capabilities"]["tools"].is_object());
+    assert_eq!(r["result"]["serverInfo"]["version"], "2026.12.31b");
     assert_eq!(b.client.as_deref(), Some("some-agent"));
     let r = rpc(&mut b, "initialize", json!({ "protocolVersion": "1999-01-01" }));
     assert!(VERSIONS.contains(&r["result"]["protocolVersion"].as_str().unwrap()));
@@ -156,6 +160,9 @@ impl Backend for Announcing {
     }
     fn mode(&self) -> &'static str {
         "app"
+    }
+    fn version(&self) -> &'static str {
+        "2026.12.31b"
     }
     fn events(&mut self) -> Option<std::sync::mpsc::Receiver<Value>> {
         self.0.take()

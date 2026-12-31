@@ -418,7 +418,7 @@ msgstr ""
 #: crates/app/src/main.rs
 msgid "A web page or another program on this computer asks Mapache to:"
 msgstr "Une page web ou un autre programme sur cet ordinateur demande à Mapache de :"
-0
+
 #: crates/app/src/menus.rs
 msgid "AI Agents"
 msgstr "Agents IA"
@@ -1590,7 +1590,7 @@ msgstr ""
 msgid "Butterfly"
 msgstr ""
 
-##: crates/app/src/outliner.rs
+#: crates/app/src/outliner.rs
 msgid "By their ids (w123) or their openstreetmap.org addresses"
 msgstr "Par leurs identifiants (w123) ou leurs adresses openstreetmap.org"
 
@@ -1614,9 +1614,9 @@ msgstr ""
 msgid "Cancel"
 msgstr "Annuler"
 
-#: crates/app/src/download_object_ui.rs crates/app/src/hours_ui.rs crates/app/src/imagery.rs crates/app/src/leave_ui.rs crates/app/src/main.rs crates/app/src/plugins_ui.rs crates/app/src/props.rs crates/app/src/query_ui.rs crates/app/src/reference_address_ui.rs crates/app/src/review.rs crates/app/src/scripts_ui.rs crates/app/src/settings_ui.rs crates/app/src/shapes_ui.rs crates/app/src/ui/chrome.rs
-msgid "Cancel"
-msgstr "Annuler"
+#: crates/app/src/main.rs
+msgid "Cancelled"
+msgstr ""
 
 #: crates/app/src/main.rs
 msgid "Cancelled: {what}"
@@ -2060,7 +2060,7 @@ msgstr ""
 
 #: crates/app/src/outliner.rs
 msgid "Close “{name}”?"
-msgstr "Fermer « {name} » ?" ""
+msgstr "Fermer « {name} » ?"
 
 #: crates/app/src/hours_ui.rs
 msgid "Closed"
@@ -2332,6 +2332,10 @@ msgstr "Copier les objets (⌘C sur la carte)"
 
 #: crates/app/src/props.rs
 msgid "Copy tags"
+msgstr ""
+
+#: crates/app/src/translate_ui.rs
+msgid "Copy the English text"
 msgstr ""
 
 #: crates/app/src/props.rs
@@ -3059,6 +3063,10 @@ msgstr "Faites glisser un nœud sur un autre pour les fusionner, ou sur un chemi
 msgid "Drag a rectangle to download it · Esc cancels"
 msgstr "Tracez un rectangle pour le télécharger · Échap annule"
 
+#: crates/app/src/main.rs
+msgid "Drag a rectangle to zoom to it · Esc cancels"
+msgstr ""
+
 #: crates/app/src/hours_ui.rs
 msgid "Drag across the bar to add hours, or a span's end to move it"
 msgstr ""
@@ -3756,7 +3764,6 @@ msgstr ""
 msgid "For every object, until you turn it on again in Settings → Validation"
 msgstr "Pour chaque objet, jusqu'à sa réactivation dans Paramètres → Validation"
 
-
 #: crates/app/src/agents_ui.rs
 msgid "For scripts"
 msgstr ""
@@ -3836,7 +3843,6 @@ msgstr "Depuis un fichier qui n'indique pas son serveur"
 #: crates/app/src/outliner.rs
 msgid "From a file that doesn't say its server · its menu checks it against {server}"
 msgstr "Depuis un fichier qui n'indique pas son serveur · son menu le vérifie par rapport à {server}"
-
 
 #: crates/app/src/imagery.rs
 msgid "From an address…"
@@ -5358,7 +5364,6 @@ msgstr "Mapache ne peut pas reprojeter depuis la projection (SRS/CRS) de ce WMS.
 msgid "Mapache closed without saving these layers. Their last autosave can be reopened."
 msgstr "Mapache s'est fermé sans enregistrer ces calques. Leur dernier enregistrement automatique peut être rouvert."
 
-
 #: crates/app/src/log.rs
 msgid "Mapache couldn't open its window, so it can't start."
 msgstr ""
@@ -6370,6 +6375,10 @@ msgstr ""
 msgid "No street near enough (80 m) to line up with"
 msgstr ""
 
+#: crates/app/src/settings_ui.rs
+msgid "No style layer is on, so everything is drawn plain"
+msgstr ""
+
 #: crates/editor/src/actions.rs
 msgid "No such pinned selection"
 msgstr ""
@@ -6455,6 +6464,12 @@ msgid "Nodes"
 msgstr ""
 
 #: crates/app/src/crossings_ui.rs crates/app/src/lanes_ui.rs crates/app/src/profile_ui.rs crates/app/src/scripts_ui.rs crates/app/src/settings_ui.rs crates/app/src/shapes_ui.rs
+msgid "None"
+msgstr ""
+
+#. TRANSLATORS: no map style of Mapache's, only the style layers over it.
+#: crates/app/src/settings_ui.rs
+msgctxt "map style"
 msgid "None"
 msgstr ""
 
@@ -7197,8 +7212,7 @@ msgstr "Ouvert en {s} s"
 msgid "Opened session {name} with {n} data layer"
 msgid_plural "Opened session {name} with {n} data layers"
 msgstr[0] "Session {name} ouverte avec {n} calque de données"
-msgstr[1] "Session {name} ouverte avec {n} calques de données"+
-
+msgstr[1] "Session {name} ouverte avec {n} calques de données"
 
 #: crates/app/src/main.rs
 msgid "Opened session {name} with {n} data layers"
@@ -7883,7 +7897,6 @@ msgstr ""
 #: crates/app/src/outliner.rs
 msgid "Problems in what you created or changed, and in the relations that contain it. Analysis checks all the loaded data."
 msgstr "Il y a des problèmes dans ce que vous avez créé ou modifié, ainsi que dans les relations qui le contiennent. L'analyse vérifie l'ensemble des données chargées."
-
 
 #: crates/app/src/wiki_ui.rs
 msgid "Proposed, not voted on yet"
@@ -10168,7 +10181,6 @@ msgstr ""
 msgid "Some servers only answer with these (one key = value per line), as JOSM's custom HTTP headers"
 msgstr "Certains serveurs ne répondent qu'avec ces en-têtes (un couple clé = valeur par ligne), comme les en-têtes HTTP personnalisés de JOSM"
 
-
 #: crates/app/src/shapes_ui.rs
 msgid "Something to trace, under the design: the map's imagery where the design lies, or a picture of your own such as a floor plan. Calibrate sets the picture's size from two points a known distance apart"
 msgstr ""
@@ -10325,6 +10337,10 @@ msgstr "Démarrer une nouvelle session ?"
 msgid "Start a new week"
 msgstr ""
 
+#: crates/app/src/translate_ui.rs
+msgid "Start from the English text"
+msgstr ""
+
 #: crates/app/src/main.rs
 msgid "Start over"
 msgstr "Recommencer"
@@ -10369,7 +10385,6 @@ msgstr ""
 #: crates/app/src/main.rs
 msgid "Steps saved to {path} (run them with Automation → Run Macro…)"
 msgstr "Étapes enregistrées dans {path} (exécutez-les via Automatisation → Exécuter une macro…)"
-
 
 #: crates/app/src/profile_ui.rs
 msgid "Still on the street: {what}"
@@ -11326,6 +11341,10 @@ msgstr "{cmd} + défilement permet de zoomer. Vous pouvez modifier cela dans Par
 
 #: crates/app/src/translate_ui.rs
 msgid "There are none on screen"
+msgstr ""
+
+#: crates/app/src/translate_ui.rs
+msgid "There is a translation already. Clear it to start from the English text"
 msgstr ""
 
 #: crates/plugins/src/messages.rs
@@ -12677,7 +12696,6 @@ msgstr ""
 #: crates/app/src/main.rs
 msgid "Write the note; Move pin to put it elsewhere"
 msgstr "Rédigez la note. Déplacez le repère pour la placer ailleurs"
-
 
 #: crates/app/src/view3d.rs
 msgid "Write what the view shows as glTF (.glb) or OBJ, around where it looks and as far as it reaches, with its layers and terrain"
@@ -14401,7 +14419,7 @@ msgstr ""
 
 #: crates/app/src/imagery.rs
 msgid "the imagery server refused the request ({text}); it may need a key or an HTTP header such as Referer"
-msgstr "le serveur d'imagerie a refusé la requête ({text}). Il a peut-être d'une clé ou d'un en-tête HTTP tel que Referer"
+msgstr "le serveur d'imagerie a refusé la requête ({text}). Il a peut-être besoin d'une clé ou d'un en-tête HTTP tel que Referer"
 
 #: crates/editor/src/actions.rs
 msgid "the layers hold data from two servers ({0} and {1})"
@@ -16504,7 +16522,7 @@ msgstr "⚠ Impossible d'envoyer : {why}"
 
 #: crates/app/src/main.rs
 msgid "⚠ Give the session file's \"path\""
-msgstr "⚠ Indiquez le \"chemin d'accès\" du fichier de session"
+msgstr "⚠ Indiquez le \"path\" du fichier de session"
 
 #: crates/app/src/main.rs
 msgid "⚠ Macros don't upload, so review what {name} did and upload it yourself"
@@ -16529,7 +16547,6 @@ msgstr "⚠ Ce n'est pas une session Mapache : {e}"
 #: crates/app/src/main.rs
 msgid "⚠ Save or close the layers with unsaved changes first ({names})"
 msgstr "⚠ Enregistrez ou fermez d'abord les calques contenant des modifications non enregistrées ({names})"
-
 
 #: crates/app/src/main.rs
 msgid "⚠ Select one object that exists on OpenStreetMap"

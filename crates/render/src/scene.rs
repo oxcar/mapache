@@ -8,6 +8,7 @@ use mapache_core::filter::Visibility;
 use mapache_core::multipolygon;
 
 use crate::detail::Detail;
+use crate::mapcss::{AreaFill, Band};
 use crate::style::{self, Look, LAYERS};
 
 pub const WAY_CHUNK: usize = 16_384;
@@ -121,6 +122,22 @@ pub struct Pt {
 
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Pod, Zeroable)]
+pub struct BandEdge {
+    pub ab: [f32; 4],
+    pub color: [u8; 4],
+    pub width: f32,
+}
+
+#[derive(Clone, Copy, Debug)]
+pub struct BandArea {
+    pub idx: (u32, u32),
+    pub edges: (u32, u32),
+    pub whole_from: f32,
+    pub bbox: [f32; 4],
+}
+
+#[repr(C)]
+#[derive(Clone, Copy, Debug, Pod, Zeroable)]
 pub struct FillVert {
     pub p: [f32; 2],
     pub color: [u8; 4],
@@ -132,6 +149,9 @@ pub struct SegChunk {
     pub fill_verts: Vec<FillVert>,
     pub fill_idx: Vec<u32>,
     pub fill_layers: [(u32, u32); LAYERS],
+    pub band_edges: Vec<BandEdge>,
+    pub bands: Vec<BandArea>,
+    pub band_layers: [(u32, u32); LAYERS],
     pub bbox: [f32; 4],
     pub filled: Vec<RelIdx>,
     pub origin: [f64; 2],
@@ -192,7 +212,10 @@ struct Built {
 
 impl Built {
     fn of_ways(c: &SegChunk) -> Option<Built> {
-        let drawn = std::array::from_fn(|l| c.layers[l].1 - c.layers[l].0 + (c.fill_layers[l].1 - c.fill_layers[l].0) / 3);
+        let drawn = std::array::from_fn(|l| {
+            let bands: u32 = c.bands[c.band_layers[l].0 as usize..c.band_layers[l].1 as usize].iter().map(|b| b.idx.1 - b.idx.0).sum();
+            c.layers[l].1 - c.layers[l].0 + (c.fill_layers[l].1 - c.fill_layers[l].0 + bands) / 3
+        });
         Built::of(c.origin, c.bbox).map(|b| Built { drawn, ..b })
     }
 
@@ -311,17 +334,16 @@ impl Scene {
                 }
                 Prim::Relation(r) => {
                     self.dirty_fill(ds, r);
-                    if *members.get_or_insert_with(|| self.look.style.styles_members()) {
-                        for m in &ds.relation(r).members {
-                            match m.prim {
-                                Prim::Way(w) => {
-                                    self.dirty_ways.insert(self.layout.chunk_of(w));
-                                }
-                                Prim::Node(n) => {
-                                    self.dirty_nodes.insert(n.0 as usize / NODE_CHUNK);
-                                }
-                                Prim::Relation(_) => {}
+                    let styled = *members.get_or_insert_with(|| self.look.style.styles_members());
+                    for m in &ds.relation(r).members {
+                        match m.prim {
+                            Prim::Way(w) => {
+                                self.dirty_ways.insert(self.layout.chunk_of(w));
                             }
+                            Prim::Node(n) if styled => {
+                                self.dirty_nodes.insert(n.0 as usize / NODE_CHUNK);
+                            }
+                            _ => {}
                         }
                     }
                 }
@@ -429,27 +451,63 @@ fn mp_anchor(ds: &DataSet, r: RelIdx) -> Option<WayIdx> {
     })
 }
 
-fn fill_multipolygon(ds: &DataSet, r: mapache_core::RelIdx, color: [u8; 4], local: &impl Fn(NodeIdx) -> [f32; 2], verts: &mut Vec<FillVert>, idx: &mut Vec<u32>, bbox: &mut LocalBox) {
-    for (outer, inners) in multipolygon::polygons(ds, &multipolygon::rings(ds, r)) {
-        let rings: Vec<&[NodeIdx]> = std::iter::once(&outer).chain(&inners).map(|r| &r[..r.len() - 1]).collect();
-        let at = |n: NodeIdx| local(n).map(f64::from);
-        let tris = mapache_core::plane::triangulate(&rings.iter().map(|r| r.iter().map(|&n| at(n)).collect::<Vec<_>>()).collect::<Vec<_>>());
+#[derive(Default)]
+struct Fills {
+    verts: Vec<FillVert>,
+    idx: Vec<u32>,
+    band_idx: Vec<u32>,
+    edges: Vec<BandEdge>,
+    bands: Vec<BandArea>,
+}
+
+impl Fills {
+    fn area(&mut self, rings: &[Vec<[f32; 2]>], fill: AreaFill) {
+        let AreaFill { color, band } = fill;
+        let tris = mapache_core::plane::triangulate(&rings.iter().map(|r| r.iter().map(|p| p.map(f64::from)).collect::<Vec<_>>()).collect::<Vec<_>>());
         if tris.is_empty() {
-            continue;
+            return;
         }
-        let base = verts.len() as u32;
-        for &n in rings.iter().flat_map(|r| r.iter()) {
-            let p = local(n);
-            bbox.add(p);
-            verts.push(FillVert { p, color });
+        let base = self.verts.len() as u32;
+        self.verts.extend(rings.iter().flatten().map(|&p| FillVert { p, color }));
+        let tris = tris.iter().map(|&t| base + t);
+        let Some(Band { width, share }) = band else {
+            self.idx.extend(tris);
+            return;
+        };
+        let (from, first) = (self.band_idx.len() as u32, self.edges.len() as u32);
+        self.band_idx.extend(tris);
+        let mut bbox = LocalBox::EMPTY;
+        let mut length = 0.0;
+        for r in rings {
+            for (k, &a) in r.iter().enumerate() {
+                let b = r[(k + 1) % r.len()];
+                bbox.add(a);
+                length += (b[0] - a[0]).hypot(b[1] - a[1]);
+                self.edges.push(BandEdge { ab: [a[0], a[1], b[0], b[1]], color, width });
+            }
         }
-        idx.extend(tris.iter().map(|&t| base + t));
+        let [x0, y0, x1, y1] = bbox.0;
+        let mut whole_from = (x1 - x0).min(y1 - y0) / (2.0 * width);
+        if let Some(share) = share {
+            let size = |r: &Vec<[f32; 2]>| mapache_core::plane::signed_area(&r.iter().map(|p| p.map(f64::from)).collect::<Vec<_>>()).abs() as f32;
+            let area = size(&rings[0]) - rings[1..].iter().map(size).sum::<f32>();
+            whole_from = whole_from.min(share * area / (length * width));
+        }
+        self.bands.push(BandArea { idx: (from, self.band_idx.len() as u32), edges: (first, self.edges.len() as u32), whole_from, bbox: bbox.0 });
+    }
+
+    fn multipolygon(&mut self, ds: &DataSet, r: RelIdx, fill: AreaFill, local: &impl Fn(NodeIdx) -> [f32; 2], bbox: &mut LocalBox) {
+        for (outer, inners) in multipolygon::polygons(ds, &multipolygon::rings(ds, r)) {
+            let rings: Vec<Vec<[f32; 2]>> = std::iter::once(&outer).chain(&inners).map(|r| r[..r.len() - 1].iter().map(|&n| local(n)).collect()).collect();
+            rings.iter().flatten().for_each(|&p| bbox.add(p));
+            self.area(&rings, fill);
+        }
     }
 }
 
 struct WayPrep {
     vis: Visibility,
-    fills: Vec<(RelIdx, style::Rgba, usize)>,
+    fills: Vec<(RelIdx, AreaFill, usize)>,
     look: Option<crate::mapcss::WayLook>,
 }
 
@@ -476,9 +534,9 @@ fn prep_way(ds: &DataSet, look: &Look, filtering: bool, i: u32) -> Option<WayPre
         if rv == Visibility::Hidden {
             continue;
         }
-        if let Some(mut fill) = look.style.multipolygon_fill_at(ds, rp, look.zoom).filter(|f| f[3] > 0) {
+        if let Some(mut fill) = look.style.multipolygon_fill_at(ds, rp, look.zoom).filter(|f| f.color[3] > 0) {
             if rv == Visibility::Dimmed {
-                fill = style::dim(fill);
+                fill.color = style::dim(fill.color);
             }
             let layer = look.style.way_at(ds, rp, look.zoom).map(|s| s.layer).unwrap_or(style::layer::LANDUSE) as usize;
             fills.push((r, fill, layer.min(LAYERS - 1)));
@@ -500,20 +558,18 @@ fn build_segs(ds: &DataSet, look: &Look, origin: EastNorth, ways: &[u32]) -> Seg
     let mut line_order: [Vec<f32>; LAYERS] = Default::default();
     let mut casing_order: [Vec<f32>; LAYERS] = Default::default();
     let mut ordered = false;
-    let mut fills: [(Vec<FillVert>, Vec<u32>); LAYERS] = Default::default();
+    let mut fills: [Fills; LAYERS] = Default::default();
     let local = |n: NodeIdx| {
         let p = ds.coord(n).project();
         [(p.x - origin.x) as f32, (p.y - origin.y) as f32]
     };
-    let mut ring: Vec<[f64; 2]> = Vec::new();
     let mut bbox = LocalBox::EMPTY;
     let mut filled = Vec::new();
     for (&i, prep) in ways.iter().zip(preps) {
         let Some(WayPrep { vis, fills: mps, look: st }) = prep else { continue };
         let way = ds.way(WayIdx(i));
         for (r, fill, layer) in mps {
-            let (verts, idx) = &mut fills[layer];
-            fill_multipolygon(ds, r, fill, &local, verts, idx, &mut bbox);
+            fills[layer].multipolygon(ds, r, fill, &local, &mut bbox);
             filled.push(r);
         }
         let Some(st) = st else { continue };
@@ -525,7 +581,7 @@ fn build_segs(ds: &DataSet, look: &Look, origin: EastNorth, ways: &[u32]) -> Seg
         let mut fill_color = st.fill;
         if vis == Visibility::Dimmed {
             color = style::dim(color);
-            fill_color = fill_color.map(style::dim);
+            fill_color = fill_color.map(|f| AreaFill { color: style::dim(f.color), ..f });
         }
         let dash = st.dashes.unwrap_or([0.0; 4]);
         let casing = st.casing.map(|(c, w)| (if vis == Visibility::Dimmed { style::dim(c) } else { c }, st.width + 2.0 * w));
@@ -569,17 +625,7 @@ fn build_segs(ds: &DataSet, look: &Look, origin: EastNorth, ways: &[u32]) -> Seg
         {
             let nodes = way.ring();
             if nodes.iter().all(|&n| ds.node(n).meta.is_live()) {
-                ring.clear();
-                ring.extend(nodes.iter().map(|&n| local(n).map(f64::from)));
-                let tris = mapache_core::plane::triangulate(&[&ring]);
-                if !tris.is_empty() {
-                    let (verts, idx) = &mut fills[st.layer as usize];
-                    let base = verts.len() as u32;
-                    for &n in nodes {
-                        verts.push(FillVert { p: local(n), color: fill });
-                    }
-                    idx.extend(tris.iter().map(|&t| base + t));
-                }
+                fills[st.layer as usize].area(&[nodes.iter().map(|&n| local(n)).collect()], fill);
             }
         }
     }
@@ -605,14 +651,38 @@ fn build_segs(ds: &DataSet, look: &Look, origin: EastNorth, ways: &[u32]) -> Seg
     let mut fill_verts = Vec::new();
     let mut fill_idx = Vec::new();
     let mut fill_layers = [(0u32, 0u32); LAYERS];
-    for (l, (verts, idx)) in fills.into_iter().enumerate() {
+    let mut band_edges = Vec::new();
+    let mut bands: Vec<BandArea> = Vec::new();
+    let mut band_layers = [(0u32, 0u32); LAYERS];
+    for (l, f) in fills.into_iter().enumerate() {
         let base = fill_verts.len() as u32;
         let s = fill_idx.len() as u32;
-        fill_verts.extend(verts);
-        fill_idx.extend(idx.into_iter().map(|i| i + base));
+        fill_verts.extend(f.verts);
+        fill_idx.extend(f.idx.into_iter().map(|i| i + base));
         fill_layers[l] = (s, fill_idx.len() as u32);
+        let (at, edge, first) = (fill_idx.len() as u32, band_edges.len() as u32, bands.len() as u32);
+        fill_idx.extend(f.band_idx.into_iter().map(|i| i + base));
+        band_edges.extend(f.edges);
+        bands.extend(f.bands.into_iter().map(|b| BandArea { idx: (b.idx.0 + at, b.idx.1 + at), edges: (b.edges.0 + edge, b.edges.1 + edge), ..b }));
+        band_layers[l] = (first, bands.len() as u32);
     }
-    SegChunk { segs, layers, fill_verts, fill_idx, fill_layers, bbox: bbox.0, filled, origin: [origin.x, origin.y] }
+    SegChunk { segs, layers, fill_verts, fill_idx, fill_layers, band_edges, bands, band_layers, bbox: bbox.0, filled, origin: [origin.x, origin.y] }
+}
+
+#[cfg(test)]
+pub(crate) fn bands_at(ds: &DataSet, style: &crate::mapcss::Style, zoom: u8) -> Vec<BandArea> {
+    let look = Look { style: Arc::new(style.clone()), zoom: Some(zoom), ..Look::default() };
+    build_segs(ds, &look, EastNorth::default(), &(0..ds.way_count() as u32).collect::<Vec<_>>()).bands
+}
+
+#[cfg(test)]
+pub(crate) fn areas_chunk(areas: &[Vec<Vec<[f32; 2]>>], fill: AreaFill) -> SegChunk {
+    let mut f = Fills::default();
+    areas.iter().for_each(|rings| f.area(rings, fill));
+    let mut band_layers = [(0, 0); LAYERS];
+    band_layers[0] = (0, f.bands.len() as u32);
+    assert!(f.idx.is_empty(), "bands only");
+    SegChunk { segs: Vec::new(), layers: [(0, 0); LAYERS], fill_verts: f.verts, fill_idx: f.band_idx, fill_layers: [(0, 0); LAYERS], band_edges: f.edges, bands: f.bands, band_layers, bbox: [-1e6, -1e6, 1e6, 1e6], filled: Vec::new(), origin: [0.0; 2] }
 }
 
 fn build_pts(ds: &DataSet, look: &Look, origin: EastNorth, chunk: usize) -> PtChunk {
@@ -809,6 +879,23 @@ mod change_tests {
         let d = dirty_after(&mut s, &mut ds, vec![Edit::Members { rel: r, members }]);
         assert!(d.contains(&cw) && d.contains(&ce), "the old anchor's chunk and the new: {d:?}");
         assert_eq!(s.fill_chunk.get(&r), Some(&ce));
+    }
+
+    #[test]
+    fn rings_follow_their_multipolygon_s_tags() {
+        let mut ds = DataSet::new();
+        let (r, west, east) = super::fill_tests::lake(&mut ds);
+        let mut s = built(&mut ds, WATER);
+        assert!(!s.look.style.styles_members());
+        let (cw, ce) = (west.0 as usize / WAY_CHUNK, east.0 as usize / WAY_CHUNK);
+        for tags in [[("type", "multipolygon"), ("natural", "sand")], [("type", "multipolygon"), ("natural", "water")], [("type", "site"), ("natural", "water")]] {
+            let t = ds.make_tags(tags);
+            let d = dirty_after(&mut s, &mut ds, vec![Edit::Tags { prim: Prim::Relation(r), tags: t }]);
+            assert!(d.contains(&cw) && d.contains(&ce), "{tags:?}: {d:?}");
+        }
+        let e = ds.delete_edit(Prim::Relation(r));
+        let d = dirty_after(&mut s, &mut ds, vec![e]);
+        assert!(d.contains(&cw) && d.contains(&ce), "deleted: {d:?}");
     }
 
     #[test]

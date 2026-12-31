@@ -196,6 +196,11 @@ pub fn ellipsize(s: &str, n: usize) -> String {
     if s.chars().count() > n { s.chars().take(n.saturating_sub(1)).chain(['…']).collect() } else { s.to_string() }
 }
 
+pub fn zoom_scroll(i: &egui::InputState) -> f32 {
+    let scroll = i.smooth_scroll_delta;
+    if i.modifiers.shift { scroll.x + scroll.y } else { scroll.y }
+}
+
 pub fn copy_button(ui: &mut egui::Ui, id: egui::Id, tip: &str, text: impl FnOnce() -> String, add: impl FnOnce(&mut egui::Ui, &str) -> egui::Response) {
     let now = ui.input(|i| i.time);
     let copied = ui.data(|d| d.get_temp::<f64>(id)).is_some_and(|t| now - t < 1.5);

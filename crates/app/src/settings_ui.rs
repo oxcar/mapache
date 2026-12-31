@@ -1978,7 +1978,10 @@ fn map(ui: &mut egui::Ui, st: &State, out: &mut Vec<Out>, said: Option<&str>) {
     crate::theme::group_title(ui, tr("Map style"), Some(tr("Styles are MapCSS, as JOSM's. They support node/way/area/relation selectors with tag conditions (also regexes, numbers, classes, zoom ranges, parent > child, the style's options); color, width, z-index (draw layer 0–9), casings, dashes, fills, symbol shapes and outlines, icons, text labels, visibility. Rules Mapache can't draw yet are left out. The canvas block sets the background and selection colors.")));
     let style = st.editor.view.style.as_str();
     let mut styles: Vec<(Option<&str>, String)> = [("dark", "moon", "Dark"), ("light", "sun", "Light"), ("wireframe", "scan", "Wireframe")].into_iter().map(|(id, icon, label)| (Some(id), icons::with(icon, tr(label)))).collect();
-    if !matches!(style, "dark" | "light" | "wireframe") {
+    // TRANSLATORS: no map style of Mapache's, only the style layers over it.
+    styles.push((Some("none"), icons::with("ban", crate::i18n::trc("map style", "None"))));
+    let from_file = !mapache_editor::config::BUILT_IN_STYLES.contains(&style);
+    if from_file {
         let name = std::path::Path::new(style).file_name().map(|f| f.to_string_lossy().into_owned()).unwrap_or_default();
         styles.push((Some(style), icons::with("file-code", &name)));
     }
@@ -1988,12 +1991,15 @@ fn map(ui: &mut egui::Ui, st: &State, out: &mut Vec<Out>, said: Option<&str>) {
         Some(None) => out.push(Out::App("app.open_style")),
         None => {}
     }
-    if let Some(opts) = st.style_options.get(&format!("main:{style}")).filter(|o| !o.is_empty() && !matches!(style, "dark" | "light" | "wireframe")) {
+    if let Some(opts) = st.style_options.get(&format!("main:{style}")).filter(|o| !o.is_empty() && from_file) {
         let mut values = st.main_style_options.get(style).cloned().unwrap_or_default();
         let title = std::path::Path::new(style).file_stem().map(|f| f.to_string_lossy().into_owned()).unwrap_or_default();
         if style_options_ui(ui, "style_opts:main", &title, opts, &mut values) {
             out.push(Out::SetStyleOptions(style.to_string(), values));
         }
+    }
+    if style == "none" && !st.style_layers.iter().any(|l| l.enabled) {
+        ui.label(crate::theme::hint(tr("No style layer is on, so everything is drawn plain")));
     }
     crate::theme::group_gap(ui);
     crate::theme::group_title(ui, tr("Style layers"), Some(tr("JOSM map paint styles drawn over the map style, in this order (the last one on top).")));

@@ -126,24 +126,9 @@ impl Tool for Split {
                 result.extend(splitter.split(ds, &mut cmd, w, &at).into_iter().map(|p| Prim::Way(p.0)));
                 continue;
             }
-            let mut bounds = vec![0];
-            bounds.extend(&cuts);
-            bounds.push(seq.len() - 1);
-            let pieces: Vec<Vec<NodeIdx>> = bounds.windows(2).map(|b| seq[b[0]..=b[1]].to_vec()).collect();
-            let tags = mapache_core::Tags::from(ds.tags(Prim::Way(w)));
-            cmd.push(Edit::WayNodes { way: w, nodes: pieces[0].clone() });
-            result.push(Prim::Way(w));
-            let mut new_ways = Vec::new();
-            for piece in &pieces[1..] {
-                let nw = cmd.add_way(ds, piece.clone());
-                cmd.push(Edit::Tags { prim: Prim::Way(nw), tags: tags.clone() });
-                new_ways.push(nw);
-                result.push(Prim::Way(nw));
-            }
-            let placed: Vec<(WayIdx, Vec<NodeIdx>)> = std::iter::once(w).chain(new_ways.iter().copied()).zip(pieces.iter().cloned()).collect();
-            for &r in ds.relations_of(Prim::Way(w)).to_vec().iter() {
-                splitter.place(ds, r, w, &placed);
-            }
+            let pieces = super::split::divide(ds, &mut cmd, w, &seq, &cuts);
+            splitter.place_all(ds, w, &pieces);
+            result.extend(pieces.into_iter().map(|p| Prim::Way(p.0)));
         }
         splitter.finish(ds, &mut cmd);
         cmd.name = format!("Split way into {} parts", result.len());
@@ -414,6 +399,62 @@ mod tests {
         assert!(ds.meta(Prim::Way(w2)).is_new());
     }
 
+    fn split_at(ds: &mut DataSet, at: &[NodeIdx], kept: WayIdx) -> (Vec<Vec<NodeIdx>>, usize) {
+        let sel: Vec<Prim> = at.iter().map(|&x| n(x)).collect();
+        let out = Split.run(ds, &sel, &Value::Null).unwrap();
+        ds.apply_all(out.command.edits);
+        let sel = out.select.unwrap();
+        let nodes = sel.iter().map(|p| if let Prim::Way(x) = p { ds.way(*x).nodes.clone() } else { panic!() }).collect();
+        (nodes, sel.iter().position(|&p| p == w(kept)).unwrap())
+    }
+
+    #[test]
+    fn the_longest_piece_keeps_the_way() {
+        let mut b = B::new();
+        let ns: Vec<NodeIdx> = [0.0, 0.001, 0.002, 0.003, 0.009].iter().map(|&x| b.point(0.0, x)).collect();
+        let road = b.way(&ns, &[("highway", "residential")]);
+        let mut ds = b.done();
+        assert_eq!(split_at(&mut ds, &[ns[1], ns[3]], road), (vec![ns[..2].to_vec(), ns[1..4].to_vec(), ns[3..].to_vec()], 2));
+        let mut b = B::new();
+        let ns: Vec<NodeIdx> = (0..3).map(|i| b.point(0.0, i as f64 * 0.001)).collect();
+        let road = b.way(&ns, &[]);
+        let mut ds = b.done();
+        assert_eq!(split_at(&mut ds, &[ns[1]], road).1, 0);
+        let mut b = B::new();
+        let c: Vec<NodeIdx> = [(0.0, 0.0), (0.0, 0.001), (0.004, 0.001), (0.004, 0.0)].iter().map(|&(y, x)| b.point(y, x)).collect();
+        let ring = b.way(&[c[0], c[1], c[2], c[3], c[0]], &[]);
+        let mut ds = b.done();
+        assert_eq!(split_at(&mut ds, &[c[0], c[1]], ring), (vec![vec![c[0], c[1]], vec![c[1], c[2], c[3], c[0]]], 1));
+    }
+
+    #[test]
+    fn with_nodes_not_downloaded_the_piece_with_most_nodes_keeps_the_way() {
+        let mut b = B::new();
+        let known: Vec<NodeIdx> = (0..3).map(|i| b.point(0.0, i as f64 * 0.001)).collect();
+        let mut ds = b.done();
+        let mut ns = known;
+        ns.extend((901..904).map(|id| ds.load_node_ref(id)));
+        let road = ds.load_way(mapache_core::Meta { id: 900, version: 1, ..Default::default() }, Default::default(), ns.clone());
+        ds.finish_load();
+        assert_eq!(split_at(&mut ds, &[ns[2]], road), (vec![ns[..3].to_vec(), ns[2..].to_vec()], 1));
+    }
+
+    #[test]
+    fn a_road_split_with_the_ring_it_leads_to_keeps_the_route_s_order() {
+        let mut b = B::new();
+        let c: Vec<NodeIdx> = [(0.0, 0.0), (0.001, 0.0), (0.001, 0.001), (0.0, 0.001)].iter().map(|&(y, x)| b.point(y, x)).collect();
+        let (mid, far) = (b.point(0.0, 0.002), b.point(0.0, 0.003));
+        let ring = b.way(&[c[0], c[1], c[2], c[3], c[0]], &[("highway", "residential")]);
+        let road = b.way(&[c[3], mid, far], &[("highway", "residential")]);
+        let bus = b.rel(&[(w(road), ""), (w(ring), "")], &[("type", "route"), ("route", "bus")]);
+        let mut ds = b.done();
+        let out = Split.run(&mut ds, &[n(c[1]), n(c[3]), n(mid)], &Value::Null).unwrap();
+        ds.apply_all(out.command.edits);
+        let first = ds.relation(bus).members[0].prim;
+        let Prim::Way(first) = first else { panic!() };
+        assert_eq!(ds.way(first).nodes, vec![mid, far], "the far piece comes first");
+    }
+
     #[test]
     fn split_keeps_restrictions_valid() {
         let mut b = B::new();
@@ -443,11 +484,11 @@ mod tests {
         let mut ds = b.done();
         let out = Split.run(&mut ds, &[n(ns[1])], &Value::Null).unwrap();
         ds.apply_all(out.command.edits);
-        let Prim::Way(a2) = out.select.unwrap()[1] else { panic!() };
+        let Prim::Way(a1) = out.select.unwrap()[0] else { panic!() };
         let members = |r| ds.relation(r).members.iter().map(|m| m.prim).collect::<Vec<_>>();
-        assert_eq!(members(back), vec![w(c), w(a2), w(a)]);
-        assert_eq!(members(fwd), vec![w(a), w(a2), w(c)]);
-        assert_eq!(members(lanes), vec![w(a2), n(ns[3]), w(c)]);
+        assert_eq!(members(back), vec![w(c), w(a), w(a1)]);
+        assert_eq!(members(fwd), vec![w(a1), w(a), w(c)]);
+        assert_eq!(members(lanes), vec![w(a), n(ns[3]), w(c)]);
     }
 
     #[test]

@@ -1,4 +1,3 @@
-use mapache_core::plane::{self, P};
 use mapache_core::{DataSet, Prim};
 use mapache_mapcss::{blocks, declarations, parse_selector, split_selectors, strip_comments, unquote, Cond, Kind, Link, Options, Selector};
 use rustc_hash::FxHashMap;
@@ -16,6 +15,7 @@ pub enum TextSrc {
 pub struct Props {
     pub color: Option<Rgba>,
     pub width: Option<f32>,
+    pub width_more: Option<f32>,
     pub opacity: Option<f32>,
     pub z: Option<u8>,
     pub fill: Option<Rgba>,
@@ -66,6 +66,7 @@ pub struct Props {
     pub fill_extent_threshold: Option<f32>,
     pub fill_image: Option<String>,
     pub custom: Vec<(String, String)>,
+    own_line: bool,
 }
 
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -146,6 +147,17 @@ impl Default for Palette {
             light: false,
         }
     }
+}
+
+fn says_what(s: &Selector) -> bool {
+    fn plain(c: &Cond) -> bool {
+        match c {
+            Cond::Closed | Cond::New | Cond::Modified | Cond::Tagged | Cond::Untagged | Cond::Clockwise(_) | Cond::Const(_) | Cond::Setting(..) => true,
+            Cond::Not(c) => plain(c),
+            _ => false,
+        }
+    }
+    s.all_conds().any(|c| !plain(c))
 }
 
 #[derive(Clone, Debug, Default)]
@@ -265,12 +277,24 @@ pub struct RepeatLook {
     pub opacity: f32,
 }
 
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct AreaFill {
+    pub color: Rgba,
+    pub band: Option<Band>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Band {
+    pub width: f32,
+    pub share: Option<f32>,
+}
+
 #[derive(Clone, Debug, PartialEq)]
 pub struct WayLook {
     pub color: Rgba,
     pub width: f32,
     pub layer: u8,
-    pub fill: Option<Rgba>,
+    pub fill: Option<AreaFill>,
     pub casing: Option<(Rgba, f32)>,
     pub casing_dashes: Option<[f32; 4]>,
     pub dashes: Option<[f32; 4]>,
@@ -367,11 +391,15 @@ fn parse_color(v: &str) -> Option<Rgba> {
     })
 }
 
-fn area_fill(props: &Props) -> Option<Rgba> {
-    props.fill.map(|mut f| {
-        f[3] = (props.fill_opacity.unwrap_or(0.25).clamp(0.0, 1.0) * 255.0) as u8;
-        f
+fn area_fill(props: &Props) -> Option<AreaFill> {
+    props.fill.map(|mut color| {
+        color[3] = (props.fill_opacity.unwrap_or(0.25).clamp(0.0, 1.0) * 255.0) as u8;
+        AreaFill { color, band: props.fill_extent.filter(|e| *e > 0.0).map(|width| Band { width, share: props.fill_extent_threshold }) }
     })
+}
+
+fn fill_ink(props: &Props) -> Option<Rgba> {
+    area_fill(props).map(|f| f.color).filter(|c| c[3] > 0).map(|c| [c[0], c[1], c[2], 255])
 }
 
 fn with_opacity(mut c: Rgba, o: Option<f32>) -> Rgba {
@@ -500,9 +528,10 @@ fn pref_default(raw: &str) -> Option<&str> {
 
 fn set_prop(name: &str, raw: &str, props: &mut Props, extra: &mut FxHashMap<String, String>) -> bool {
     let num = || raw.trim().trim_matches('"').parse::<f32>().ok();
+    let more = || raw.trim().strip_prefix('+')?.trim().parse::<f32>().ok();
     match name {
         "color" => props.color = parse_color(raw),
-        "width" => props.width = num(),
+        "width" => (props.width, props.width_more) = if more().is_some() { (None, more()) } else { (num(), None) },
         "opacity" => props.opacity = num(),
         "z-index" | "major-z-index" => {
             props.z = num().map(draw_layer);
@@ -515,7 +544,7 @@ fn set_prop(name: &str, raw: &str, props: &mut Props, extra: &mut FxHashMap<Stri
         "symbol-fill-color" => props.symbol_color = parse_color(raw),
         "symbol-size" => props.symbol_size = num(),
         "visibility" => props.hidden = Some(unquote(raw) == "hidden"),
-        "casing-width" => props.casing_width = num(),
+        "casing-width" => props.casing_width = more().map(|n| n / 2.0).or_else(num),
         "casing-color" => props.casing_color = parse_color(raw),
         "dashes" => {
             props.dashes = parse_dashes(raw);
@@ -734,24 +763,17 @@ impl Style {
                 }
             }
         }
-        let draws = |p: &Props| p.color.is_some() || p.width.is_some() || p.opacity.is_some() || p.z.is_some() || p.fill.is_some() || p.fill_opacity.is_some() || p.symbol_color.is_some() || p.symbol_size.is_some() || p.hidden.is_some() || p.casing_width.is_some() || p.casing_color.is_some() || p.dashes.is_some() || p.symbol_shape.is_some() || p.symbol_stroke_width.is_some() || p.dashes_bg.is_some() || p.fill_extent.is_some() || p.object_z.is_some();
-        let uses_zoom = rules.iter().any(|r| (draws(&r.props) && r.selectors.iter().any(|s| s.zoom != (0, 30))) || r.props.fill_extent_threshold.is_some());
-        let mut zoom_breaks: Vec<u8> = if rules.iter().any(|r| r.props.fill_extent_threshold.is_some()) {
-            (1..=30).collect()
-        } else {
-            rules
-                .iter()
-                .filter(|r| draws(&r.props) || !r.sets.is_empty() || !r.dynamic.is_empty())
-                .flat_map(|r| r.selectors.iter().flat_map(|s| [s.zoom.0, s.zoom.1.saturating_add(1)]))
-                .filter(|&z| z > 0 && z <= 30)
-                .collect()
-        };
+        let draws = |p: &Props| p.color.is_some() || p.width.is_some() || p.width_more.is_some() || p.opacity.is_some() || p.z.is_some() || p.fill.is_some() || p.fill_opacity.is_some() || p.symbol_color.is_some() || p.symbol_size.is_some() || p.hidden.is_some() || p.casing_width.is_some() || p.casing_color.is_some() || p.dashes.is_some() || p.symbol_shape.is_some() || p.symbol_stroke_width.is_some() || p.dashes_bg.is_some() || p.fill_extent.is_some() || p.fill_extent_threshold.is_some() || p.object_z.is_some();
+        let uses_zoom = rules.iter().any(|r| draws(&r.props) && r.selectors.iter().any(|s| s.zoom != (0, 30)));
+        let mut zoom_breaks: Vec<u8> = rules
+            .iter()
+            .filter(|r| draws(&r.props) || !r.sets.is_empty() || !r.dynamic.is_empty())
+            .flat_map(|r| r.selectors.iter().flat_map(|s| [s.zoom.0, s.zoom.1.saturating_add(1)]))
+            .filter(|&z| z > 0 && z <= 30)
+            .collect();
         zoom_breaks.sort_unstable();
         zoom_breaks.dedup();
         let mut look_breaks: Vec<u8> = rules.iter().flat_map(|r| r.selectors.iter().flat_map(|s| [s.zoom.0, s.zoom.1.saturating_add(1)])).filter(|&z| z > 0 && z <= 30).collect();
-        if rules.iter().any(|r| r.props.fill_extent_threshold.is_some()) {
-            look_breaks.extend(1..=30);
-        }
         look_breaks.sort_unstable();
         look_breaks.dedup();
         Style { title, palette, rules, parts, skipped, warnings, uses_zoom, zoom_breaks, look_breaks, images, subparts, settings: Vec::new() }
@@ -791,11 +813,18 @@ impl Style {
         for i in cand {
             let r = &self.rules[i as usize];
             let prop = |k: &str, sub: &str| read(&out, k, sub);
-            let hit = r.selectors.iter().any(|s| {
+            let line = r.props.color.is_some() || r.props.width.is_some() || r.props.width_more.is_some() || r.dynamic.iter().any(|(k, _)| k == "color" || k == "width");
+            let hits = |s: &&Selector| {
                 zoom.is_none_or(|z| z >= s.zoom.0 && z <= s.zoom.1) && (s.subpart == part || s.subpart == "*") && s.matches_with(ds, p, tags, &classes, &prop)
-            });
-            if hit {
+            };
+            let mut hit = r.selectors.iter().filter(hits);
+            if let Some(first) = hit.next() {
+                let own_line = line && (says_what(first) || hit.any(says_what));
+                out.own_line |= own_line;
                 out.apply(&r.props);
+                if let Some(more) = r.props.width_more {
+                    out.width = base.map(|b| b.width.unwrap_or(1.0) + more);
+                }
                 for (name, e) in &r.dynamic {
                     let prop = |k: &str, sub: &str| read(&out, k, sub);
                     let obj = |f: &str, args: &[mapache_mapcss::eval::Val]| mapache_mapcss::matching::place_value(ds, p, None, f, args);
@@ -823,30 +852,21 @@ impl Style {
     }
 
     pub fn way_at(&self, ds: &DataSet, p: Prim, zoom: Option<u8>) -> Option<WayLook> {
-        let (tags, props) = self.shown(ds, p, zoom)?;
+        let (tags, mut props) = self.shown(ds, p, zoom)?;
         let closed = matches!(p, Prim::Way(w) if ds.way(w).is_closed());
-        let color = with_opacity(props.color.unwrap_or(rgb(0x7a7a7a)), props.opacity);
-        let mut fill = if closed { area_fill(&props) } else { None };
-        let mut band = None;
-        if let (Some(f), Some(extent), Prim::Way(w)) = (fill, props.fill_extent.filter(|e| *e > 0.0), p) {
-            let r = ring(ds, w);
-            let area = plane::signed_area(&r);
-            let perimeter = plane::length(&r);
-            let full = match (props.fill_extent_threshold, zoom) {
-                (Some(t), Some(z)) => {
-                    let mpp = 156_543.03 / 2f64.powi(z as i32);
-                    perimeter * extent as f64 * mpp >= t as f64 * area.abs()
-                }
-                _ => false,
-            };
-            if !full && area != 0.0 {
-                let side = if area > 0.0 { 1.0 } else { -1.0 };
-                band = Some(ExtraLine { color: f, width: extent, dashes: None, below: true, offset: side * extent / 2.0 });
-                fill = None;
+        if let Prim::Way(w) = p
+            && !props.own_line
+        {
+            if tags.iter().all(|(k, _)| mapache_core::edit::EDIT_NOTE_KEYS.contains(k)) {
+                self.take_multipolygon_line(ds, w, zoom, &mut props);
+            } else if closed && let Some(c) = fill_ink(&props) {
+                props.color = Some(c);
             }
         }
+        let color = with_opacity(props.color.unwrap_or(rgb(0x7a7a7a)), props.opacity);
+        let fill = if closed { area_fill(&props) } else { None };
         let casing = props.casing_width.filter(|w| *w > 0.0).map(|w| (with_opacity(props.casing_color.unwrap_or(rgb(0x202020)), props.casing_opacity), w));
-        let mut extra: Vec<ExtraLine> = band.into_iter().collect();
+        let mut extra: Vec<ExtraLine> = Vec::new();
         if let (Some(bg), Some(_)) = (props.dashes_bg, props.dashes) {
             extra.push(ExtraLine { color: with_opacity(bg, props.dashes_bg_opacity.or(props.opacity)), width: props.width.unwrap_or(1.0), dashes: None, below: true, offset: 0.0 });
         }
@@ -875,11 +895,33 @@ impl Style {
         Some(WayLook { color, width: props.width.unwrap_or(1.0), layer: props.z.unwrap_or(crate::style::layer::OTHER), fill, casing, casing_dashes: props.casing_dashes, dashes: props.dashes, extra, order: props.object_z.unwrap_or(0.0) })
     }
 
-    pub fn multipolygon_fill(&self, ds: &DataSet, p: Prim) -> Option<Rgba> {
+    fn take_multipolygon_line(&self, ds: &DataSet, w: mapache_core::WayIdx, zoom: Option<u8>, props: &mut Props) {
+        let mut filled = None;
+        for &r in ds.relations_of(Prim::Way(w)).iter().filter(|&&r| mapache_mapcss::is_area_relation(ds, r)) {
+            let Some((_, of)) = self.shown(ds, Prim::Relation(r), zoom) else { continue };
+            let fill = fill_ink(&of);
+            if of.color.is_none() && of.width.is_none() {
+                filled = filled.or(fill.map(|c| (c, of)));
+                continue;
+            }
+            props.color = of.color.or(fill).or(props.color);
+            props.width = of.width.or(Some(1.0));
+            (props.opacity, props.dashes, props.dashes_bg, props.dashes_bg_opacity) = (of.opacity, of.dashes, of.dashes_bg, of.dashes_bg_opacity);
+            (props.casing_width, props.casing_color, props.casing_opacity, props.casing_dashes) = (of.casing_width, of.casing_color, of.casing_opacity, of.casing_dashes);
+            (props.z, props.z_raw, props.object_z) = (of.z.or(props.z), of.z_raw.or(props.z_raw), of.object_z);
+            return;
+        }
+        if let Some((color, of)) = filled {
+            (props.color, props.width, props.casing_width) = (Some(color), Some(1.0), None);
+            (props.z, props.z_raw) = (of.z.or(props.z), of.z_raw.or(props.z_raw));
+        }
+    }
+
+    pub fn multipolygon_fill(&self, ds: &DataSet, p: Prim) -> Option<AreaFill> {
         self.multipolygon_fill_at(ds, p, None)
     }
 
-    pub fn multipolygon_fill_at(&self, ds: &DataSet, p: Prim, zoom: Option<u8>) -> Option<Rgba> {
+    pub fn multipolygon_fill_at(&self, ds: &DataSet, p: Prim, zoom: Option<u8>) -> Option<AreaFill> {
         let (_, props) = self.shown(ds, p, zoom)?;
         area_fill(&props)
     }
@@ -971,6 +1013,10 @@ impl Style {
         Style::parse(include_str!("../styles/wireframe.mapcss")).expect("built-in wireframe style")
     }
 
+    pub fn none() -> Style {
+        Style::parse(include_str!("../styles/none.mapcss")).expect("built-in empty style")
+    }
+
     pub fn same_drawing(&self, a: Option<u8>, b: Option<u8>) -> bool {
         match (a, b) {
             _ if a == b => true,
@@ -995,10 +1041,6 @@ impl Style {
     }
 }
 
-fn ring(ds: &DataSet, w: mapache_core::WayIdx) -> Vec<P> {
-    ds.projected(&ds.way(w).nodes)
-}
-
 pub fn zoom_of(meters_per_point: f64) -> u8 {
     mapache_core::geo::zoom_at(meters_per_point.max(0.001)).clamp(0.0, 30.0) as u8
 }
@@ -1018,7 +1060,9 @@ mod tests {
         assert!(s.same_drawing(Some(18), Some(25)));
         assert!(!s.same_drawing(None, Some(15)));
         let band = Style::parse("area[landuse] { fill-color: #00ff00; fill-extent: 10; fill-extent-threshold: 0.5; }").unwrap();
-        assert!(!band.same_drawing(Some(12), Some(13)));
+        assert!(!band.uses_zoom && band.same_drawing(Some(12), Some(13)));
+        let limit = Style::parse("area[landuse] { fill-color: #00ff00; fill-extent: 10; } area|z-13[landuse] { fill-extent-threshold: 1; }").unwrap();
+        assert!(limit.uses_zoom && !limit.same_drawing(Some(13), Some(14)));
     }
 
     fn square(ds: &mut DataSet, side: f64) -> Prim {
@@ -1027,12 +1071,48 @@ mod tests {
         nodes.push(nodes[0]);
         let way = ds.alloc_way();
         let tags = ds.make_tags([("landuse", "forest")]);
-        ds.apply_all(vec![ds.create_edit(Prim::Way(way)), mapache_core::Edit::WayNodes { way, nodes }, mapache_core::Edit::Tags { prim: Prim::Way(way), tags }]);
+        let mut edits: Vec<_> = nodes[..4].iter().map(|&n| ds.create_edit(Prim::Node(n))).collect();
+        edits.extend([ds.create_edit(Prim::Way(way)), mapache_core::Edit::WayNodes { way, nodes }, mapache_core::Edit::Tags { prim: Prim::Way(way), tags }]);
+        ds.apply_all(edits);
         Prim::Way(way)
     }
 
-    fn filled_at(s: &Style, ds: &DataSet, p: Prim) -> Vec<u8> {
-        [12, 14, 16, 18, 20].into_iter().filter(|&z| s.way_at(ds, p, Some(z)).unwrap().fill.is_some()).collect()
+    fn filled_at(s: &Style, ds: &DataSet, nth: usize) -> Vec<u8> {
+        let whole = |z: &u8| crate::scene::bands_at(ds, s, *z)[nth].whole_from <= 156_543.03 / 2f32.powi(*z as i32);
+        [12, 14, 16, 18, 20].into_iter().filter(whole).collect()
+    }
+
+    #[test]
+    fn a_limit_from_an_expression_counts() {
+        let s = Style::parse("area[landuse] { fill-color: #00ff00; fill-extent: 15; fill-extent-threshold: eval(0.25 + 0.25); }").unwrap();
+        let mut ds = DataSet::new();
+        square(&mut ds, 1000.0);
+        assert_eq!(filled_at(&s, &ds, 0), [12, 14]);
+    }
+
+    #[test]
+    fn small_parts_of_a_multipolygon_don_t_fill_a_large_one() {
+        let s = Style::parse("area[landuse] { fill-color: #00ff00; fill-extent: 15; fill-extent-threshold: 0.5; }").unwrap();
+        let mut ds = DataSet::new();
+        let at = |ds: &mut DataSet, x: f64, y: f64, side: f64| {
+            let deg = |m: f64| m / 111_319.49;
+            let mut nodes: Vec<_> = [(0.0, 0.0), (0.0, side), (side, side), (side, 0.0)].iter().map(|&(a, b)| ds.alloc_node(LatLon::from_degrees(deg(y + a), deg(x + b)))).collect();
+            nodes.push(nodes[0]);
+            let way = ds.alloc_way();
+            ds.apply_all(vec![ds.create_edit(Prim::Way(way)), mapache_core::Edit::WayNodes { way, nodes }]);
+            Prim::Way(way)
+        };
+        let mut parts = vec![(at(&mut ds, 0.0, 0.0, 1000.0), "outer")];
+        parts.extend((0..200).map(|k| (at(&mut ds, 2000.0 + 20.0 * k as f64, 0.0, 10.0), "outer")));
+        parts.push((at(&mut ds, 0.0, 2000.0, 1000.0), "outer"));
+        parts.push((at(&mut ds, 50.0, 2050.0, 900.0), "inner"));
+        let rel = ds.alloc_relation();
+        let members = parts.iter().map(|&(prim, role)| mapache_core::Member { prim, role: ds.intern(role) }).collect();
+        let tags = ds.make_tags([("type", "multipolygon"), ("landuse", "forest")]);
+        ds.apply_all(vec![ds.create_edit(Prim::Relation(rel)), mapache_core::Edit::Members { rel, members }, mapache_core::Edit::Tags { prim: Prim::Relation(rel), tags }]);
+        assert_eq!(filled_at(&s, &ds, 0), [12, 14], "as it would be alone");
+        assert_eq!(filled_at(&s, &ds, 1), [12, 14, 16, 18, 20]);
+        assert_eq!(filled_at(&s, &ds, 201), [12, 14, 16], "its hole's edges count, and its area doesn't");
     }
 
     #[test]
@@ -1047,10 +1127,10 @@ mod tests {
         )
         .unwrap();
         let mut ds = DataSet::new();
-        let [small, medium, large] = [20.0, 100.0, 1000.0].map(|side| square(&mut ds, side));
-        assert_eq!(filled_at(&s, &ds, small), [12, 14, 16, 18, 20]);
-        assert_eq!(filled_at(&s, &ds, medium), [12, 14, 16, 18]);
-        assert_eq!(filled_at(&s, &ds, large), [12, 14]);
+        let [_, _, large] = [20.0, 100.0, 1000.0].map(|side| square(&mut ds, side));
+        assert_eq!(filled_at(&s, &ds, 0), [12, 14, 16, 18, 20]);
+        assert_eq!(filled_at(&s, &ds, 1), [12, 14, 16, 18]);
+        assert_eq!(filled_at(&s, &ds, 2), [12, 14]);
         let look = s.way_at(&ds, large, Some(18)).unwrap();
         assert_eq!((look.color, look.width), (rgb(0xff0000), 4.0));
     }
@@ -1059,10 +1139,12 @@ mod tests {
     fn mapache_s_own_large_areas_are_filled_whole_from_afar() {
         let s = Style::parse(include_str!("../../../styles/mapache/mapache.mapcss")).unwrap();
         let mut ds = DataSet::new();
-        let [small, medium, large] = [20.0, 100.0, 1000.0].map(|side| square(&mut ds, side));
-        assert_eq!(filled_at(&s, &ds, small), [12, 14, 16, 18]);
-        assert_eq!(filled_at(&s, &ds, medium), [12, 14, 16]);
-        assert_eq!(filled_at(&s, &ds, large), [12]);
+        for side in [20.0, 100.0, 1000.0] {
+            square(&mut ds, side);
+        }
+        assert_eq!(filled_at(&s, &ds, 0), [12, 14, 16, 18]);
+        assert_eq!(filled_at(&s, &ds, 1), [12, 14, 16]);
+        assert_eq!(filled_at(&s, &ds, 2), [12]);
     }
 
     #[test]
@@ -1102,7 +1184,7 @@ mod tests {
         let r = s.way(&ds, Prim::Way(road)).unwrap();
         assert_eq!((r.color, r.width, r.layer, r.fill), (rgb(0xfb805f), 3.0, 9, None));
         let h = s.way(&ds, Prim::Way(house)).unwrap();
-        assert_eq!(h.fill, Some([0xcb, 0x99, 0x99, 127]));
+        assert_eq!(h.fill, Some(AreaFill { color: [0xcb, 0x99, 0x99, 127], band: None }));
         assert_eq!(h.layer, 3);
         assert!(s.way(&ds, Prim::Way(hidden)).is_none());
         assert_eq!(s.way(&ds, Prim::Way(plain)).unwrap().color, rgb(0x777777));
@@ -1362,6 +1444,88 @@ mod child_tests {
     }
 
     #[test]
+    fn rings_take_their_multipolygon_s_line() {
+        let m = |id| Meta { id, ..Default::default() };
+        let ring = |s: &Style, own: &[(&str, &str)], role: &str, tags: &[(&str, &str)]| {
+            let mut ds = DataSet::new();
+            let mut nodes: Vec<_> = [(0.0, 0.0), (0.0, 0.1), (0.1, 0.1)].iter().enumerate().map(|(i, &(a, b))| ds.load_node(m(i as i64 + 1), Default::default(), LatLon::from_degrees(a, b))).collect();
+            nodes.push(nodes[0]);
+            let t = ds.make_tags(own.iter().copied());
+            let w = ds.load_way(m(10), t, nodes);
+            let (t, role) = (ds.make_tags(tags.iter().copied()), ds.intern(role));
+            ds.load_relation(m(20), t, vec![Member { prim: Prim::Way(w), role }]);
+            ds.finish_load();
+            let look = s.way(&ds, Prim::Way(w)).unwrap();
+            (look.color, look.width, look.casing.is_some())
+        };
+        let forest = [("type", "multipolygon"), ("landuse", "forest")];
+        let css = "way { color: #777; width: 1; }\nway:untagged { color: #fff; width: 2; casing-width: 1; }\nway[highway] { color: #00f; width: 4; }\n";
+        let s = Style::parse(&format!("{css}area[landuse] {{ fill-color: #0a0; }}\narea[boundary] {{ color: #f00; width: 5; }}")).unwrap();
+        let green = (rgb(0x00aa00), 1.0, false);
+        for role in ["outer", "inner", ""] {
+            assert_eq!(ring(&s, &[], role, &forest), green, "its fill's color, {role:?}");
+        }
+        assert_eq!(ring(&s, &[("source", "survey")], "outer", &forest), green, "source says nothing of what it is");
+        for kind in ["multipolygon", "boundary"] {
+            assert_eq!(ring(&s, &[], "outer", &[("type", kind), ("boundary", "protected_area"), ("landuse", "forest")]), (rgb(0xff0000), 5.0, false), "its line, before its fill");
+        }
+        assert_eq!(ring(&s, &[("highway", "track")], "outer", &forest), (rgb(0x0000ff), 4.0, false), "a road keeps its own");
+        assert_eq!(ring(&s, &[("barrier", "fence")], "outer", &forest), (rgb(0x777777), 1.0, false), "tagged, though no rule is for it");
+        assert_eq!(ring(&s, &[], "outer", &[("type", "route"), ("landuse", "forest")]), (rgb(0xffffff), 2.0, true), "not an area");
+        assert_eq!(ring(&s, &[], "outer", &[("type", "multipolygon"), ("natural", "sand")]), (rgb(0xffffff), 2.0, true), "nothing to take");
+        let members = |rule: &str| Style::parse(&format!("{css}area[landuse] {{ fill-color: #0a0; }}\n{rule} {{ color: #ff0; width: 3; }}")).unwrap();
+        assert_eq!(ring(&members("relation[landuse] > way"), &[], "outer", &forest).0, rgb(0xffff00));
+        assert_eq!(ring(&members("relation[type=multipolygon] >[role=inner] way"), &[], "outer", &forest), green, "for the inner ones");
+        assert_eq!(ring(&members("relation > way:untagged"), &[], "outer", &forest), green);
+        for s in [Style::dark(), Style::light()] {
+            for tag in [("landuse", "forest"), ("natural", "water"), ("natural", "wood"), ("leisure", "park"), ("boundary", "protected_area"), ("building", "yes"), ("building:part", "yes"), ("amenity", "parking")] {
+                assert_eq!(ring(&s, &[], "outer", &[("type", "multipolygon"), tag]), ring(&s, &[tag], "", &[("type", "site")]), "{} {tag:?}", s.title);
+            }
+        }
+    }
+
+    #[test]
+    fn areas_without_a_line_have_their_fill_s_color() {
+        let s = Style::parse("way { color: #777; }\nway:untagged { color: #fff; }\narea { fill-color: #00f; }\narea[amenity=school] { fill-color: #0a0; }\narea[amenity=clinic] { fill-color: #0a0; fill-opacity: 0; }\nway[barrier] { color: #f00; }").unwrap();
+        let mut ds = DataSet::new();
+        let m = |id| Meta { id, ..Default::default() };
+        let mut n: Vec<_> = [(0.0, 0.0), (0.0, 0.1), (0.1, 0.1)].iter().enumerate().map(|(i, &(a, b))| ds.load_node(m(i as i64 + 1), Default::default(), LatLon::from_degrees(a, b))).collect();
+        let open = n.clone();
+        n.push(n[0]);
+        let mut color = |id: i64, tags: &[(&str, &str)], nodes: &[mapache_core::NodeIdx]| {
+            let t = ds.make_tags(tags.iter().copied());
+            let w = ds.load_way(m(id), t, nodes.to_vec());
+            s.way(&ds, Prim::Way(w)).unwrap().color
+        };
+        assert_eq!(color(10, &[("amenity", "school")], &n), rgb(0x00aa00));
+        assert_eq!(color(11, &[("amenity", "school"), ("barrier", "fence")], &n), rgb(0xff0000), "its line's");
+        assert_eq!(color(12, &[("amenity", "school")], &open), rgb(0x777777), "not an area");
+        assert_eq!(color(13, &[("amenity", "clinic")], &n), rgb(0x777777), "a fill that isn't seen");
+        assert_eq!(color(14, &[], &n), rgb(0xffffff), "untagged: what is to be mapped still stands out");
+    }
+
+    #[test]
+    fn layers_alone_over_no_style() {
+        let layer = Style::parse("way[highway] { color: #f00; width: 4; }").unwrap();
+        let (alone, over) = (Style::none().stack(&[&layer]), Style::dark().stack(&[&layer]));
+        assert_eq!((Style::none().rule_count(), alone.rule_count()), (0, 1));
+        let mut ds = DataSet::new();
+        let m = |id| Meta { id, ..Default::default() };
+        let n: Vec<_> = (0..3).map(|i| ds.load_node(m(i + 1), Default::default(), LatLon::from_degrees(0.0, i as f64 * 0.1))).collect();
+        let mut way = |id, tag| {
+            let t = ds.make_tags([tag]);
+            Prim::Way(ds.load_way(m(id), t, n.clone()))
+        };
+        let (road, wall) = (way(10, ("highway", "primary")), way(11, ("building", "yes")));
+        ds.finish_load();
+        assert_eq!(alone.way(&ds, road).unwrap().color, rgb(0xff0000));
+        let plain = alone.way(&ds, wall).unwrap();
+        assert_eq!((plain.width, plain.fill, plain.casing), (1.0, None, None));
+        assert_ne!(plain.color, over.way(&ds, wall).unwrap().color, "not the dark style's");
+        assert!(alone.node(&ds, Prim::Node(n[0])).is_some());
+    }
+
+    #[test]
     fn child_selectors() {
         let s = Style::parse("relation[type=route] >[role=platform] node { symbol-size: 9; }\nway[highway] > node:connection { symbol-size: 7; }\nnode!:connection { symbol-fill-color: #00f; }").unwrap();
         assert_eq!(s.skipped, 0);
@@ -1416,6 +1580,45 @@ mod subpart_tests {
         let arrows = look.extra.iter().find(|x| !x.below).unwrap();
         assert_eq!(arrows.dashes, Some([2.0, 6.0, 2.0, 6.0]));
         assert_eq!(s.label(&ds, w, None).unwrap().text, "Main (5)");
+    }
+
+    #[test]
+    fn widths_relative_to_the_line() {
+        let s = Style::parse(
+            r#"
+            way { width: 2; color: #777; }
+            way[highway=primary] { width: 3; }
+            way[bridge=yes]::core_bridge { object-z-index: -1; width: +4; color: #00f; }
+            way[tunnel=yes]::core_tunnel { object-z-index: -1; width: +5; color: #964b00; }
+            way[access=private]::core_access { z-index: -1; width: +2; color: #f88; dashes: 2,2; }
+            way[cycleway=opposite]::core_cycleway { z-index: 1; width: +0; color: #b100ff; dashes: 4,10; }
+            way[wide]::core_bridge { width: 20; }
+            way[wider]::core_bridge { width: + 1; }
+            way[cased] { casing-width: +3; casing-color: #000; }
+            way[cased=plain] { casing-width: 3; }
+            way[alone] { width: +4; }
+            "#,
+        )
+        .unwrap();
+        assert_eq!(s.skipped, 0);
+        let mut ds = DataSet::new();
+        let m = |id| Meta { id, ..Default::default() };
+        let n: Vec<_> = [0.0, 0.001].iter().enumerate().map(|(i, &x)| ds.load_node(m(i as i64 + 1), Default::default(), LatLon::from_degrees(0.0, x))).collect();
+        let mut look = |id: i64, tags: &[(&str, &str)]| {
+            let t = ds.make_tags(tags.iter().copied());
+            let w = ds.load_way(m(id), t, n.clone());
+            s.way(&ds, Prim::Way(w)).unwrap()
+        };
+        let mut extra = |id: i64, tags: &[(&str, &str)]| look(id, tags).extra.iter().map(|x| (x.width, x.below)).collect::<Vec<_>>();
+        assert_eq!(extra(10, &[("highway", "primary"), ("bridge", "yes")]), [(7.0, true)]);
+        assert_eq!(extra(11, &[("highway", "residential"), ("tunnel", "yes")]), [(7.0, true)]);
+        assert_eq!(extra(12, &[("highway", "service"), ("access", "private")]), [(4.0, true)]);
+        assert_eq!(extra(13, &[("highway", "residential"), ("cycleway", "opposite")]), [(2.0, false)], "+0: as wide");
+        assert_eq!(extra(14, &[("bridge", "yes"), ("wide", "yes")]), [(20.0, true)], "a later plain one replaces it");
+        assert_eq!(extra(15, &[("bridge", "yes"), ("wide", "yes"), ("wider", "yes")]), [(3.0, true)], "and the other way round");
+        assert_eq!(look(16, &[("cased", "yes")]).casing.unwrap().1, 1.5, "half on each side");
+        assert_eq!(look(17, &[("cased", "plain")]).casing.unwrap().1, 3.0);
+        assert_eq!(look(18, &[("alone", "yes")]).width, 1.0, "nothing to add to");
     }
 
     #[test]
@@ -1585,7 +1788,7 @@ mod link_tests {
         let st = s.way(&ds, Prim::Way(street)).unwrap();
         assert_eq!(st.color, rgb(0xff0000), "a bump among its nodes");
         assert_eq!(st.width, 7.0, "its last node has no traffic_calming");
-        assert_eq!(s.way(&ds, Prim::Way(park)).unwrap().fill.map(|f| [f[0], f[1], f[2]]), Some([0, 255, 0]));
+        assert_eq!(s.way(&ds, Prim::Way(park)).unwrap().fill.map(|f| [f.color[0], f.color[1], f.color[2]]), Some([0, 255, 0]));
         assert_eq!(s.node(&ds, Prim::Node(bench)).unwrap().size, 11.0);
         assert_eq!(s.node(&ds, Prim::Node(outside)).unwrap().size, 3.0);
         assert_eq!(s.way(&ds, Prim::Way(b1)).unwrap().color, rgb(0x0000ff));
@@ -1593,9 +1796,9 @@ mod link_tests {
         assert_ne!(s.way(&ds, Prim::Way(b3)).unwrap().color, rgb(0x0000ff));
         let more = Style::parse("area[building] { fill-color: #f00; fill-opacity: 1; fill-extent: 6; object-z-index: 2; fill-image: \"p.png\"; }").unwrap();
         let look = more.way(&ds, Prim::Way(b1)).unwrap();
-        assert_eq!(look.fill, None);
+        assert_eq!(look.fill, Some(AreaFill { color: rgb(0xff0000), band: Some(Band { width: 6.0, share: None }) }));
         assert_eq!(look.order, 2.0);
-        assert_eq!(look.extra[0], ExtraLine { color: rgb(0xff0000), width: 6.0, dashes: None, below: true, offset: 3.0 }, "counterclockwise: inside on the left");
+        assert!(look.extra.is_empty());
         assert_eq!(more.fill_image(&ds, Prim::Way(b1), None), Some(("p.png".into(), 1.0)));
         let turn = Style::parse("area:clockwise { color: #111; } area:anticlockwise { color: #222; }").unwrap();
         assert_eq!(turn.way(&ds, Prim::Way(b1)).unwrap().color, rgb(0x222222));

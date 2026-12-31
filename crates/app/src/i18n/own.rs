@@ -39,10 +39,16 @@ pub fn problem(e: &Entry, strs: &[String]) -> Option<Problem> {
     strs.iter().any(|s| s.trim().is_empty()).then_some(Problem::Forms)
 }
 
-pub(super) fn spaced_as(id: &str, s: &str) -> String {
+pub(super) fn ended_as(id: &str, s: &str) -> String {
     let start = &id[..id.len() - id.trim_start().len()];
     let end = &id[id.trim_end().len()..];
-    format!("{start}{}{end}", s.trim())
+    let s = s.trim();
+    if s.is_empty() || !id.trim_end().ends_with('…') {
+        return format!("{start}{s}{end}");
+    }
+    let bare = s.trim_end_matches(['.', '。']).trim_end();
+    let more = if bare.ends_with('…') { "" } else { "…" };
+    format!("{start}{bare}{more}{end}")
 }
 
 #[derive(Default)]
@@ -57,7 +63,7 @@ struct Own {
 impl Own {
     fn use_text(&mut self, key: &str) {
         let ready = self.texts.get(key).filter(|e| ready(e, &e.strs));
-        let strs: Option<Vec<String>> = ready.map(|e| e.strs.iter().map(|s| spaced_as(&e.id, s)).collect());
+        let strs: Option<Vec<String>> = ready.map(|e| e.strs.iter().map(|s| ended_as(&e.id, s)).collect());
         match strs {
             Some(s) if self.used.get(key).is_some_and(|u| **u == *s) => return,
             Some(s) => drop(self.used.insert(key.to_string(), Box::leak(s.into_boxed_slice()))),
@@ -133,7 +139,7 @@ pub fn load(folder: Option<&Path>) -> Result<(), String> {
         own.file = file;
         for e in entries.into_iter().filter(|e| !e.id.is_empty()) {
             let key = e.key();
-            let same = l.msgs.get(&key).is_some_and(|built| e.strs.iter().map(|s| spaced_as(&e.id, s)).eq(built.iter().cloned()));
+            let same = l.msgs.get(&key).is_some_and(|built| e.strs.iter().map(|s| ended_as(&e.id, s)).eq(built.iter().cloned()));
             if !same {
                 own.texts.insert(key.clone(), e);
                 own.use_text(&key);
@@ -181,7 +187,7 @@ pub fn parcel(texts: &[Entry]) -> Parcel {
         let theirs: Vec<Entry> = texts.iter().filter_map(|e| o.texts.get(&e.key())).cloned().collect();
         let mut out = vec![header(&o.code)];
         for mut e in theirs.iter().filter(|e| ready(e, &e.strs)).cloned() {
-            e.strs = e.strs.iter().map(|s| spaced_as(&e.id, s)).collect();
+            e.strs = e.strs.iter().map(|s| ended_as(&e.id, s)).collect();
             (e.notes, e.refs) = Default::default();
             out.push(e);
         }
@@ -303,6 +309,33 @@ mod tests {
         assert_eq!(typed(&e.key()), Some(strs(&["desde el archivo"])));
         set(&e, strs(&["· desde {file}"]));
         assert_eq!(trf(" · from {file}", &[("file", &"a.osm")]), " · desde a.osm");
+    }
+
+    #[test]
+    fn the_end_of_the_english_is_kept() {
+        for (id, typed, want) in [
+            ("Save As…", "Guardar como", "Guardar como…"),
+            ("Save As…", "Guardar como...", "Guardar como…"),
+            ("Save As…", "Guardar como.", "Guardar como…"),
+            ("Save As…", "Guardar como ...", "Guardar como…"),
+            ("Save As…", "Guardar como… ", "Guardar como…"),
+            ("Save As…", "Enregistrer sous …", "Enregistrer sous …"),
+            ("Save As…", "另存为……", "另存为……"),
+            ("Save As…", "另存为。", "另存为…"),
+            ("Save As…", " ", ""),
+            ("Save", "Guardar...", "Guardar..."),
+            ("It is saved.", "Se guarda", "Se guarda"),
+            (" · from {file}", "· desde {file}", " · desde {file}"),
+        ] {
+            assert_eq!(ended_as(id, typed), want, "{id:?} → {typed:?}");
+        }
+        use_language(BLANK);
+        load(None).unwrap();
+        let e = entry(BLANK, "Save As…");
+        set(&e, strs(&["Сохранить как"]));
+        assert_eq!((tr("Save As…"), typed(&e.key())), ("Сохранить как…", Some(strs(&["Сохранить как"]))));
+        let sent = po::parse(&parcel(&crate::i18n::source(BLANK)).po).unwrap();
+        assert_eq!(sent[1].strs, ["Сохранить как…"]);
     }
 
     #[test]

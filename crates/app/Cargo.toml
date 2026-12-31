@@ -70,5 +70,9 @@ winit = { version = "0.30", default-features = false }
 # Which letter a key has on the user's keyboard (`key_layout`).
 windows-sys = { version = "0.61", features = ["Win32_UI_Input_KeyboardAndMouse"] }
 
+# On Windows alone: the executable's icon and details (build.rs).
+[target.'cfg(windows)'.build-dependencies]
+winresource = { version = "0.1", default-features = false }
+
 [dev-dependencies]
 mapache-core = { workspace = true, features = ["testkit"] }

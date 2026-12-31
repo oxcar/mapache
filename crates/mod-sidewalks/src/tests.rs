@@ -2154,7 +2154,7 @@ mod facade_tests {
         ds.apply_all(out.command.edits);
         let pieces: Vec<WayIdx> = out.select.unwrap().iter().map(|p| if let Prim::Way(w) = p { *w } else { unreachable!() }).collect();
         assert_eq!(pieces.len(), 6);
-        assert_eq!(pieces[0], sw, "the first piece keeps the way");
+        assert_eq!(pieces[1], sw, "the longest piece (in front of A, 15 m, as B's after it) keeps the way");
         for &p in &pieces {
             let tags: Vec<_> = ds.tag_pairs(Prim::Way(p)).map(|(k, v)| format!("{k}={v}")).collect();
             assert_eq!(tags.len(), 3, "the sidewalk's tags, nothing more: {tags:?}");

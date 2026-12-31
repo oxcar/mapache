@@ -366,13 +366,12 @@ fn filling_a_gap_finds_the_path_and_splits_where_the_route_turns() {
     assert!(a.gaps.is_empty(), "{:?}", a.gaps);
     let ws = way_members(ds, r);
     assert_eq!(ws.len(), 4, "west, Main up to the turn, V1, north");
-    assert_eq!(ws[1], g.main);
-    assert_eq!(ds.way(g.main).nodes, [g.n[0], g.n[1]], "Main was split at the turn");
+    assert_eq!(ds.way(ws[1]).nodes, [g.n[0], g.n[1]], "Main was split at the turn");
+    assert_eq!(ds.way(g.main).nodes, g.n[1..], "its longest piece keeps the way");
     assert_eq!(ws[2], g.v1);
     let a2 = route::analyze(ds, r2);
     assert!(a2.gaps.is_empty(), "{:?}", a2.gaps);
-    assert_eq!(way_members(ds, r2).len(), 4);
-    assert_eq!(way_members(ds, r2)[2], g.main, "the western piece comes last going west");
+    assert_eq!(way_members(ds, r2), [g.east, g.main, ws[1], g.west], "the western piece comes last going west");
 }
 
 #[test]
@@ -414,12 +413,11 @@ fn turning_in_the_middle_of_a_way_splits_it() {
     run(&crate::tools::FillGaps, &mut g.b.ds, r).unwrap();
     let ds = &g.b.ds;
     assert!(route::analyze(ds, r).gaps.is_empty());
-    assert_eq!(way_members(ds, r), [g.west, g.main, g.v1]);
-    assert_eq!(ds.way(g.main).nodes, [g.n[0], g.n[1]]);
-    let from = way_members(ds, turn);
-    assert_eq!(from.len(), 2);
-    assert_ne!(from[0], g.main);
-    assert_eq!(*ds.way(from[0]).nodes.last().unwrap(), g.n[3]);
+    let ws = way_members(ds, r);
+    assert_eq!(ws, [g.west, ws[1], g.v1]);
+    assert_eq!(ds.way(ws[1]).nodes, [g.n[0], g.n[1]]);
+    assert_eq!(way_members(ds, turn), [g.main, g.east]);
+    assert_eq!(ds.way(g.main).nodes, g.n[1..]);
 }
 
 #[test]
@@ -436,7 +434,9 @@ fn extending_to_a_clicked_way_and_adding_stops() {
     let out = crate::tools::ExtendRoute.run(&mut g.b.ds, &sel, &params).unwrap();
     g.b.ds.apply_all(out.command.edits);
     let ds = &g.b.ds;
-    assert_eq!(way_members(ds, r), [g.west, g.main, g.v1, g.north]);
+    let ws = way_members(ds, r);
+    assert_eq!(ws, [g.west, ws[1], g.v1, g.north]);
+    assert_eq!(ds.way(ws[1]).nodes, [g.n[0], g.n[1]]);
     assert!(route::analyze(ds, r).gaps.is_empty());
     assert_eq!(*route::analyze(ds, r).chain.last().unwrap(), ds.way(g.north).nodes[1]);
     let _ = g.m1;

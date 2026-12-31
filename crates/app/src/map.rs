@@ -1648,7 +1648,8 @@ impl MapView {
     }
 
     fn zoom_and_keys(&mut self, ui: &egui::Ui, response: &egui::Response) {
-        let (now, wheel) = ui.input(|i| {
+        let line = ui.ctx().options(|o| o.input_options.line_scroll_speed);
+        let (now, shift, wheel) = ui.input(|i| {
             let wheel: Vec<_> = i
                 .raw
                 .events
@@ -1658,22 +1659,27 @@ impl MapView {
                     _ => None,
                 })
                 .collect();
-            (i.time, wheel)
+            (i.time, i.modifiers.shift, wheel)
         });
+        let mut fingers = Vec2::ZERO;
         for (unit, delta, source) in wheel {
+            fingers += if unit == egui::MouseWheelUnit::Point { delta } else { line * delta };
             let going_on = (now - self.scroll_at < SCROLL_GAP).then_some(self.scroll_from_pad);
             self.scroll_from_pad = scroll_from_pad(unit, delta, source, going_on);
             self.scroll_at = now;
         }
         if let Some(p) = response.hover_pos() {
-            let (mut scroll, mut pinch, cmd) = ui.input(|i| (i.smooth_scroll_delta, i.zoom_delta(), i.modifiers.command || i.modifiers.ctrl));
+            let (mut scroll, mut zoom, mut pinch, cmd) = ui.input(|i| (i.smooth_scroll_delta, crate::ui::zoom_scroll(i), i.zoom_delta(), i.modifiers.command || i.modifiers.ctrl));
+            if shift && !cmd && self.pad_pans && self.scroll_from_pad {
+                scroll = fingers;
+            }
             if self.scroll_reversed {
-                scroll = -scroll;
+                (scroll, zoom) = (-scroll, -zoom);
                 if cmd && pinch > 0.0 {
                     pinch = 1.0 / pinch;
                 }
             }
-            if self.pad_pans && self.scroll_from_pad && scroll != Vec2::ZERO {
+            if self.pad_pans && self.scroll_from_pad && (scroll != Vec2::ZERO || zoom != 0.0) {
                 self.center.x -= scroll.x as f64 * self.scale;
                 self.center.y += scroll.y as f64 * self.scale;
                 if (pinch - 1.0).abs() > 1e-6 {
@@ -1683,7 +1689,7 @@ impl MapView {
                 if self.scroll_from_pad && scroll != Vec2::ZERO {
                     self.pad_zoomed = true;
                 }
-                let factor = pinch as f64 * (scroll.y as f64 / 180.0).exp();
+                let factor = pinch as f64 * (zoom as f64 / 180.0).exp();
                 if (factor - 1.0).abs() > 1e-6 {
                     self.zoom_at(p, factor);
                 }
@@ -4475,7 +4481,52 @@ fn scroll_from_pad(unit: egui::MouseWheelUnit, delta: Vec2, source: egui::MouseW
 #[cfg(test)]
 mod scroll_tests {
     use super::*;
-    use egui::{MouseWheelSource as S, MouseWheelUnit as U};
+    use egui::{Modifiers, MouseWheelSource as S, MouseWheelUnit as U};
+
+    fn scrolled(mut map: MapView, modifiers: Modifiers, unit: U, delta: Vec2, source: S) -> (f64, Vec2) {
+        let ctx = egui::Context::default();
+        map.scale = 1.0;
+        let from = map.center;
+        for frame in 0..40 {
+            let rect = Rect::from_min_size(Pos2::ZERO, Vec2::splat(400.0));
+            let mut events = vec![egui::Event::ModifiersChanged(modifiers), egui::Event::PointerMoved(rect.center())];
+            if frame == 2 {
+                events.push(egui::Event::MouseWheel { unit, delta, phase: egui::TouchPhase::Move, source, modifiers });
+            }
+            let input = egui::RawInput { events, time: Some(frame as f64 / 60.0), screen_rect: Some(rect), ..Default::default() };
+            ctx.run_ui(input, |ui| {
+                let response = ui.interact(rect, egui::Id::unique("map"), egui::Sense::click_and_drag());
+                map.rect = rect;
+                map.zoom_and_keys(ui, &response);
+            })
+            .textures_delta
+            .clear();
+        }
+        (1.0 / map.scale, Vec2::new((map.center.x - from.x) as f32, (map.center.y - from.y) as f32))
+    }
+
+    #[test]
+    fn scrolling_does_the_same_with_shift() {
+        let map = |pad_pans, scroll_reversed| MapView { pad_pans, scroll_reversed, ..Default::default() };
+        let (none, shift) = (Modifiers::NONE, Modifiers::SHIFT);
+        for (unit, source, by) in [(U::Line, S::Unknown, 1.0), (U::Point, S::Wheel, 14.0), (U::Point, S::Trackpad, 5.0)] {
+            for (reversed, by) in [(false, by), (false, -by), (true, by)] {
+                let go = |keys| scrolled(map(false, reversed), keys, unit, Vec2::new(0.0, by), source);
+                let (plain, held) = (go(none), go(shift));
+                assert!((plain.0 - held.0).abs() < 1e-3 && (plain.0 > 1.0) == ((by > 0.0) != reversed) && (plain.0 - 1.0).abs() > 1e-2, "{unit:?} {source:?} {by} {reversed}: {plain:?} {held:?}");
+            }
+        }
+        let wheel = |keys, delta| scrolled(map(false, false), keys, U::Point, delta, S::Wheel).0;
+        assert!((wheel(shift, Vec2::new(14.0, 0.0)) - wheel(none, Vec2::new(0.0, 14.0))).abs() < 1e-3);
+        assert_eq!(wheel(none, Vec2::new(14.0, 0.0)), 1.0, "sideways without Shift: nothing");
+        for reversed in [false, true] {
+            let go = |keys| scrolled(map(true, reversed), keys, U::Point, Vec2::new(3.0, 5.0), S::Trackpad);
+            let (plain, held) = (go(none), go(shift));
+            assert!((plain.1 - held.1).length() < 1e-2 && plain.1.y.abs() > 4.0 && held.0 == 1.0, "{plain:?} {held:?}");
+        }
+        let go = |keys| scrolled(map(true, false), keys, U::Point, Vec2::new(0.0, 5.0), S::Trackpad);
+        assert!(go(Modifiers::COMMAND).0 > 1.0 && go(Modifiers::COMMAND | shift).0 > 1.0);
+    }
 
     #[test]
     fn windows_touchpad_and_wheel_told_apart() {

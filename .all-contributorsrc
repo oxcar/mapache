@@ -286,6 +286,25 @@
       "contributions": [
         "translation"
       ]
+    },
+    {
+      "login": "azimismailme",
+      "name": "Azim Ismail",
+      "avatar_url": "https://avatars.githubusercontent.com/u/372583148?v=4",
+      "profile": "https://github.com/azimismailme",
+      "contributions": [
+        "code",
+        "ideas"
+      ]
+    },
+    {
+      "login": "lef-nicolas",
+      "name": "Nicolas",
+      "avatar_url": "https://avatars.githubusercontent.com/u/453590?v=4",
+      "profile": "https://github.com/lef-nicolas",
+      "contributions": [
+        "ideas"
+      ]
     }
   ]
 }

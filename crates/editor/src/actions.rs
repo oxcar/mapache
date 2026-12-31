@@ -456,7 +456,7 @@ fn make_core_specs() -> Vec<ActionSpec> {
         spec("module.list", "List modules", "App", "Optional modules (e.g. public transport) and whether they are on", None, &[], false),
         spec("module.set", "Turn a module on or off", "App", "Enable or disable a module's tools, checks and panels", None, &[("id", "module id", true), ("enabled", "true or false", true)], false),
         spec("data.inspect", "Inspect the selection", "Data", "What the modules report about the selection (e.g. a route's stops and gaps)", None, &[], false),
-        spec("map.style", "Map style", "View", "Switch the map style: \"dark\", \"light\" or the path of a MapCSS file", None, &[("style", "dark, light or a .mapcss path", true)], false),
+        spec("map.style", "Map style", "View", "Switch the map style: \"dark\", \"light\", \"wireframe\", \"none\" (only the style layers) or the path of a MapCSS file", None, &[("style", "dark, light, wireframe, none or a .mapcss path", true)], false),
         spec("filter.add", "Add view filter", "View", "Hide or dim objects matching a query (they can't be selected while filtered)", None, &[("query", "e.g. \"building\" or \"landuse | natural\"", true), ("mode", "\"hide\" (default) or \"dim\"", false), ("invert", "apply to what does NOT match (\"only roads\")", false)], false),
         spec("filter.set", "Change view filter", "View", "Turn a filter on or off, or change it", None, &[("index", "filter position", true), ("enabled", "true or false; default toggles", false), ("mode", "hide or dim", false), ("invert", "true or false", false)], false),
         spec("filter.remove", "Remove view filter", "View", "Removes a filter", None, &[("index", "filter position", true)], false),
@@ -2291,8 +2291,8 @@ impl Editor {
             }
             "map.style" => {
                 let style = str_param(p, "style")?.trim().to_string();
-                if !matches!(style.as_str(), "dark" | "light" | "wireframe") && !std::path::Path::new(&style).is_file() {
-                    return Err(format!("no such style: {style} (use dark, light or a .mapcss file)"));
+                if !crate::config::BUILT_IN_STYLES.contains(&style.as_str()) && !std::path::Path::new(&style).is_file() {
+                    return Err(format!("no such style: {style} (use {} or a .mapcss file)", crate::config::BUILT_IN_STYLES.join(", ")));
                 }
                 self.view.style = style.clone();
                 self.view.version += 1;
@@ -3814,7 +3814,9 @@ mod tests {
         e.run_id("filter.toggle", Value::Null).unwrap();
         e.run_id("filter.add", json!({"query": "shop"})).unwrap();
         assert!(!e.view.filters.off, "a filter added turns them on");
-        assert!(e.run_id("map.style", json!({"style": "light"})).is_ok());
+        for style in crate::config::BUILT_IN_STYLES {
+            assert!(e.run_id("map.style", json!({"style": style})).is_ok());
+        }
         assert!(e.run_id("map.style", json!({"style": "/nope.mapcss"})).is_err());
     }
 

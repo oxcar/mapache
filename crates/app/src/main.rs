@@ -141,6 +141,8 @@ fn main() -> eframe::Result {
         eframe::NativeOptions {
             viewport,
             renderer: eframe::Renderer::Wgpu,
+            depth_buffer: mapache_render::gpu::DEPTH_BITS,
+            stencil_buffer: mapache_render::gpu::STENCIL_BITS,
             wgpu_options: wgpu_options(graphics::choose(env!("MAPACHE_VERSION"))),
             persist_window: !shot,
             persistence_path: state,
@@ -770,7 +772,7 @@ impl App {
     }
 
     fn follow_style_files(&mut self, ctx: &egui::Context) {
-        let base = Some(self.editor.view.style.clone()).filter(|s| !matches!(s.as_str(), "dark" | "light" | "wireframe"));
+        let base = Some(self.editor.view.style.clone()).filter(|s| !mapache_editor::config::BUILT_IN_STYLES.contains(&s.as_str()));
         if base.is_none() && self.settings.style_layers.iter().all(|l| l.file.is_none()) {
             return;
         }
@@ -830,6 +832,7 @@ impl App {
                     "dark" => Ok(mapache_render::mapcss::Style::dark()),
                     "light" => Ok(mapache_render::mapcss::Style::light()),
                     "wireframe" => Ok(mapache_render::mapcss::Style::wireframe()),
+                    "none" => Ok(mapache_render::mapcss::Style::none()),
                     path => self.read_style(path),
                 };
                 parsed.map(|s| {

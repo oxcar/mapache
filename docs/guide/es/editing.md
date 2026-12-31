@@ -175,6 +175,8 @@ sistema (en macOS, **Ajustes del Sistema → Trackpad → Desplazamiento
 natural**). Activa **Invertir el sentido en el mapa** en esa misma
 sección para invertirlo solo en el mapa (con dos dedos, rueda o
 `Ctrl` / `⌘` + desplazamiento; pellizcar nunca se invierte).
+Con `Mayús` pulsada hace lo mismo, así que puedes acercar o alejar el mapa
+mientras seleccionas varios objetos.
 
 ¿Vienes de JOSM? En **Ajustes → Teclado y ratón → Atajos al estilo de
 JOSM** puedes asignar las teclas de JOSM a los comandos que comparten
@@ -371,8 +373,8 @@ ambos editores. Consulta la referencia completa en
   los nodos.
 - **Áreas**: Unir áreas, Dividir área, Crear multipolígono (`⇧M`),
   Actualizar multipolígono.
-- **Vías y puntos**: Dividir vía (`P`), Combinar vías (`C`), Invertir
-  vía (`R`; se intercambian izquierda y derecha, adelante y atrás, y
+- **Vías y puntos**: Dividir vía (`P`; el trozo más largo conserva el ID
+  y el historial de la vía), Combinar vías (`C`), Invertir vía (`R`; se intercambian izquierda y derecha, adelante y atrás, y
   `oneway=-1` pasa a `oneway=yes`, con el tráfico como estaba), Extraer
   punto (`E`), Purgar (quita objetos de la capa sin borrarlos de OSM).
 - **Fusionar con…**: transfiere las etiquetas del objeto seleccionado y

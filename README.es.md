@@ -228,6 +228,8 @@ y documentación 📖.
       <td align="center" valign="top" width="16.67%"><a href="https://github.com/Cengerel"><img src="https://avatars.githubusercontent.com/u/98550680?v=4?s=80" width="80px;" alt="Amphibious"/><br /><sub><b>Amphibious</b></sub></a><br /><a href="#ideas-Cengerel" title="Ideas, Planning, & Feedback">💡</a></td>
       <td align="center" valign="top" width="16.67%"><a href="https://github.com/lordsutch"><img src="https://avatars.githubusercontent.com/u/2024917?v=4?s=80" width="80px;" alt="Chris Lawrence"/><br /><sub><b>Chris Lawrence</b></sub></a><br /><a href="#ideas-lordsutch" title="Ideas, Planning, & Feedback">💡</a></td>
       <td align="center" valign="top" width="16.67%"><a href="https://github.com/schenklklopfer"><img src="https://avatars.githubusercontent.com/u/6595165?v=4?s=80" width="80px;" alt="schenklklopfer"/><br /><sub><b>schenklklopfer</b></sub></a><br /><a href="#translation-schenklklopfer" title="Translation">🌐</a></td>
+      <td align="center" valign="top" width="16.67%"><a href="https://github.com/azimismailme"><img src="https://avatars.githubusercontent.com/u/372583148?v=4?s=80" width="80px;" alt="Azim Ismail"/><br /><sub><b>Azim Ismail</b></sub></a><br /><a href="https://github.com/oxcar/mapache/commits?author=azimismailme" title="Code">💻</a> <a href="#ideas-azimismailme" title="Ideas, Planning, & Feedback">💡</a></td>
+      <td align="center" valign="top" width="16.67%"><a href="https://github.com/lef-nicolas"><img src="https://avatars.githubusercontent.com/u/453590?v=4?s=80" width="80px;" alt="Nicolas"/><br /><sub><b>Nicolas</b></sub></a><br /><a href="#ideas-lef-nicolas" title="Ideas, Planning, & Feedback">💡</a></td>
     </tr>
   </tbody>
 </table>

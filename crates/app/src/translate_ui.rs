@@ -503,16 +503,29 @@ fn written(e: &Entry) -> Vec<String> {
     own::typed(&e.key()).unwrap_or_else(|| e.strs.clone())
 }
 
+fn english(e: &Entry, plural: &i18n::po::Plural, forms: usize) -> Vec<String> {
+    let form = |i| match &e.plural {
+        Some(p) if forms == 1 || i != plural.index(1) => p,
+        _ => &e.id,
+    };
+    (0..forms).map(|i| form(i).clone()).collect()
+}
+
 fn text(ui: &mut egui::Ui, e: &Entry) -> Done {
     let key = e.key();
     let mine = own::typed(&key);
     let mut strs = written(e);
-    let (mut changed, mut back) = (false, false);
+    let (mut changed, mut back, mut start) = (false, false, false);
     let mut fields: Vec<egui::Response> = Vec::new();
     ui.push_id(&key, |ui| {
         crate::ui::block(ui, |ui| {
             ui.horizontal_top(|ui| {
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Min), |ui| {
+                    let none = strs.iter().all(|s| s.trim().is_empty());
+                    let b = crate::ui::row_icon_if(ui, none, "arrow-down-to-line").on_hover_text(tr("Start from the English text"));
+                    start = b.on_disabled_hover_text(tr("There is a translation already. Clear it to start from the English text")).clicked();
+                    let both = || e.plural.iter().fold(e.id.clone(), |all, p| all + "\n" + p);
+                    crate::ui::copy_button(ui, ui.scope_id().with("copy"), tr("Copy the English text"), both, crate::ui::row_icon);
                     if mine.is_some() {
                         let tip = if e.translated() { tr("Back to the text Mapache has") } else { tr("Take out your text") };
                         back = crate::ui::row_icon(ui, "undo-2").on_hover_text(tip).clicked();
@@ -531,6 +544,10 @@ fn text(ui: &mut egui::Ui, e: &Entry) -> Done {
             if e.id.contains(i18n::KEY_SYMBOLS) {
                 ui.label(crate::theme::hint(tr("Keep the symbols of keys: on Windows and Linux they are shown as Ctrl, Alt and Shift")));
             }
+            if start {
+                strs = english(e, i18n::plural(), strs.len());
+                changed = true;
+            }
             let many = strs.len() > 1;
             for (i, s) in strs.iter_mut().enumerate() {
                 ui.add_space(space::XS);
@@ -545,6 +562,9 @@ fn text(ui: &mut egui::Ui, e: &Entry) -> Done {
                 let r = ui.add(field);
                 changed |= r.changed();
                 fields.push(r);
+            }
+            if start && let Some(f) = fields.first() {
+                f.request_focus();
             }
             let why = own::problem(e, &strs).and_then(|p| match p {
                 Problem::Lost(names) => Some(trf("Write {names} as it is in English: Mapache puts a value there", &[("names", &braced(&names))])),
@@ -675,6 +695,55 @@ mod tests {
         assert!(matches!(r.frame(vec![]), Some(Out::Written)));
         assert!(dir.join(format!("{}.po", i18n::BLANK)).exists());
         std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn started_from_the_english_and_copied() {
+        i18n::set(i18n::BLANK);
+        own::load(None).unwrap();
+        let texts = i18n::source(i18n::BLANK);
+        let e = texts.iter().find(|e| e.id == "{n} node").unwrap();
+        let ctx = egui::Context::default();
+        crate::theme::apply(&ctx);
+        let mut time = 0.0;
+        let mut frame = |events: Vec<egui::Event>| {
+            time += 0.1;
+            let input = egui::RawInput { events, time: Some(time), screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(400.0, 300.0))), ..Default::default() };
+            let mut focused = false;
+            let mut out = ctx.run_ui(input, |ui| focused = text(ui, e).fields[0].has_focus());
+            out.textures_delta.clear();
+            let copied = out.platform_output.commands.iter().find_map(|c| if let egui::OutputCommand::CopyText(t) = c { Some(t.clone()) } else { None });
+            (focused, copied)
+        };
+        let mut copied = Vec::new();
+        let mut click = |x: f32| {
+            let pos = egui::pos2(x, 18.0);
+            let button = |pressed| egui::Event::PointerButton { pos, button: egui::PointerButton::Primary, pressed, modifiers: Default::default() };
+            frame(vec![egui::Event::PointerMoved(pos)]);
+            frame(vec![button(true)]);
+            copied.extend(frame(vec![button(false)]).1);
+            frame(vec![]).0
+        };
+        let at = (0..60).map(|i| 398.0 - 2.0 * i as f32).find(|&x| click(x) && own::count() == 1).expect("the button starts it, and its field has the keyboard");
+        assert_eq!(own::typed(&e.key()).unwrap(), ["{n} node", "{n} nodes", "{n} nodes"]);
+        let mine = vec!["{n} точка".to_string(), String::new(), String::new()];
+        own::set(e, mine.clone());
+        click(at);
+        assert_eq!(own::typed(&e.key()), Some(mine));
+        for i in 1..20 {
+            click(at - 2.0 * i as f32);
+        }
+        assert_eq!(copied.first().map(String::as_str), Some("{n} node\n{n} nodes"));
+    }
+
+    #[test]
+    fn the_english_in_each_form() {
+        let e = |plural: Option<&str>| Entry::new(None, "{n} way", plural);
+        let rule = |r: &str| i18n::po::Plural::parse(r).unwrap();
+        let two = rule("nplurals=2; plural=(n != 1);");
+        assert_eq!(english(&e(None), &two, 1), ["{n} way"]);
+        assert_eq!(english(&e(Some("{n} ways")), &two, 2), ["{n} way", "{n} ways"]);
+        assert_eq!(english(&e(Some("{n} ways")), &rule("nplurals=1; plural=0;"), 1), ["{n} ways"], "one form for every number");
     }
 
     #[test]

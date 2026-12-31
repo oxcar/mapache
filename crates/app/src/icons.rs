@@ -279,6 +279,56 @@ mod tests {
         }
     }
 
+    const ICO_SIDES: [u32; 7] = [16, 24, 32, 48, 64, 128, 256];
+
+    fn windows_icon() -> Vec<u8> {
+        let images: Vec<Vec<u8>> = ICO_SIDES.iter().map(|&side| {
+            let (px, w, h) = super::cut_logo(side);
+            if side == 256 {
+                let mut png = std::io::Cursor::new(Vec::new());
+                image::RgbaImage::from_raw(w, h, px).unwrap().write_to(&mut png, image::ImageFormat::Png).unwrap();
+                return png.into_inner();
+            }
+            let mask = (w.div_ceil(32) * 4 * h) as usize;
+            let mut out = Vec::new();
+            out.extend([40, w, 2 * h, 1 | 32 << 16, 0, w * h * 4 + mask as u32, 0, 0, 0, 0].iter().flat_map(|v: &u32| v.to_le_bytes()));
+            for row in px.chunks_exact(w as usize * 4).rev() {
+                out.extend(row.as_chunks().0.iter().flat_map(|&[r, g, b, a]| [b, g, r, a]));
+            }
+            out.resize(out.len() + mask, 0);
+            out
+        }).collect();
+        let mut ico: Vec<u8> = [0u16, 1, images.len() as u16].iter().flat_map(|v| v.to_le_bytes()).collect();
+        let mut at = 6 + 16 * images.len();
+        for (side, image) in ICO_SIDES.iter().zip(&images) {
+            let side = (side % 256) as u8;
+            ico.extend([side, side, 0, 0, 1, 0, 32, 0]);
+            ico.extend([image.len() as u32, at as u32].iter().flat_map(|v| v.to_le_bytes()));
+            at += image.len();
+        }
+        ico.extend(images.concat());
+        ico
+    }
+
+    #[test]
+    fn windows_icon_is_up_to_date() {
+        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("assets/icon/Mapache.ico");
+        let made = windows_icon();
+        if std::env::var_os("MAPACHE_UPDATE_ICO").is_some() {
+            std::fs::write(&path, &made).unwrap();
+        }
+        let kept = std::fs::read(&path).unwrap();
+        let images = |ico: &[u8]| -> Vec<Vec<u8>> {
+            let word = |at: usize| u32::from_le_bytes(ico[at..at + 4].try_into().unwrap()) as usize;
+            let raw = |i: usize| ico[word(6 + 16 * i + 12)..][..word(6 + 16 * i + 8)].to_vec();
+            (0..ICO_SIDES.len()).map(raw).map(|b| if b.starts_with(b"\x89PNG") { image::load_from_memory(&b).unwrap().to_rgba8().into_raw() } else { b }).collect()
+        };
+        assert_eq!(kept[..6], made[..6]);
+        for ((side, a), b) in ICO_SIDES.iter().zip(images(&kept)).zip(images(&made)) {
+            assert!(a.len() == b.len() && a.iter().zip(&b).all(|(x, y)| x.abs_diff(*y) <= 2), "{side} px: run scripts/make-icon.sh");
+        }
+    }
+
     #[test]
     fn all_referenced_icons_exist_in_font() {
         let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..").canonicalize().unwrap();

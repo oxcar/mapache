@@ -128,7 +128,8 @@ setting by name and opens its page:
   Overpass instance, and imagery API keys.
 - **Map style and point icons** (**Settings → Map**): pick the base map
   style (Dark, Light, Wireframe, or a MapCSS file of yours with
-  **Replace with a file…**, which changes the whole style), choose the
+  **Replace with a file…**, which changes the whole style; with **None**, only
+  the style layers are drawn, and the rest as thin plain lines), choose the
   **Background at start**, and configure **Point icons** to override or
   hide icons for specific point queries.
 - **JOSM map paint styles** (**Settings → Map → Get JOSM styles…**):
@@ -140,6 +141,11 @@ setting by name and opens its page:
   images. Mapache keeps a copy, so the layer stays if you move or delete
   the file, and reads the file again each time you save it: edit a style
   and see it on the map. Adding the same file again updates its layer.
+- **Multipolygons in a style**: `area` and `relation` rules also draw the
+  outline of a multipolygon whose rings have no tags of their own (`color`,
+  `width`…). Without a line, the rings have the color of its fill, as a closed
+  way does. A rule for the
+  members (`relation[landuse] > way`) goes first.
 
 ## Translating Mapache
 
@@ -157,6 +163,10 @@ it with `Ctrl+K` / `⌘K`). Choose the language, and write.
 - **Untranslated**, **Yours** and **All texts** choose which are listed. A
   translation that is there already can be corrected too, and the arrow beside
   it takes yours out.
+- **The buttons beside a text** copy the English, to use it in another program,
+  or put it in the translation, to start from it (only while there is none). It
+  counts as your translation from then on, so change it or take it out before
+  you send them.
 - `Tab` goes to the next text and `Shift+Tab` to the one before.
 - **Keep what is in braces** (`{name}`, `{n}`) as it is: Mapache puts a value
   there. A text with a number has a field for each form your language has, with

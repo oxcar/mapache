@@ -51,6 +51,8 @@ in the README. A few texts are as welcome as a whole language. The
 [user guide](docs/guide/map.md#translating-mapache) has the details.
 
 - Keep what is in braces as it is (`{name}`, `{n}`): Mapache fills it in.
+- A "…" at the end of a command says that it asks for something before doing
+  it (**Save As…**). If you leave it out, Mapache adds it.
 - A text you aren't sure about can stay empty: the English one shows.
 - **If your language isn't in the list**, open an issue and it will be added.
   From the next version on you can translate it in Mapache.

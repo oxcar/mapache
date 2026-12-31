@@ -2323,6 +2323,10 @@ msgstr ""
 msgid "Copy tags"
 msgstr ""
 
+#: crates/app/src/translate_ui.rs
+msgid "Copy the English text"
+msgstr ""
+
 #: crates/app/src/props.rs
 msgid "Copy the marked tags"
 msgstr ""
@@ -6337,6 +6341,10 @@ msgstr ""
 msgid "No street near enough (80 m) to line up with"
 msgstr ""
 
+#: crates/app/src/settings_ui.rs
+msgid "No style layer is on, so everything is drawn plain"
+msgstr ""
+
 #: crates/editor/src/actions.rs
 msgid "No such pinned selection"
 msgstr ""
@@ -6422,6 +6430,12 @@ msgid "Nodes"
 msgstr ""
 
 #: crates/app/src/crossings_ui.rs crates/app/src/lanes_ui.rs crates/app/src/profile_ui.rs crates/app/src/scripts_ui.rs crates/app/src/settings_ui.rs crates/app/src/shapes_ui.rs
+msgid "None"
+msgstr ""
+
+#. TRANSLATORS: no map style of Mapache's, only the style layers over it.
+#: crates/app/src/settings_ui.rs
+msgctxt "map style"
 msgid "None"
 msgstr ""
 
@@ -10259,6 +10273,10 @@ msgstr ""
 msgid "Start a new week"
 msgstr ""
 
+#: crates/app/src/translate_ui.rs
+msgid "Start from the English text"
+msgstr ""
+
 #: crates/app/src/main.rs
 msgid "Start over"
 msgstr ""
@@ -11255,6 +11273,10 @@ msgstr ""
 
 #: crates/app/src/translate_ui.rs
 msgid "There are none on screen"
+msgstr ""
+
+#: crates/app/src/translate_ui.rs
+msgid "There is a translation already. Clear it to start from the English text"
 msgstr ""
 
 #: crates/plugins/src/messages.rs

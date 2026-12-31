@@ -734,7 +734,7 @@ impl ShapesWindow {
         let pointer = resp.hover_pos().or(resp.interact_pointer_pos());
 
         if let Some(p) = resp.hover_pos() {
-            let scroll = ui.input(|i| i.smooth_scroll_delta.y);
+            let scroll = ui.input(crate::ui::zoom_scroll);
             if scroll != 0.0 {
                 let before = to_plane(p);
                 self.zoom = (self.zoom * (scroll as f64 * 0.003).exp()).clamp(0.5, 400.0);

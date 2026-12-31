@@ -14,14 +14,16 @@ way:tagged { color: #b0b0b0; }
 node { symbol-fill-color: #d8d84a; symbol-size: 4.5; }
 node:tagged { symbol-fill-color: #8fa8ff; symbol-size: 6; }
 /* Untagged: what still needs mapping stands out, also over imagery (a
-   relation's untagged members, such as a multipolygon's rings, don't). */
+   relation's untagged members don't; a multipolygon's rings have its line,
+   which `area` rules give). */
 way:untagged { color: #e6e6e6; width: 2; casing-width: 1; casing-color: #101114; }
 relation > way:untagged { color: #7a7a7a; width: 1; casing-width: 0; }
 node:untagged { symbol-fill-color: #f0e04a; symbol-size: 7; symbol-stroke-color: #101114; symbol-stroke-width: 1.5; }
 
 /* land */
-way[landuse], way[leisure], way[natural] { color: #4f7f4f; z-index: 0; }
-way[boundary] { color: #9a6fb0; z-index: 0; }
+way[amenity=parking], area[amenity=parking] { color: #b0b0b0; }
+way[landuse], way[leisure], way[natural], area[landuse], area[leisure], area[natural] { color: #4f7f4f; z-index: 0; }
+way[boundary], area[boundary] { color: #9a6fb0; z-index: 0; }
 area[landuse] { fill-color: #808080; fill-opacity: 0.09; }
 area[natural], area[leisure] { fill-color: #5f7f4f; fill-opacity: 0.14; }
 area[landuse=commercial], area[landuse=retail], area[landuse=industrial] { fill-color: #9f7f8f; fill-opacity: 0.11; }
@@ -33,17 +35,17 @@ area[amenity=parking] { fill-color: #8a8a9a; fill-opacity: 0.16; }
 area[boundary], area[natural=coastline], area[area=no] { fill-opacity: 0; }
 
 /* water */
-way[waterway] { color: #4a78ff; width: 1; z-index: 1; }
-way[waterway=river], way[waterway=canal], way[waterway=riverbank], way[waterway=dock] { width: 1.8; z-index: 2; }
-way[natural=water] { color: #4a78ff; width: 1.5; z-index: 2; }
+way[waterway], area[waterway] { color: #4a78ff; width: 1; z-index: 1; }
+way[waterway=river], way[waterway=canal], way[waterway=riverbank], way[waterway=dock], area[waterway=riverbank], area[waterway=dock] { width: 1.8; z-index: 2; }
+way[natural=water], area[natural=water] { color: #4a78ff; width: 1.5; z-index: 2; }
 area[natural=water], area[water], area[landuse=reservoir], area[landuse=basin] { fill-color: #4a78ff; fill-opacity: 0.31; }
 
 /* buildings */
-way[building], way[building:part] { color: #cb9999; width: 1; z-index: 3; }
+way[building], way[building:part], area[building], area[building:part] { color: #cb9999; width: 1; z-index: 3; }
 area[building] { fill-color: #cb9999; fill-opacity: 0.25; }
 /* Parts: inside their building, unfilled (its fill and theirs stacked
    up to their outlines' color) and outlined darker, to show over it. */
-way[building:part] { color: #a06868; }
+way[building:part], area[building:part] { color: #a06868; }
 
 /* railways */
 way[railway] { color: #b0b0b0; width: 1.8; z-index: 7; }

@@ -142,7 +142,8 @@ un ajuste por su nombre y abre su página:
   la instancia de Overpass y tus claves de imágenes.
 - **Estilo del mapa e iconos de puntos** (**Ajustes → Mapa**): elige el
   estilo base (Oscuro, Claro, Wireframe o un archivo MapCSS tuyo con
-  **Sustituir por un archivo…**, que cambia todo el estilo), el
+  **Sustituir por un archivo…**, que cambia todo el estilo; con **Ninguno**
+  solo se dibujan las capas de estilo, y lo demás como líneas finas), el
   **Fondo al abrir** y configura **Iconos de puntos** para cambiar u ocultar
   el icono de determinados puntos.
 - **Estilos de pintura de JOSM** (**Ajustes → Mapa → Obtener estilos de
@@ -155,6 +156,10 @@ un ajuste por su nombre y abre su página:
   ahí si mueves o borras el archivo, y vuelve a leer el archivo cada vez
   que lo guardas: edita un estilo y míralo en el mapa. Si añades otra vez
   el mismo archivo, se actualiza su capa.
+- **Multipolígonos en un estilo**: las reglas `area` y `relation` también
+  dibujan el contorno de un multipolígono cuyos anillos no tienen etiquetas
+  propias (`color`, `width`…). Sin una línea, los anillos llevan el color de su
+  relleno, como las vías cerradas. Una regla para los miembros (`relation[landuse] > way`) va antes.
 
 ## Traducir Mapache
 
@@ -171,6 +176,10 @@ Puedes traducir la interfaz de Mapache, o corregirla, en el propio Mapache:
 - **Sin traducir**, **Tuyos** y **Todos** eligen cuáles se muestran. También se
   puede corregir una traducción que ya está, y la flecha a su lado quita la
   tuya.
+- **Los botones junto a un texto** copian el inglés, para usarlo en otro
+  programa, o lo ponen en la traducción, para empezar con él (solo mientras no
+  hay ninguna). Desde ese momento cuenta como traducción tuya, así que cámbialo
+  o quítalo antes de enviarlas.
 - `Tab` pasa al texto siguiente y `Mayús+Tab` al anterior.
 - **Deja lo que está entre llaves** (`{name}`, `{n}`) como está: Mapache pone
   ahí un valor. Un texto con un número tiene un campo para cada forma de tu

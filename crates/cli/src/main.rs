@@ -265,6 +265,9 @@ impl mapache_mcp::Backend for Own {
     fn mode(&self) -> &'static str {
         "own"
     }
+    fn version(&self) -> &'static str {
+        mapache_io::api::version()
+    }
     fn hello(&mut self, client: &str) {
         self.client = client.to_string();
     }

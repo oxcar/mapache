@@ -3,6 +3,8 @@ use std::path::{Path, PathBuf};
 use crate::Account;
 use serde::{Deserialize, Serialize};
 
+pub const BUILT_IN_STYLES: &[&str] = &["dark", "light", "wireframe", "none"];
+
 #[derive(Default, Serialize, Deserialize)]
 pub struct Settings {
     #[serde(default)]

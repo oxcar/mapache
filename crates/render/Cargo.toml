@@ -19,3 +19,4 @@ regex = "1"
 
 [dev-dependencies]
 mapache-core = { workspace = true, features = ["testkit"] }
+pollster = "1.0"

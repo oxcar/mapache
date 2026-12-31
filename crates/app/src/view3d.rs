@@ -1181,7 +1181,7 @@ impl View3d {
                     let k = |key| i.key_down(key);
                     (i.stable_dt.min(0.1), i.modifiers.shift, [k(egui::Key::W), k(egui::Key::S), k(egui::Key::A), k(egui::Key::D)])
                 });
-                let scroll = ui.input(|i| i.smooth_scroll_delta.y);
+                let scroll = ui.input(crate::ui::zoom_scroll);
                 let ahead = (keys[0] as i32 - keys[1] as i32) as f32 + scroll * 0.02 / (WALK_SPEED * dt.max(1e-3));
                 let side = (keys[3] as i32 - keys[2] as i32) as f32;
                 if ahead != 0.0 || side != 0.0 {
@@ -1205,7 +1205,7 @@ impl View3d {
             self.pitch = (self.pitch + d.y * 0.006).clamp(0.05, 1.5);
         }
         if resp.hovered() {
-            let scroll = ui.input(|i| i.smooth_scroll_delta.y);
+            let scroll = ui.input(crate::ui::zoom_scroll);
             if scroll != 0.0 {
                 self.dist = (self.dist * (1.0 - scroll * 0.0015)).clamp(10.0, 3000.0);
             }

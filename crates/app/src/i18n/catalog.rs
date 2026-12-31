@@ -144,7 +144,7 @@ pub fn import(file: &[Entry], sent: &[Entry], replace: bool) -> Import {
             out.unknown.push(s.id.clone());
             continue;
         };
-        let strs: Vec<String> = s.strs.iter().map(|t| super::own::spaced_as(&e.id, t)).collect();
+        let strs: Vec<String> = s.strs.iter().map(|t| super::own::ended_as(&e.id, t)).collect();
         let wrong = if strs.len() != if e.plural.is_some() { forms } else { 1 } {
             Some(format!("{} forms", strs.len()))
         } else if strs.iter().flat_map(|t| t.chars()).any(|c| (c.is_control() && c != '\n') || matches!(c, '\u{202a}'..='\u{202e}' | '\u{2066}'..='\u{2069}')) {

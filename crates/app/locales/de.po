@@ -127,7 +127,7 @@ msgstr "3D-Ansicht um die aktuelle Auswahl (oder die Kartenmitte)"
 
 #: crates/app/src/outliner.rs
 msgid "A GPX, GeoJSON, KML, KMZ or OSM file on the web"
-msgstr ""
+msgstr "Eine GPX, GeoJSON, KML, KMZ oder OSM Datei aus dem Web"
 
 #: crates/app/src/reference_address_ui.rs
 msgid "A GPX, GeoJSON, KML, KMZ or OSM file on the web, that opens without signing in. It is only to look at. Copy its data to OSM only if its license allows it."
@@ -1143,7 +1143,7 @@ msgstr "Argumente"
 
 #: crates/app/src/outliner.rs
 msgid "Arrows along a selected one-way street show where traffic goes; along other ways (not streets), the way's direction."
-msgstr ""
+msgstr "Pfeile entlang von Einbahnstraßen zeigen, wie der Verkehr fließt; entlang von anderen Wegen (nicht nur Straßen), die Wegrichtung."
 
 #: crates/app/src/lanes_ui.rs
 msgid "Arrows for"
@@ -1187,7 +1187,7 @@ msgstr "Nachfragen, bevor der jeweilige Agent Zugriff erhält"
 
 #: crates/app/src/settings_ui.rs
 msgid "Ask before long drags"
-msgstr "Fragen vor großen Änderungen"
+msgstr "Bei großem Verschieben nachfragen"
 
 #: crates/app/src/main.rs
 msgid "Ask the next Overpass instance (Settings → Services sets which first)"
@@ -1377,7 +1377,7 @@ msgstr ""
 
 #: crates/app/src/imagery.rs
 msgid "Best imagery for this area"
-msgstr ""
+msgstr "Bestes Bildmaterial für diese Gegend"
 
 #: crates/app/src/lanes_ui.rs
 msgid "Bicycles"
@@ -1599,7 +1599,7 @@ msgstr ""
 
 #: crates/app/src/outliner.rs
 msgid "By their ids (w123) or their openstreetmap.org addresses"
-msgstr ""
+msgstr "Mithilfe ihrer Nummern (w123) oder ihrer OpenStreetMap.org-URLs"
 
 #: crates/app/src/shapes_ui.rs
 msgid "Calibrate"
@@ -1927,7 +1927,7 @@ msgstr ""
 
 #: crates/app/src/recent_selections.rs
 msgid "Click selects it again, {shift}+click adds it to the selection"
-msgstr ""
+msgstr "Klicken wählt sie erneut aus, {shift}+Klick fügt sie zur Auswahl hinzu"
 
 #: crates/mod-transit/src/lib.rs
 msgid "Click stops in order, or a street to go along · Backspace undoes · Enter finishes"
@@ -2319,7 +2319,7 @@ msgstr ""
 
 #: crates/app/src/translate_ui.rs
 msgid "Copy and open GitHub"
-msgstr ""
+msgstr "Kopieren und GitHub öffnen"
 
 #: crates/app/src/props.rs
 msgid "Copy coordinates"
@@ -2340,6 +2340,10 @@ msgstr "Objekte kopieren (⌘C auf der Karte)"
 #: crates/app/src/props.rs
 msgid "Copy tags"
 msgstr "Tags kopieren"
+
+#: crates/app/src/translate_ui.rs
+msgid "Copy the English text"
+msgstr ""
 
 #: crates/app/src/props.rs
 msgid "Copy the marked tags"
@@ -2503,7 +2507,7 @@ msgstr "Gebogen und spitz"
 
 #: crates/app/src/imagery.rs
 msgid "Custom"
-msgstr ""
+msgstr "Benutzerdefiniert"
 
 #: crates/mod-buildings/src/parts.rs
 msgid "Cut a building (into two parts; the outline stays) or a part in two along a line drawn across it; the line's nodes inside become the cut, the line goes"
@@ -2966,7 +2970,7 @@ msgstr ""
 
 #: crates/app/src/outliner.rs
 msgid "Download with a query…"
-msgstr ""
+msgstr "Mit einer Abfrage herunterladen"
 
 #: crates/app/src/palette.rs
 msgid "Download {id}…"
@@ -3361,7 +3365,7 @@ msgstr ""
 
 #: crates/app/src/outliner.rs
 msgid "Every public trace on OpenStreetMap in the view, together as one reference layer"
-msgstr ""
+msgstr "Jeder öffentliche Track auf OpenStreetMap in der Ansicht, um alle gemeinsam als Referenzebene hinzuzufügen"
 
 #: crates/app/src/translate_ui.rs
 msgid "Every text is translated"
@@ -3897,7 +3901,7 @@ msgstr ""
 
 #: crates/app/src/outliner.rs
 msgid "GPS traces in view"
-msgstr ""
+msgstr "GPS-Tracks in der aktuellen Ansicht"
 
 #: crates/app/src/palette.rs
 msgid "GPS traces in view (reference layer)"
@@ -3953,7 +3957,7 @@ msgstr "Geometrie"
 
 #: crates/app/src/outliner.rs
 msgid "Geotagged photos (JPEG) from a folder, placed by their GPS position"
-msgstr ""
+msgstr "Georeferenzierte Bilder aus einem Ordner, an ihrer GPS-Position platziert"
 
 #: crates/app/src/settings_ui.rs
 msgid "Get JOSM styles…"
@@ -4177,7 +4181,7 @@ msgstr "Neue Objekte hervorheben: an/aus"
 
 #: crates/app/src/settings_ui.rs
 msgid "Hints over the map"
-msgstr "Hinweiße über der Karte"
+msgstr "Hinweise über der Karte"
 
 #: crates/app/src/building_ui.rs
 msgid "Hipped"
@@ -4193,7 +4197,7 @@ msgstr ""
 
 #: crates/app/src/imagery.rs
 msgid "Historic"
-msgstr ""
+msgstr "Historisch"
 
 #: crates/app/src/download_object_ui.rs crates/app/src/history_list.rs crates/app/src/outliner.rs crates/app/src/props.rs
 msgid "History"
@@ -4273,11 +4277,11 @@ msgstr ""
 
 #: crates/app/src/outliner.rs
 msgid "How much maps drawn from OSM are dimmed where the data is. Lower it to read them better"
-msgstr ""
+msgstr "Wie sehr OSM-basierte Karten gedimmt werden. Verringere den Wert, um sie besser zu erkennen"
 
 #: crates/app/src/outliner.rs
 msgid "How opaque roads drawn with their lanes are. Lower it to see the imagery's markings under them"
-msgstr ""
+msgstr "Wie deckend Straßen mit ihren Spuren sind. Verringere es, um das Bildmaterial darunter zu sehen"
 
 #: crates/app/src/analysis_ui.rs
 msgid "How opaque the cells are. Lower it to see the map under them"
@@ -4370,7 +4374,7 @@ msgstr "Hintergrund-Schlüssel"
 
 #: crates/app/src/settings_ui.rs
 msgid "Imagery of one country leaves the rest of the world empty: keep a world map under it."
-msgstr ""
+msgstr "Hintergrundbilder eines Landes bleiben auf dem Rest der Welt leer: Behalte eine Weltkarte unterhalb."
 
 #: crates/app/src/imagery.rs
 msgid "Imagery of real places isn't offered, because this map's places aren't on Earth."
@@ -4478,7 +4482,7 @@ msgstr "{what} wird installiert…"
 
 #: crates/app/src/settings_ui.rs
 msgid "Instance"
-msgstr ""
+msgstr "Instanz"
 
 #: crates/app/src/settings_ui.rs
 msgid "Interface language"
@@ -5445,7 +5449,7 @@ msgstr "Karten"
 
 #: crates/app/src/outliner.rs
 msgid "Maps drawn from OSM, like OpenStreetMap Carto, show the same streets and names as your data. Dimming them where the data is makes your data stand out. Aerial imagery is never dimmed."
-msgstr ""
+msgstr "OSM-basierte Karten wie OpenStreetMap Carto zeigen die gleichen Straßen und Namen wie deine Daten. Wenn man sie dimmt, lassen sich deine Daten besser erkennen. Luftbilder werden nie gedimmt."
 
 #. TRANSLATORS: a month's short name (a season's tab: "Jun–Sep").
 #: crates/app/src/hours_ui.rs
@@ -5475,7 +5479,7 @@ msgstr ""
 
 #: crates/app/src/outliner.rs
 msgid "Marked pedestrian crossings painted on roads drawn with lanes"
-msgstr ""
+msgstr "Markierte Fußgängerüberwege auf Straßen mit angezeigten Spuren"
 
 #: crates/app/src/crossings_ui.rs
 msgid "Markings"
@@ -5958,7 +5962,7 @@ msgstr ""
 
 #: crates/app/src/imagery.rs
 msgid "Needs a key of yours, in Settings → Services"
-msgstr ""
+msgstr "Benötigt einen deiner Schlüssel in Einstellungen → Dienste"
 
 #: crates/app/src/settings_ui.rs
 msgid "Needs the Ontologies module"
@@ -6054,7 +6058,7 @@ msgstr ""
 
 #: crates/app/src/settings_ui.rs
 msgid "New versions in the start window"
-msgstr "Neue Versionen im Start-Fenster"
+msgstr "Über neue Versionen im Startfenster benachrichtigen"
 
 #: crates/app/src/analysis_ui.rs
 msgid "Next"
@@ -6378,6 +6382,10 @@ msgstr ""
 msgid "No street near enough (80 m) to line up with"
 msgstr ""
 
+#: crates/app/src/settings_ui.rs
+msgid "No style layer is on, so everything is drawn plain"
+msgstr ""
+
 #: crates/editor/src/actions.rs
 msgid "No such pinned selection"
 msgstr ""
@@ -6465,6 +6473,12 @@ msgstr "Knoten"
 #: crates/app/src/crossings_ui.rs crates/app/src/lanes_ui.rs crates/app/src/profile_ui.rs crates/app/src/scripts_ui.rs crates/app/src/settings_ui.rs crates/app/src/shapes_ui.rs
 msgid "None"
 msgstr "Kein"
+
+#. TRANSLATORS: no map style of Mapache's, only the style layers over it.
+#: crates/app/src/settings_ui.rs
+msgctxt "map style"
+msgid "None"
+msgstr ""
 
 #: crates/app/src/brands_ui.rs
 msgid "None by that name here"
@@ -6754,7 +6768,7 @@ msgstr "Objekte"
 
 #: crates/app/src/outliner.rs
 msgid "Objects matching a query, from openstreetmap.org (Overpass)"
-msgstr ""
+msgstr "Objekte, die einer Abfrage von OpenStreetMap.org (Overpass) entsprechen"
 
 #: crates/mod-analysis/src/actions.rs
 msgid "Objects missing keys"
@@ -6813,7 +6827,7 @@ msgstr "An / aus"
 
 #: crates/app/src/outliner.rs
 msgid "On a selected closed way (a building, an area), a square marks each corner of exactly 90°, as Orthogonalize leaves them."
-msgstr ""
+msgstr "An einem ausgewählten geschlossenen Weg (ein Gebäude, eine Fläche) markieren Quadrate Ecken von 90°, wie „Rechtwinklig anordnen“ es macht"
 
 #: crates/app/src/analysis_ui.rs
 msgid "On average, {share} % of the keys its objects should carry"
@@ -7099,7 +7113,7 @@ msgstr "Von 00:00 bis 24:00 geöffnet"
 
 #: crates/app/src/outliner.rs
 msgid "Open from an address…"
-msgstr ""
+msgstr "Aus einer URL öffnen"
 
 #: crates/app/src/query_ui.rs
 msgid "Open in overpass-turbo"
@@ -7335,7 +7349,7 @@ msgstr "Veraltet: {tags}"
 
 #: crates/app/src/outliner.rs
 msgid "Outside the downloaded areas objects may be missing, so drawing or connecting there can duplicate or miss what exists."
-msgstr ""
+msgstr "Objekte außerhalb des heruntergeladenen Bereichs können fehlen, sodass Duplikate oder andere Fehler entstehen könnten"
 
 #: crates/app/src/profile_ui.rs
 msgid "Over each street at its junctions (their kind left to review)"
@@ -7681,7 +7695,7 @@ msgstr "Pin Auswahl"
 
 #: crates/app/src/recent_selections.rs
 msgid "Pin it and name it"
-msgstr ""
+msgstr "Anpinnen und benennen"
 
 #: crates/editor/src/actions.rs
 msgid "Pin selection"
@@ -7889,7 +7903,7 @@ msgstr "Privat"
 
 #: crates/app/src/outliner.rs
 msgid "Problems in what you created or changed, and in the relations that contain it. Analysis checks all the loaded data."
-msgstr ""
+msgstr "Probleme in deinen Bearbeitungen und in den Relationen, die diese enthalten. Eine Analyse prüft alle geladenen Daten"
 
 #: crates/app/src/wiki_ui.rs
 msgid "Proposed, not voted on yet"
@@ -8072,7 +8086,7 @@ msgstr ""
 
 #: crates/app/src/recent_selections.rs
 msgid "Recent selections"
-msgstr ""
+msgstr "Kürzliche Auswahlen"
 
 #: crates/app/src/main.rs crates/app/src/start_ui.rs
 msgid "Recover"
@@ -8580,7 +8594,7 @@ msgstr "Rechts"
 
 #: crates/app/src/menus.rs
 msgid "Right Angles of the Selected Way"
-msgstr ""
+msgstr "Rechte Winkel des ausgewählten Weges"
 
 #: crates/app/src/main.rs crates/app/src/menus.rs
 msgid "Right Panel"
@@ -9425,7 +9439,7 @@ msgstr "Auswahl"
 
 #: crates/app/src/translate_ui.rs
 msgid "Send your translations"
-msgstr ""
+msgstr "Deine Übersetzungen übermitteln"
 
 #: crates/app/src/translate_ui.rs
 msgid "Send your translations, so that everyone has them"
@@ -9470,7 +9484,7 @@ msgstr ""
 #. TRANSLATORS: column titles of the list of accounts.
 #: crates/app/src/settings_ui.rs
 msgid "Server"
-msgstr ""
+msgstr "Server"
 
 #: crates/app/src/menus.rs crates/app/src/settings_ui.rs
 msgid "Services"
@@ -9654,7 +9668,7 @@ msgstr "Nicht heruntergeladene Bereiche dimmen"
 
 #: crates/app/src/outliner.rs
 msgid "Shade areas not downloaded"
-msgstr ""
+msgstr "Nicht heruntergeladene Bereiche schraffieren"
 
 #: crates/app/src/view3d.rs
 msgid "Shaded"
@@ -9854,7 +9868,7 @@ msgstr "Referenzebenen anzeigen oder ausblenden"
 
 #: crates/app/src/outliner.rs
 msgid "Show right angles of the selected way"
-msgstr ""
+msgstr "Rechte Winkel des ausgewählten Weges zeigen"
 
 #: crates/app/src/view3d.rs
 msgid "Show the 3D view in a window of its own, to move it to another screen or desktop or make it full screen"
@@ -10152,7 +10166,7 @@ msgstr ""
 
 #: crates/app/src/outliner.rs
 msgid "Solid arrows along one-way streets, in each street's color, pointing where traffic goes."
-msgstr ""
+msgstr "Solide Pfeile entlang von Einbahnstraßen, in der jeweiligen Farbe, zeigen wie der Verkehr fließt"
 
 #: crates/app/src/settings_ui.rs
 msgid "Some imagery needs a key of yours. With one, it can be added in Layers → Imagery. Keys stay in your settings on this computer."
@@ -10330,6 +10344,10 @@ msgstr "Neue Sitzung starten?"
 msgid "Start a new week"
 msgstr ""
 
+#: crates/app/src/translate_ui.rs
+msgid "Start from the English text"
+msgstr ""
+
 #: crates/app/src/main.rs
 msgid "Start over"
 msgstr "Von vorne anfangen"
@@ -10501,7 +10519,7 @@ msgstr ""
 
 #: crates/app/src/outliner.rs
 msgid "Street-level photos from Panoramax, shown when zoomed in"
-msgstr ""
+msgstr "Straßenebenenbilder von Panoramax, wenn hineingezoomt ist"
 
 #: crates/app/src/outliner.rs
 msgid "Street-level photos from {source}"
@@ -10597,7 +10615,7 @@ msgstr ""
 
 #: crates/app/src/menus.rs
 msgid "Tag Query Reference"
-msgstr ""
+msgstr "Tag-Abfrage-Beispiele"
 
 #: crates/editor/src/actions.rs
 msgid "Tag documentation (offline)"
@@ -10998,7 +11016,7 @@ msgstr ""
 
 #: crates/app/src/outliner.rs
 msgid "The notes of the area, to read, comment on and resolve"
-msgstr ""
+msgstr "Die Hinweise in der Gegend, um sie zu lesen, zu kommentieren und zu lösen"
 
 #: crates/tools/src/edit/merge.rs
 msgid "The object to merge into isn't there"
@@ -11054,7 +11072,7 @@ msgstr ""
 
 #: crates/app/src/outliner.rs
 msgid "The preset's icon (or yours, Settings → Map) on tagged points when zoomed in"
-msgstr ""
+msgstr "Das Symbol des Presets (oder deines, Einstellungen → Karte) nach dem Hineinzoomen auf getaggten Punkten"
 
 #: crates/app/src/outliner.rs crates/app/src/review.rs
 msgid "The project's tasks in the Tasking Manager (lock, mark as mapped or validate them there)"
@@ -11330,6 +11348,10 @@ msgstr ""
 
 #: crates/app/src/translate_ui.rs
 msgid "There are none on screen"
+msgstr ""
+
+#: crates/app/src/translate_ui.rs
+msgid "There is a translation already. Clear it to start from the English text"
 msgstr ""
 
 #: crates/plugins/src/messages.rs
@@ -11671,7 +11693,7 @@ msgstr "Straßenbahn"
 
 #: crates/tools/src/lib.rs
 msgid "Transform"
-msgstr ""
+msgstr "Transformieren"
 
 #: crates/app/src/lanes_ui.rs
 msgid "Transition"
@@ -11851,7 +11873,7 @@ msgstr ""
 
 #: crates/app/src/props.rs crates/app/src/settings_ui.rs
 msgid "Two fingers on a trackpad"
-msgstr "Zwei Fingern auf dem Trackpad"
+msgstr "Zwei Finger auf dem Trackpad"
 
 #: crates/app/src/main.rs
 msgid "Two fingers on the trackpad zoom the map"
@@ -12314,7 +12336,7 @@ msgstr ""
 
 #: crates/app/src/outliner.rs
 msgid "View: filters"
-msgstr ""
+msgstr "Ansichtsfilter"
 
 #: crates/app/src/building_ui.rs
 msgid "Vinyl"
@@ -12737,7 +12759,7 @@ msgstr ""
 
 #: crates/app/src/outliner.rs
 msgid "Your GPS traces…"
-msgstr ""
+msgstr "Deine GPS-Tracks"
 
 #: crates/app/src/review.rs
 msgid "Your changes · {n}"
@@ -12783,7 +12805,7 @@ msgstr ""
 
 #: crates/app/src/outliner.rs
 msgid "Your traces on OpenStreetMap, to open one as a reference layer"
-msgstr ""
+msgstr "Deine Tracks auf OpenStreetMap, um einen als Referenzebene zu öffnen"
 
 #: crates/app/src/translate_ui.rs
 msgid "Your translations couldn't be read, so none can be written until that file is mended or moved: {e}"
@@ -12859,11 +12881,11 @@ msgstr "Verkleinern"
 
 #: crates/app/src/menus.rs
 msgid "Zoom to All Data"
-msgstr ""
+msgstr "Auf alle Daten zoomen"
 
 #: crates/app/src/menus.rs
 msgid "Zoom to Selection"
-msgstr ""
+msgstr "Zur Auswahl zoomen"
 
 #: crates/app/src/palette.rs
 msgid "Zoom to all data"
@@ -12899,7 +12921,7 @@ msgstr ""
 
 #: crates/app/src/outliner.rs
 msgid "Zoomed in, roads drawn as wide as their lanes, with markings, turn arrows, bus and bike lanes"
-msgstr ""
+msgstr "Hineingezoomt werden Straßen so breit wie ihre Spuren, mit Markierungen, Pfeilen, Bus- und Radstreifen dargestellt"
 
 #: crates/editor/src/actions.rs
 msgid "a and b are the same point"
@@ -14060,7 +14082,7 @@ msgstr ""
 
 #: crates/app/src/imagery.rs
 msgid "other"
-msgstr ""
+msgstr "Andere"
 
 #: crates/mod-transit/src/panel.rs
 msgid "out of order"
@@ -15395,7 +15417,7 @@ msgstr ""
 
 #: crates/app/src/outliner.rs
 msgid "{name} · click to adjust the offset"
-msgstr ""
+msgstr "{name} · klicke, um den Versatz einzustellen"
 
 #: crates/app/src/view3d.rs
 msgid "{name} · {h} m"
@@ -16040,8 +16062,8 @@ msgstr[1] ""
 #: crates/app/src/imagery.rs
 msgid "{n} source covers this place · from the editor-layer-index"
 msgid_plural "{n} sources cover this place · from the editor-layer-index"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "{n} Hintergrund gibt es an diesem Ort · Aus dem „editor-layer-index“"
+msgstr[1] "{n} Hintergründe gibt es an diesem Ort · Aus dem „editor-layer-index“"
 
 #: crates/mod-transit/src/others.rs
 msgid "{n} stop area"

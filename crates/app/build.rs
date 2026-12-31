@@ -1,9 +1,33 @@
 include!("../../build/version.rs");
 
 fn main() {
-    emit_version();
+    let _version = emit_version();
     embed_locales();
     emit_mapillary_token();
+    #[cfg(windows)]
+    embed_windows_resources(&_version);
+}
+
+#[cfg(windows)]
+fn embed_windows_resources(version: &str) {
+    let icon = "assets/icon/Mapache.ico";
+    println!("cargo:rerun-if-changed={icon}");
+    if std::env::var("CARGO_CFG_TARGET_OS").as_deref() != Ok("windows") {
+        return;
+    }
+    let mut resources = winresource::WindowsResource::new();
+    resources.set_icon(icon).set("ProductName", "Mapache").set("FileDescription", "Mapache");
+    resources.set("FileVersion", version).set("ProductVersion", version);
+    let number = windows_version(version);
+    resources.set_version_info(winresource::VersionInfo::FILEVERSION, number).set_version_info(winresource::VersionInfo::PRODUCTVERSION, number);
+    resources.compile().unwrap_or_else(|e| panic!("{icon} couldn't be put in the executable: {e}"));
+}
+
+#[cfg(windows)]
+fn windows_version(version: &str) -> u64 {
+    let date = version.trim_end_matches(|c: char| c.is_ascii_lowercase());
+    let letter = version[date.len()..].bytes().next().map_or(0, |b| u64::from(b - b'a') + 1);
+    date.split('.').map(|n| n.parse().unwrap_or(0)).chain([letter]).fold(0, |all, n: u64| all << 16 | n)
 }
 
 fn emit_mapillary_token() {

@@ -13,6 +13,7 @@ fn session(dir: &std::path::Path, allow: &str, calls: &[(&str, Value)]) -> Vec<V
     let (_, answers) = common::run(dir, &["mcp", "--allow", allow], &[], &lines);
     assert_eq!(answers.len(), calls.len() + 1, "one answer per request, none for the notification");
     assert_eq!(answers[0]["result"]["serverInfo"]["name"], "mapache");
+    assert_eq!(answers[0]["result"]["serverInfo"]["version"], env!("MAPACHE_VERSION"));
     answers[1..].to_vec()
 }
 

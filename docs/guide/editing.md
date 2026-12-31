@@ -158,7 +158,8 @@ Scrolling follows your system's scroll direction (on macOS, **System
 Settings → Trackpad → Natural scrolling**). Enable **Reverse the
 direction on the map** in the same Settings page to invert scrolling on
 the map alone (for two fingers, mouse wheel, or `Ctrl` / `⌘` + scroll;
-pinching is never inverted).
+pinching is never inverted). It does the same with `⇧` held, so you can zoom
+while you select several objects.
 
 Coming from JOSM? Open **Settings → Keyboard and mouse → Shortcuts like
 JOSM** to apply JOSM's key bindings to commands shared by both editors.
@@ -340,8 +341,8 @@ See [Keyboard shortcuts](shortcuts.md) for the complete reference.
   nodes.
 - **Areas**: Join areas, Split area, Create multipolygon (`⇧M`), Update
   multipolygon.
-- **Ways and points**: Split way (`P`), Combine ways (`C`), Reverse way
-  (`R`; left and right, forward and backward swap, and `oneway=-1`
+- **Ways and points**: Split way (`P`; the longest piece keeps the way's
+  ID and history), Combine ways (`C`), Reverse way (`R`; left and right, forward and backward swap, and `oneway=-1`
   becomes `oneway=yes`, its traffic as it was), Extract point (`E`),
   Purge (removes objects from the layer without deleting them from OSM).
 - **Merge into…**: transfers the selected object's tags and relation

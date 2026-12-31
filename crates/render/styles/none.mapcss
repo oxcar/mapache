@@ -1,0 +1,6 @@
+/* No style of Mapache's: only the canvas, as the dark style's, for the style
+   layers over it to be all there is. What they have no rule for is drawn
+   plain (thin grey lines, small points), so no data is missed. */
+
+meta { title: "None"; }
+canvas { fill-color: #101114; selected-color: #ff4d4d; hover-color: #ffd24d; vertex-color: #d8d84a; new-color: #5fe0a0; }

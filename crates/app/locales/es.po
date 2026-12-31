@@ -2334,6 +2334,10 @@ msgstr "Copiar objetos (⌘C en el mapa)"
 msgid "Copy tags"
 msgstr "Copiar etiquetas"
 
+#: crates/app/src/translate_ui.rs
+msgid "Copy the English text"
+msgstr "Copiar el texto en inglés"
+
 #: crates/app/src/props.rs
 msgid "Copy the marked tags"
 msgstr "Copiar las etiquetas marcadas"
@@ -6382,6 +6386,10 @@ msgstr "No hay ninguna calle junto a esta acera"
 msgid "No street near enough (80 m) to line up with"
 msgstr "No hay ninguna calle lo bastante cerca (80 m) con la que alinearlo"
 
+#: crates/app/src/settings_ui.rs
+msgid "No style layer is on, so everything is drawn plain"
+msgstr "No hay ninguna capa de estilo activa, así que todo se dibuja con líneas simples"
+
 #: crates/editor/src/actions.rs
 msgid "No such pinned selection"
 msgstr "No existe esa selección fijada"
@@ -6469,6 +6477,12 @@ msgstr "Nodos"
 #: crates/app/src/crossings_ui.rs crates/app/src/lanes_ui.rs crates/app/src/profile_ui.rs crates/app/src/scripts_ui.rs crates/app/src/settings_ui.rs crates/app/src/shapes_ui.rs
 msgid "None"
 msgstr "Ninguna"
+
+#. TRANSLATORS: no map style of Mapache's, only the style layers over it.
+#: crates/app/src/settings_ui.rs
+msgctxt "map style"
+msgid "None"
+msgstr "Ninguno"
 
 #: crates/app/src/brands_ui.rs
 msgid "None by that name here"
@@ -10334,6 +10348,10 @@ msgstr "¿Empezar una sesión nueva?"
 msgid "Start a new week"
 msgstr "Empezar una semana nueva"
 
+#: crates/app/src/translate_ui.rs
+msgid "Start from the English text"
+msgstr "Empezar con el texto en inglés"
+
 #: crates/app/src/main.rs
 msgid "Start over"
 msgstr "Empezar de cero"
@@ -11335,6 +11353,10 @@ msgstr "Así {cmd} + desplazamiento hace zoom. Puedes cambiarlo en Ajustes → T
 #: crates/app/src/translate_ui.rs
 msgid "There are none on screen"
 msgstr "No hay ninguno en pantalla"
+
+#: crates/app/src/translate_ui.rs
+msgid "There is a translation already. Clear it to start from the English text"
+msgstr "Ya hay una traducción. Bórrala para empezar con el texto en inglés"
 
 #: crates/plugins/src/messages.rs
 msgid "There is another plugin at its address now ({id})"

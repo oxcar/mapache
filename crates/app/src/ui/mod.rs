@@ -22,7 +22,7 @@ pub use forms::{FormGrid, ValueCombo, form_grid, percent_slider, recent_menu, se
 #[allow(unused_imports)]
 pub use headers::{section_rule, collapsible, collapsible_with, fold, group_gap, group_title, indent_marked, info, more, more_text, panel_title, panel_title_with, section_after_rule, section_info_after_rule, section_title, section_title_about, section_title_info, show_more};
 #[allow(unused_imports)]
-pub use inputs::{Number, TextEdit, commit_field, copy_block, copy_button, ellipsize, flagged, focus_once, search_field, unflagged, text_viewer};
+pub use inputs::{Number, TextEdit, commit_field, copy_block, copy_button, ellipsize, flagged, focus_once, search_field, unflagged, text_viewer, zoom_scroll};
 #[allow(unused_imports)]
 pub use layout::{Col, Scroll, ScrollOutputExt, col_width, contained, left_panel, menu_scroll, right_panel, scroll, table, virtual_rows, virtual_rows_to};
 #[allow(unused_imports)]

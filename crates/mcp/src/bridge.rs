@@ -118,6 +118,10 @@ impl<B: crate::Backend> crate::Backend for Switching<B> {
         if self.bridge.is_some() { "app" } else { self.own.mode() }
     }
 
+    fn version(&self) -> &'static str {
+        self.own.version()
+    }
+
     fn hello(&mut self, client: &str) {
         self.client = client.to_string();
         self.own.hello(client);

@@ -78,7 +78,7 @@ impl Language {
         let entries = po::parse(src).unwrap_or_else(|e| panic!("locales/{code}.po: {e}"));
         let plural = po::header(&entries, "Plural-Forms").and_then(po::Plural::parse).unwrap_or_default();
         let texts: Vec<&po::Entry> = entries.iter().filter(|e| !e.id.is_empty()).collect();
-        let msgs: HashMap<String, Vec<String>> = texts.iter().filter(|e| e.translated()).map(|e| (e.key(), e.strs.clone())).collect();
+        let msgs: HashMap<String, Vec<String>> = texts.iter().filter(|e| e.translated()).map(|e| (e.key(), e.strs.iter().map(|s| own::ended_as(&e.id, s)).collect())).collect();
         let others: HashMap<String, String> = texts.iter().filter(|e| e.translated()).filter_map(|e| Some((e.key(), e.plural.clone()?))).collect();
         let percent = if texts.is_empty() { 0 } else { (msgs.len() * 100 / texts.len()) as u8 };
         let code = bcp47(code);
@@ -507,6 +507,13 @@ mod tests {
     }
 
     #[test]
+    fn built_in_texts_end_as_the_english() {
+        let po = "msgid \"\"\nmsgstr \"Language: de\\n\"\n\nmsgid \"Save As…\"\nmsgstr \"Speichern unter...\"\n\nmsgid \"Open…\"\nmsgstr \"Öffnen\"\n";
+        let de = Language::from_po("de", po);
+        assert_eq!((de.get("Save As…"), de.get("Open…")), (Some("Speichern unter…"), Some("Öffnen…")));
+    }
+
+    #[test]
     fn keys_spelled_away_from_macos() {
         assert_eq!(spell_keys("Save (⌘S) or upload (⌘⇧U)"), "Save (Ctrl+S) or upload (Ctrl+Shift+U)");
         assert_eq!(spell_keys("Paste  (⌥⌘V)"), "Paste  (Ctrl+Alt+V)");
@@ -590,7 +597,7 @@ mod tests {
         let entry = |id: &str, plural: Option<&str>, strs: &[&str]| po::Entry { strs: strs.iter().map(|s| s.to_string()).collect(), ..po::Entry::new(None, id, plural) };
         let mut header = entry("", None, &["Language: ru\nPlural-Forms: nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && n%10<=4 && (n%100<12 || n%100>14) ? 1 : 2);\n"]);
         header.comments = vec!["Kept".into()];
-        let file = [header, entry("Layers", None, &[""]), entry("Log", None, &["Лог"]), entry("Data", None, &["Данные"]), entry("Lane {n}", None, &[""]), entry("{n} node", Some("{n} nodes"), &["", "", ""]), entry("Open", None, &[""])];
+        let file = [header, entry("Layers", None, &[""]), entry("Log", None, &["Лог"]), entry("Data", None, &["Данные"]), entry("Lane {n}", None, &[""]), entry("{n} node", Some("{n} nodes"), &["", "", ""]), entry("Open", None, &[""]), entry("Save…", None, &[""]), entry("Save {n} action…", Some("Save {n} actions…"), &["", "", ""])];
         let sent = [
             entry("Layers", None, &["Слои"]),
             entry("Log", None, &["Журнал"]),
@@ -599,10 +606,13 @@ mod tests {
             entry("{n} node", Some("{n} nodes"), &["{n} точка", "{n} точки"]),
             entry("Open", None, &["Открыть\u{1b}[2J"]),
             entry("Gone", None, &["Нет"]),
+            entry("Save…", None, &["Сохранить..."]),
+            entry("Save {n} action…", Some("Save {n} actions…"), &["Сохранить {n} действие", "Сохранить {n} действия", ""]),
         ];
         let done = catalog::import(&file, &sent, false);
-        assert_eq!((done.added.as_slice(), done.same, done.unknown.as_slice()), (["Layers".to_string()].as_slice(), 1, ["Gone".to_string()].as_slice()));
-        assert_eq!(done.broken.iter().map(|b| b.0.as_str()).collect::<Vec<_>>(), ["Lane {n}", "{n} node", "Open"]);
+        assert_eq!((done.added.as_slice(), done.same, done.unknown.as_slice()), (["Layers".to_string(), "Save…".to_string()].as_slice(), 1, ["Gone".to_string()].as_slice()));
+        assert_eq!(done.broken.iter().map(|b| b.0.as_str()).collect::<Vec<_>>(), ["Lane {n}", "{n} node", "Open", "Save {n} action…"], "a form not written isn't taken for one");
+        assert_eq!(done.entries[7].strs, ["Сохранить…"], "it ends as the English");
         assert_eq!((done.other.len(), done.entries[2].strs[0].as_str()), (1, "Лог"), "someone else's stays");
         assert_eq!(catalog::import(&file, &sent, true).entries[2].strs[0], "Журнал", "until told");
         assert_eq!((&done.entries[0], done.entries[1].strs[0].as_str()), (&file[0], "Слои"));

@@ -5,6 +5,8 @@ use std::sync::{Arc, Mutex};
 use bytemuck::{Pod, Zeroable};
 use egui_wgpu::wgpu;
 
+use crate::gpu::Stencil;
+
 const SHADER: &str = r#"
 struct View {
     center: vec2<f32>,
@@ -167,6 +169,7 @@ struct TileGpu {
 
 struct LanesGpu {
     pipeline: wgpu::RenderPipeline,
+    target_pipeline: wgpu::RenderPipeline,
     uniform: wgpu::Buffer,
     bind_group: wgpu::BindGroup,
     tiles: HashMap<u64, TileGpu>,
@@ -202,8 +205,8 @@ fn fs(in: VOut) -> @location(0) vec4<f32> {
 "#;
 
 impl LanesGpu {
-    fn draw(&self, pass: &mut wgpu::RenderPass<'_>) {
-        pass.set_pipeline(&self.pipeline);
+    fn draw(&self, pipeline: &wgpu::RenderPipeline, pass: &mut wgpu::RenderPass<'_>) {
+        pass.set_pipeline(pipeline);
         pass.set_bind_group(0, &self.bind_group, &[]);
         let mut ids: Vec<&u64> = self.tiles.keys().collect();
         ids.sort();
@@ -223,7 +226,8 @@ impl LanesGpu {
     fn new(device: &wgpu::Device, format: wgpu::TextureFormat) -> Self {
         let kit = crate::gpu::Kit::new(device, "mapache lanes", SHADER);
         let attrs = wgpu::vertex_attr_array![0 => Float32x2, 1 => Unorm8x4, 2 => Float32x2, 3 => Float32, 4 => Float32, 5 => Float32, 6 => Float32x2, 7 => Float32];
-        let pipeline = kit.pipeline(device, format, "vs", "fs", std::mem::size_of::<LaneVert>(), &attrs, wgpu::VertexStepMode::Vertex);
+        let lanes = |stencil| kit.pipeline(device, format, "vs", "fs", std::mem::size_of::<LaneVert>(), &attrs, wgpu::VertexStepMode::Vertex, stencil);
+        let (pipeline, target_pipeline) = (lanes(Stencil::Ignore), lanes(Stencil::None));
         let (uniform, bind_group) = crate::gpu::uniform(device, &kit.bgl, "mapache lanes view", std::mem::size_of::<LanesView>());
         let module = device.create_shader_module(wgpu::ShaderModuleDescriptor { label: Some("mapache lanes over"), source: wgpu::ShaderSource::Wgsl(OVER.into()) });
         let over_bgl = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
@@ -239,7 +243,7 @@ impl LanesGpu {
             layout: Some(&layout),
             vertex: wgpu::VertexState { module: &module, entry_point: Some("vs"), compilation_options: Default::default(), buffers: &[] },
             primitive: wgpu::PrimitiveState::default(),
-            depth_stencil: None,
+            depth_stencil: Stencil::Ignore.state(),
             multisample: wgpu::MultisampleState::default(),
             fragment: Some(wgpu::FragmentState {
                 module: &module,
@@ -251,7 +255,7 @@ impl LanesGpu {
             cache: None,
         });
         let over_uniform = device.create_buffer(&wgpu::BufferDescriptor { label: Some("mapache lanes over"), size: 16, usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST, mapped_at_creation: false });
-        LanesGpu { pipeline, uniform, bind_group, tiles: HashMap::new(), order: Vec::new(), over, over_bgl, over_uniform, target: None, through_target: false }
+        LanesGpu { pipeline, target_pipeline, uniform, bind_group, tiles: HashMap::new(), order: Vec::new(), over, over_bgl, over_uniform, target: None, through_target: false }
     }
 }
 
@@ -327,7 +331,7 @@ impl egui_wgpu::CallbackTrait for LanesPaint {
                 occlusion_query_set: None,
                 multiview_mask: None,
             });
-            gpu.draw(&mut pass);
+            gpu.draw(&gpu.target_pipeline, &mut pass);
         }
         Vec::new()
     }
@@ -343,7 +347,7 @@ impl egui_wgpu::CallbackTrait for LanesPaint {
                 pass.set_bind_group(0, bind, &[]);
                 pass.draw(0..3, 0..1);
             }
-            _ => gpu.draw(pass),
+            _ => gpu.draw(&gpu.pipeline, pass),
         }
     }
 }

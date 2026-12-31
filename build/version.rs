@@ -9,14 +9,14 @@ fn release_version(text: &str) -> Option<String> {
     (ok && letter.is_none_or(|c| c.is_ascii_lowercase())).then(|| v.to_string())
 }
 
-fn emit_version() {
+fn emit_version() -> String {
     let root = std::path::Path::new(&std::env::var("CARGO_MANIFEST_DIR").unwrap()).join("../..");
     let release = root.join("build/release-version");
     let watched = if release.exists() { release.clone() } else { root.join("build") };
     println!("cargo:rerun-if-changed={}", watched.display());
     if let Some(v) = std::fs::read_to_string(&release).ok().and_then(|t| release_version(&t)) {
         println!("cargo:rustc-env=MAPACHE_VERSION={v}");
-        return;
+        return v;
     }
     for f in [".git/HEAD", ".git/logs/HEAD"] {
         let p = root.join(f);
@@ -41,6 +41,7 @@ fn emit_version() {
     });
     let version = format!("{y}.{m}.{d}");
     println!("cargo:rustc-env=MAPACHE_VERSION={version}");
+    version
 }
 
 fn civil(z: i64) -> (i64, u32, u32) {

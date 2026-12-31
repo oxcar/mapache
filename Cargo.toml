@@ -3,7 +3,7 @@ resolver = "3"
 members = ["crates/*"]
 
 [workspace.package]
-version = "2026.12.18"
+version = "2026.12.31"
 edition = "2024"
 # The oldest Rust that builds it (wasmtime needs 1.98): Cargo says so plainly
 # with an older one.

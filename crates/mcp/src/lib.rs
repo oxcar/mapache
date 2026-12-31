@@ -13,6 +13,7 @@ pub use tools::{actions_of, names as tool_names};
 pub trait Backend {
     fn run(&mut self, action: &str, params: Value) -> Result<Value, String>;
     fn mode(&self) -> &'static str;
+    fn version(&self) -> &'static str;
     fn hello(&mut self, _client: &str) {}
     fn events(&mut self) -> Option<Receiver<Value>> {
         None
@@ -75,7 +76,7 @@ pub fn handle(msg: &Value, backend: &mut dyn Backend) -> Option<Value> {
             Ok(json!({
                 "protocolVersion": version,
                 "capabilities": { "tools": {}, "resources": { "subscribe": true } },
-                "serverInfo": { "name": "mapache", "title": "Mapache", "version": env!("CARGO_PKG_VERSION") },
+                "serverInfo": { "name": "mapache", "title": "Mapache", "version": backend.version() },
                 "instructions": INSTRUCTIONS,
             }))
         }
