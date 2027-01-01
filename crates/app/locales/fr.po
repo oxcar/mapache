@@ -192,15 +192,15 @@ msgstr ""
 
 #: crates/app/src/query_help.rs
 msgid "A key ending in :lanes"
-msgstr ""
+msgstr "Une clé se terminant par :lanes"
 
 #: crates/app/src/query_help.rs
 msgid "A key that fits (* is any text, or none)"
-msgstr ""
+msgstr "Une clé correspondante (* désigne n'importe quel texte, ou aucun)"
 
 #: crates/app/src/query_help.rs
 msgid "A key that fits, with that value"
-msgstr ""
+msgstr "Une clé correspondante, avec cette valeur"
 
 #: crates/app/src/props.rs
 msgid "A key written with {mixed} takes the values of a {mixed} key it replaces, line for line"
@@ -224,7 +224,7 @@ msgstr ""
 
 #: crates/app/src/query_help.rs
 msgid "A member of a relation where that term holds"
-msgstr ""
+msgstr "Un membre d'une relation où ce terme s'applique"
 
 #: crates/tools/src/relations.rs
 msgid "A new relation with the selection as members (then pick its type, e.g. a route)"
@@ -244,7 +244,7 @@ msgstr ""
 
 #: crates/app/src/query_help.rs
 msgid "A node in that many ways"
-msgstr ""
+msgstr "Un nœud appartenant à autant de chemins"
 
 #: crates/app/src/query_complete.rs
 msgid "A node of a way"
@@ -256,7 +256,7 @@ msgstr ""
 
 #: crates/app/src/query_help.rs
 msgid "A number compared (>, >=, <, <=). A value that isn't one doesn't match"
-msgstr ""
+msgstr "Un nombre comparé (>, >=, <, <=). Une valeur non numérique ne correspond pas"
 
 #: crates/mod-lanes/src/tools.rs
 msgid "A one-way road has no line between two ways"
@@ -284,11 +284,11 @@ msgstr "Un itinéraire de transport en commun (PTv2) à tracer arrêt par arrêt
 
 #: crates/app/src/query_help.rs
 msgid "A quoted key too (no pattern)"
-msgstr ""
+msgstr "Également une clé entre guillemets (sans motif)"
 
 #: crates/app/src/query_help.rs
 msgid "A quoted value is taken as it is (one value, not two)"
-msgstr ""
+msgstr "Une valeur entre guillemets est prise telle quelle (une seule valeur, pas deux)"
 
 #: crates/app/src/shapes_ui.rs
 msgid "A rectangle or a regular polygon of the sizes given, or a shape drawn corner by corner on the drawing. A hole is drawn inside the shape picked. Esc finishes drawing"
@@ -300,7 +300,7 @@ msgstr ""
 
 #: crates/app/src/query_help.rs
 msgid "A regular expression can have spaces. It ends at a / before a space or the end"
-msgstr ""
+msgstr "Une expression rationnelle peut contenir des espaces. Elle se termine par un / avant un espace ou à la fin"
 
 #: crates/tools/src/edit/merge.rs
 msgid "A relation can't be merged into another object"
@@ -389,15 +389,15 @@ msgstr ""
 
 #: crates/app/src/query_help.rs
 msgid "A value containing it, in any case"
-msgstr ""
+msgstr "Une valeur le contenant, quelle que soit la casse"
 
 #: crates/app/src/query_help.rs
 msgid "A value matching a regular expression"
-msgstr ""
+msgstr "Une valeur correspondant à une expression rationnelle"
 
 #: crates/app/src/query_help.rs
 msgid "A value with spaces"
-msgstr ""
+msgstr "Une valeur contenant des espaces"
 
 #: crates/app/src/shapes_ui.rs
 msgid "A vertex moved, its mirror across the design's middle follows; one on the axis stays on it"
@@ -413,7 +413,7 @@ msgstr ""
 
 #: crates/app/src/query_help.rs
 msgid "A way with that many nodes (a closed way counts its first twice)"
-msgstr ""
+msgstr "Un chemin comportant autant de nœuds (un chemin fermé compte son premier nœud deux fois)"
 
 #: crates/app/src/main.rs
 msgid "A web page or another program on this computer asks Mapache to:"
@@ -880,7 +880,7 @@ msgstr ""
 
 #: crates/app/src/query_help.rs
 msgid "All terms must match"
-msgstr ""
+msgstr "Tous les termes doivent correspondre"
 
 #: crates/app/src/translate_ui.rs
 msgid "All texts"
@@ -1062,7 +1062,7 @@ msgstr ""
 
 #: crates/app/src/query_help.rs
 msgid "Any key with that value"
-msgstr ""
+msgstr "N'importe quelle clé avec cette valeur"
 
 #: crates/app/src/agents_ui.rs
 msgid "Any program on this computer that runs mapache-cli mcp gets in, with this access."
@@ -1070,7 +1070,7 @@ msgstr ""
 
 #: crates/app/src/query_help.rs
 msgid "Any value"
-msgstr ""
+msgstr "N'importe quelle valeur"
 
 #: crates/app/src/lanes_ui.rs
 msgid "Anyone"
@@ -1346,7 +1346,7 @@ msgstr ""
 
 #: crates/app/src/query_help.rs
 msgid "Before then (also >, >=, <=)"
-msgstr ""
+msgstr "Avant cette date (également >, >=, <=)"
 
 #: crates/app/src/building_ui.rs
 msgid "Beige"
@@ -2109,7 +2109,7 @@ msgstr ""
 
 #: crates/app/src/query_help.rs
 msgid "Combining terms"
-msgstr ""
+msgstr "Combinaison de termes"
 
 #: crates/app/src/tips.rs
 msgid "Coming from JOSM? Settings → Keyboard and mouse → Shortcuts like JOSM gives its keys to the commands both editors have."
@@ -3287,11 +3287,11 @@ msgstr ""
 
 #: crates/app/src/query_help.rs
 msgid "Edits"
-msgstr ""
+msgstr "Modifications"
 
 #: crates/app/src/query_help.rs
 msgid "Either side (OR also works). There are no parentheses, so a b | c is (a and b) or c"
-msgstr ""
+msgstr "L'un ou l'autre terme (OR fonctionne aussi). Il n'y a pas de parenthèses, donc a b | c équivaut à (a et b) ou c"
 
 #: crates/app/src/settings_ui.rs
 msgid "Either way, {shift} + drag selects with a box and {alt} + drag with a lasso; dragging an object moves it; the right or middle button, or Space + drag, move the map."
@@ -4073,7 +4073,7 @@ msgstr "Hameau"
 
 #: crates/app/src/query_help.rs
 msgid "Has the key"
-msgstr ""
+msgstr "Possède la clé"
 
 #: crates/app/src/analysis_ui.rs
 msgid "Heatmap"
@@ -4618,7 +4618,7 @@ msgstr "Son article Wikipédia"
 
 #: crates/app/src/query_help.rs
 msgid "Its absolute value"
-msgstr ""
+msgstr "Sa valeur absolue"
 
 #: crates/app/src/outliner.rs
 msgid "Its data and edits join the active layer, and this one goes"
@@ -4850,7 +4850,7 @@ msgstr "Continuer à zoomer"
 
 #: crates/app/src/query_help.rs
 msgid "Key patterns"
-msgstr ""
+msgstr "Motifs de clés"
 
 #: crates/app/src/wiki_ui.rs
 msgid "Key {key}"
@@ -4870,7 +4870,7 @@ msgstr ""
 
 #: crates/app/src/query_help.rs
 msgid "Keys and values"
-msgstr ""
+msgstr "Clés et valeurs"
 
 #: crates/editor/src/replace.rs
 msgid "Keys: not a valid regular expression ({why})"
@@ -4890,7 +4890,7 @@ msgstr ""
 
 #: crates/app/src/outliner.rs
 msgid "Land"
-msgstr "Terre"
+msgstr "Terrain"
 
 #: crates/app/src/lanes_ui.rs
 msgid "Lane"
@@ -4974,15 +4974,15 @@ msgstr ""
 
 #: crates/app/src/query_help.rs
 msgid "Last edited by that user (user:\"Some Name\" with spaces)"
-msgstr ""
+msgstr "Modifié en dernier par cet utilisateur (user:\"Nom\" avec des espaces)"
 
 #: crates/app/src/query_help.rs
 msgid "Last edited in that changeset"
-msgstr ""
+msgstr "Modifié en dernier dans ce groupe de modifications"
 
 #: crates/app/src/query_help.rs
 msgid "Last edited that year (2020-05, 2020-05-17 too, UTC)"
-msgstr ""
+msgstr "Modifié en dernier cette année-là (2020-05, 2020-05-17 également, UTC)"
 
 #: crates/app/src/analysis_ui.rs
 msgid "Last edited: half within {median}"
@@ -6187,15 +6187,15 @@ msgstr ""
 
 #: crates/app/src/query_help.rs
 msgid "No key that fits"
-msgstr ""
+msgstr "Aucune clé correspondante"
 
 #: crates/app/src/query_help.rs
 msgid "No key that fits has that value"
-msgstr ""
+msgstr "Aucune clé correspondante n'a cette valeur"
 
 #: crates/app/src/query_help.rs
 msgid "No keys other than these"
-msgstr ""
+msgstr "Aucune autre clé que celles-ci"
 
 #: crates/app/src/connections_ui.rs
 msgid "No lanes come into this junction."
@@ -6417,11 +6417,11 @@ msgstr ""
 
 #: crates/app/src/query_help.rs
 msgid "No value containing it, or no value"
-msgstr ""
+msgstr "Aucune valeur le contenant, ou aucune valeur"
 
 #: crates/app/src/query_help.rs
 msgid "No value matching it, or no value"
-msgstr ""
+msgstr "Aucune valeur correspondante, ou aucune valeur"
 
 #: crates/editor/src/actions.rs
 msgid "No view filters set"
@@ -6477,7 +6477,7 @@ msgstr "Il ne reste aucun de ses objets"
 
 #: crates/app/src/query_help.rs
 msgid "None of these values, or no value"
-msgstr ""
+msgstr "Aucune de ces valeurs, ou aucune valeur"
 
 #: crates/app/src/props.rs crates/app/src/shapes_ui.rs
 msgid "None yet"
@@ -6561,7 +6561,7 @@ msgstr ""
 
 #: crates/app/src/query_help.rs
 msgid "Not so, or not known (also -version:1…)"
-msgstr ""
+msgstr "Faux ou inconnu (également -version:1…)"
 
 #: crates/app/src/brands_ui.rs
 msgid "Not this brand"
@@ -6711,7 +6711,7 @@ msgstr "Numéro dans la rue"
 
 #: crates/app/src/query_help.rs
 msgid "Numbers"
-msgstr ""
+msgstr "Nombres"
 
 #: crates/editor/src/download.rs
 msgid "OSM API"
@@ -6846,7 +6846,7 @@ msgstr ""
 
 #: crates/app/src/query_help.rs
 msgid "One of these values"
-msgstr ""
+msgstr "L'une de ces valeurs"
 
 #: crates/mod-sidewalks/src/lib.rs
 msgid "One side mapped"
@@ -7975,7 +7975,7 @@ msgstr "Fermeture à la fin de l'envoi"
 
 #: crates/app/src/query_help.rs
 msgid "Quotes"
-msgstr ""
+msgstr "Guillemets"
 
 #: crates/app/src/props.rs
 msgid "Radial menu (tools)"
@@ -8023,7 +8023,7 @@ msgstr ""
 
 #: crates/app/src/query_help.rs
 msgid "Read in the unit written (m, km/h, t, %, °), no space before it"
-msgstr ""
+msgstr "Lu dans l'unité indiquée (m, km/h, t, %, °), sans espace avant"
 
 #: crates/app/src/review.rs
 msgid "Read the changeset from the server. If the part is there, this layer gets its ids; if not, uploads go on"
@@ -10735,7 +10735,7 @@ msgstr ""
 
 #: crates/app/src/query_help.rs
 msgid "Text in values"
-msgstr ""
+msgstr "Texte dans les valeurs"
 
 #: crates/app/src/main.rs
 msgid "That is farther than a drag usually goes: the pointer may have grabbed it instead of the map."
@@ -10755,15 +10755,15 @@ msgstr ""
 
 #: crates/app/src/query_help.rs
 msgid "That object, by its id (also w45, r6; n-1 is one not uploaded yet)"
-msgstr ""
+msgstr "Cet objet, par son identifiant (également w45, r6, n-1. Un nombre négatif désigne un objet non encore envoyé)"
 
 #: crates/app/src/query_help.rs
 msgid "That value"
-msgstr ""
+msgstr "Cette valeur"
 
 #: crates/app/src/query_help.rs
 msgid "That version (also version:>3, version:<=2)"
-msgstr ""
+msgstr "Cette version (également version:>3, version:<=2)"
 
 #: crates/app/src/building_ui.rs
 msgid "Thatch"
@@ -11115,11 +11115,11 @@ msgstr ""
 
 #: crates/app/src/query_help.rs
 msgid "The same in any case"
-msgstr ""
+msgstr "Identique quelle que soit la casse"
 
 #: crates/app/src/query_help.rs
 msgid "The same queries work in the command bar (after ?), view filters, Find and replace, Download with a query, My rules, point icons and packs."
-msgstr ""
+msgstr "Les mêmes requêtes fonctionnent dans la barre de commandes (après ?), les filtres d'affichage, Rechercher et remplacer, Télécharger avec une requête, Mes règles, les icônes de points et les packs."
 
 #: crates/tools/src/geometry/align.rs
 msgid "The second way has no length"
@@ -13751,7 +13751,7 @@ msgstr ""
 
 #: crates/app/src/query_help.rs
 msgid "name, old_name, alt_name…"
-msgstr ""
+msgstr "name, old_name, alt_name…"
 
 #: crates/packs/src/checks.rs
 msgid "needs {key}"
