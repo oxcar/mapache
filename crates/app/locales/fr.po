@@ -6481,7 +6481,7 @@ msgstr ""
 
 #: crates/app/src/props.rs crates/app/src/shapes_ui.rs
 msgid "None yet"
-msgstr ""
+msgstr "Aucun pour l'instant"
 
 #: crates/app/src/settings_ui.rs
 msgid "None: Mapache opens without a background"
@@ -6501,7 +6501,7 @@ msgstr ""
 
 #: crates/app/src/props.rs
 msgid "Not a Wikidata item id (Q and a number)"
-msgstr ""
+msgstr "Ce n'est pas un identifiant d'élément Wikidata (Q suivi d'un nombre)"
 
 #: crates/mod-phone/src/checks.rs
 msgid "Not a mobile number in a mobile key"
@@ -6529,7 +6529,7 @@ msgstr ""
 
 #: crates/app/src/props.rs
 msgid "Not downloaded. Use Download above the members, or download the area"
-msgstr ""
+msgstr "Non téléchargé. Utilisez Télécharger au-dessus des membres, ou téléchargez la zone"
 
 #: crates/mod-transit/src/lib.rs
 msgid "Not in a route master"
@@ -6633,7 +6633,7 @@ msgstr ""
 
 #: crates/app/src/props.rs
 msgid "Nothing found"
-msgstr ""
+msgstr "Aucun résultat"
 
 #: crates/app/src/plugin_lists.rs
 msgid "Nothing found in the area."
@@ -6695,7 +6695,7 @@ msgstr ""
 
 #: crates/app/src/props.rs
 msgid "Number"
-msgstr ""
+msgstr "Numéro"
 
 #: crates/mod-transit/src/tools.rs
 msgid "Number (ref)"
@@ -6707,7 +6707,7 @@ msgstr ""
 
 #: crates/app/src/props.rs
 msgid "Number on the street"
-msgstr ""
+msgstr "Numéro dans la rue"
 
 #: crates/app/src/query_help.rs
 msgid "Numbers"
@@ -6789,7 +6789,7 @@ msgstr "Décalages que vous avez enregistrés pour cette imagerie"
 
 #: crates/app/src/props.rs crates/app/src/wiki_ui.rs
 msgid "Often with:"
-msgstr ""
+msgstr "Souvent avec :"
 
 #: crates/app/src/settings_ui.rs
 msgid "On"
@@ -6886,7 +6886,7 @@ msgstr ""
 
 #: crates/app/src/props.rs
 msgid "Only as {theirs}, not for this {mine}"
-msgstr ""
+msgstr "Uniquement en tant que {theirs}, pas pour ce {mine}"
 
 #: crates/app/src/outliner.rs
 msgid "Only changes"
@@ -6902,7 +6902,7 @@ msgstr ""
 
 #: crates/app/src/props.rs
 msgid "Only for other geometries:"
-msgstr ""
+msgstr "Uniquement pour d'autres géométries :"
 
 #: crates/app/src/notes_ui.rs
 msgid "Only for you. It stays under Hidden in the layer list"
@@ -7056,7 +7056,7 @@ msgstr "Ouvrir une session…"
 
 #: crates/app/src/props.rs
 msgid "Open a file"
-msgstr ""
+msgstr "Ouvrir un fichier"
 
 #: crates/app/src/translate_ui.rs
 msgid "Open a menu, a panel or a window, or point at a button for its tip, and come back here: its texts are listed first. The list stays as it is while the pointer is over this window."
@@ -7297,7 +7297,7 @@ msgstr ""
 
 #: crates/app/src/props.rs
 msgid "Other code (sr-Latn…)"
-msgstr ""
+msgstr "Autre code (sr-Latn…)"
 
 #: crates/app/src/settings_ui.rs
 msgid "Other packs"
@@ -7325,7 +7325,7 @@ msgstr ""
 
 #: crates/app/src/props.rs
 msgid "Outdated: {tags}"
-msgstr ""
+msgstr "Obsolète : {tags}"
 
 #: crates/app/src/outliner.rs
 msgid "Outside the downloaded areas objects may be missing, so drawing or connecting there can duplicate or miss what exists."
@@ -7521,7 +7521,7 @@ msgstr "Coller à la position d'origine"
 
 #: crates/app/src/props.rs
 msgid "Paste at the pointer"
-msgstr ""
+msgstr "Coller à l'emplacement du pointeur"
 
 #: crates/mod-buildings/src/lib.rs
 msgid "Paste its 3D tags"
@@ -7541,7 +7541,7 @@ msgstr ""
 
 #: crates/app/src/props.rs
 msgid "Paste tags onto the selection"
-msgstr ""
+msgstr "Coller les attributs sur la sélection"
 
 #: crates/editor/src/actions.rs
 msgid "Paste the copied objects as new ones into the active layer, centered on a point or where they were"
@@ -7558,20 +7558,20 @@ msgstr ""
 #: crates/app/src/props.rs
 msgid "Paste {n} member"
 msgid_plural "Paste {n} members"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "Coller {n} membre"
+msgstr[1] "Coller {n} membres"
 
 #: crates/app/src/props.rs
 msgid "Paste {n} member above"
 msgid_plural "Paste {n} members above"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "Coller {n} membre au-dessus"
+msgstr[1] "Coller {n} membres au-dessus"
 
 #: crates/app/src/props.rs
 msgid "Paste {n} member below"
 msgid_plural "Paste {n} members below"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "Coller {n} membre en dessous"
+msgstr[1] "Coller {n} membres en dessous"
 
 #: crates/app/src/outliner.rs
 msgid "Paths"
@@ -7695,7 +7695,7 @@ msgstr ""
 
 #: crates/app/src/props.rs
 msgid "Place"
-msgstr ""
+msgstr "Lieu"
 
 #: crates/mod-shapes/src/place.rs
 msgid "Place a precise shape"
@@ -7783,7 +7783,7 @@ msgstr ""
 
 #: crates/app/src/props.rs
 msgid "Point it on the map (click where it faces)"
-msgstr ""
+msgstr "Orienter sur la carte (cliquez vers la direction où il fait face)"
 
 #: crates/app/src/settings_ui.rs
 msgid "Points"
@@ -7791,7 +7791,7 @@ msgstr ""
 
 #: crates/app/src/props.rs
 msgid "Points first, then the ways end to end, then relations"
-msgstr ""
+msgstr "Les points d'abord, puis les chemins bout à bout, puis les relations"
 
 #: crates/app/src/settings_ui.rs
 msgid "Points show their preset's icon. Give some points another icon (or none). The first rule that matches wins."
@@ -7803,7 +7803,7 @@ msgstr "Polygone"
 
 #: crates/app/src/props.rs
 msgid "Postcode"
-msgstr ""
+msgstr "Code postal"
 
 #: crates/app/src/main.rs crates/app/src/shapes_ui.rs crates/mod-shapes/src/lib.rs
 msgid "Precision shapes"
@@ -7811,7 +7811,7 @@ msgstr "Formes de précision"
 
 #: crates/app/src/props.rs
 msgid "Prefecture"
-msgstr ""
+msgstr "Préfecture"
 
 #: crates/app/src/main.rs
 msgid "Preparing map… {n} chunk"
@@ -7892,11 +7892,11 @@ msgstr ""
 
 #: crates/app/src/props.rs
 msgid "Province"
-msgstr ""
+msgstr "Province"
 
 #: crates/app/src/props.rs
 msgid "Provisional number"
-msgstr ""
+msgstr "Numéro provisoire"
 
 #: crates/app/src/traces_ui.rs
 msgid "Public"
@@ -7951,7 +7951,7 @@ msgstr ""
 
 #: crates/app/src/props.rs
 msgid "Quarter"
-msgstr ""
+msgstr "Quartier"
 
 #: crates/app/src/query_ui.rs
 msgid "Queries you run appear here"
@@ -7979,7 +7979,7 @@ msgstr ""
 
 #: crates/app/src/props.rs
 msgid "Radial menu (tools)"
-msgstr ""
+msgstr "Menu radial (outils)"
 
 #: crates/mod-buildings/src/parts.rs
 msgid "Radius"
@@ -8141,7 +8141,7 @@ msgstr ""
 
 #: crates/app/src/props.rs
 msgid "Relation"
-msgstr ""
+msgstr "Relation"
 
 #: crates/validator/src/lib.rs
 msgid "Relation without members"
@@ -8221,7 +8221,7 @@ msgstr ""
 
 #: crates/app/src/props.rs
 msgid "Remove from this relation"
-msgstr ""
+msgstr "Retirer de cette relation"
 
 #: crates/mod-phone/src/checks.rs
 msgid "Remove it from {k}"
@@ -8237,7 +8237,7 @@ msgstr ""
 
 #: crates/app/src/props.rs
 msgid "Remove member"
-msgstr ""
+msgstr "Retirer le membre"
 
 #: crates/app/src/map.rs
 msgid "Remove node"
@@ -8286,8 +8286,8 @@ msgstr ""
 #: crates/app/src/props.rs
 msgid "Remove the {n} selected object from this relation"
 msgid_plural "Remove the {n} selected objects from this relation"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "Retirer {n} objet sélectionné de cette relation"
+msgstr[1] "Retirer les {n} objets sélectionnés de cette relation"
 
 #: crates/mod-transit/src/checks.rs
 msgid "Remove them from the route master"
@@ -8352,8 +8352,8 @@ msgstr ""
 #: crates/app/src/props.rs crates/editor/src/actions.rs crates/editor/src/lib.rs
 msgid "Remove {n} member"
 msgid_plural "Remove {n} members"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "Retirer {n} membre"
+msgstr[1] "Retirer {n} membres"
 
 #: crates/app/src/fix_preview.rs
 msgid "Removed {tag}"
@@ -8407,7 +8407,7 @@ msgstr[1] ""
 
 #: crates/app/src/props.rs
 msgid "Replace it"
-msgstr ""
+msgstr "Le remplacer"
 
 #: crates/app/src/replace_ui.rs
 msgid "Replace with ($1 for a group; empty removes what matches)"
@@ -8489,11 +8489,11 @@ msgstr ""
 
 #: crates/app/src/props.rs crates/mod-transit/src/lib.rs
 msgid "Reverse"
-msgstr ""
+msgstr "Inverser"
 
 #: crates/app/src/props.rs
 msgid "Reverse order"
-msgstr ""
+msgstr "Inverser l'ordre"
 
 #: crates/editor/src/actions.rs
 msgid "Reverse relation members"
@@ -8519,7 +8519,7 @@ msgstr[1] ""
 
 #: crates/app/src/props.rs
 msgid "Reverse their order"
-msgstr ""
+msgstr "Inverser leur ordre"
 
 #: crates/tools/src/geometry/lines.rs
 msgid "Reverse way"
@@ -8533,7 +8533,7 @@ msgstr[1] ""
 
 #: crates/app/src/props.rs crates/editor/src/actions.rs
 msgid "Reversing leaves them as they are"
-msgstr ""
+msgstr "L'inversion les laisse tels quels"
 
 #: crates/app/src/review.rs
 msgid "Revert"
@@ -8587,7 +8587,7 @@ msgstr "Angles droits du chemin sélectionné : afficher/masquer"
 
 #: crates/app/src/props.rs
 msgid "Right click"
-msgstr ""
+msgstr "Clic droit"
 
 #: crates/app/src/lanes_ui.rs
 msgctxt "placement"
@@ -8858,7 +8858,7 @@ msgstr ""
 
 #: crates/app/src/props.rs
 msgid "Same street"
-msgstr ""
+msgstr "Même rue"
 
 #: crates/app/src/building_ui.rs
 msgid "Sandstone"
@@ -8982,15 +8982,15 @@ msgstr "Rechercher"
 
 #: crates/app/src/props.rs
 msgid "Search Wikidata ({name})"
-msgstr ""
+msgstr "Rechercher sur Wikidata ({name})"
 
 #: crates/app/src/props.rs
 msgid "Search Wikidata, or type its id"
-msgstr ""
+msgstr "Rechercher sur Wikidata, ou saisir son identifiant"
 
 #: crates/app/src/props.rs
 msgid "Search a location"
-msgstr ""
+msgstr "Rechercher un lieu"
 
 #: crates/app/src/main.rs
 msgid "Search actions, presets, tags…   {keys}"
@@ -9018,7 +9018,7 @@ msgstr "Rechercher des lieux pour « {q} »"
 
 #: crates/app/src/props.rs
 msgid "Search presets: building, bus stop, street…"
-msgstr ""
+msgstr "Rechercher des préréglages : bâtiment, arrêt de bus, rue…"
 
 #: crates/app/src/settings_ui.rs
 msgid "Search settings"
@@ -9042,7 +9042,7 @@ msgstr ""
 
 #: crates/app/src/props.rs
 msgid "Search, or type another"
-msgstr ""
+msgstr "Rechercher, ou en saisir un autre"
 
 #: crates/app/src/palette.rs
 msgid "Searching places for “{q}”…"
@@ -9050,7 +9050,7 @@ msgstr "Recherche de lieux pour « {q} »…"
 
 #: crates/app/src/props.rs
 msgid "Searching…"
-msgstr ""
+msgstr "Recherche en cours…"
 
 #: crates/app/src/hours_ui.rs
 msgid "Season"
@@ -9166,11 +9166,11 @@ msgstr ""
 
 #: crates/app/src/analysis_ui.rs crates/app/src/props.rs
 msgid "Select all"
-msgstr ""
+msgstr "Tout sélectionner"
 
 #: crates/app/src/props.rs
 msgid "Select an area (on empty space)"
-msgstr ""
+msgstr "Sélectionner une zone (sur un espace vide)"
 
 #: crates/tools/src/geometry/align.rs
 msgid "Select an open way (not a closed one) or some points"
