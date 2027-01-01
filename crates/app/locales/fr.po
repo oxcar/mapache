@@ -3673,11 +3673,11 @@ msgstr "Appartements"
 
 #: crates/tools/src/transform.rs
 msgid "Flip the selection around its center, east to west (or north to south)"
-msgstr ""
+msgstr "Retourner la sélection autour de son centre, d'est en ouest (ou du nord au sud)"
 
 #: crates/tools/src/transform.rs
 msgid "Flip the selection around its center, north to south"
-msgstr ""
+msgstr "Retourner la sélection autour de son centre, du nord au sud"
 
 #: crates/app/src/shapes_ui.rs
 msgid "Flip the shape picked left–right, in place, over the plumb line through its anchor (the point picked beside X and Y)"
@@ -5313,7 +5313,7 @@ msgstr ""
 
 #: crates/tools/src/transform.rs
 msgid "Make the selection larger or smaller around its center (100% keeps its size)"
-msgstr ""
+msgstr "Agrandir ou réduire la sélection autour de son centre (100 % conserve sa taille)"
 
 #: crates/app/src/building_ui.rs
 msgid "Mansard"
@@ -5677,7 +5677,7 @@ msgstr ""
 
 #: crates/tools/src/transform.rs
 msgid "Mirror horizontally"
-msgstr ""
+msgstr "Miroir horizontal"
 
 #: crates/app/src/tips.rs
 msgid "Mirror horizontally and Mirror vertically flip the selection around its middle, each with its own button."
@@ -5693,13 +5693,13 @@ msgstr ""
 
 #: crates/tools/src/transform.rs
 msgid "Mirror vertically"
-msgstr ""
+msgstr "Miroir vertical"
 
 #: crates/tools/src/transform.rs
 msgid "Mirror {n} node"
 msgid_plural "Mirror {n} nodes"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "Retourner {n} nœud"
+msgstr[1] "Retourner {n} nœuds"
 
 #: crates/app/src/props.rs
 msgid "Missing \"=\" in: {line}"
@@ -5835,7 +5835,7 @@ msgstr ""
 
 #: crates/tools/src/transform.rs
 msgid "Move the selection by a distance in meters"
-msgstr ""
+msgstr "Déplacer la sélection d'une distance en mètres"
 
 #: crates/validator/src/wikidata.rs
 msgid "Move to brand:wikidata"
@@ -5894,8 +5894,8 @@ msgstr[1] ""
 #: crates/editor/src/actions.rs crates/tools/src/transform.rs
 msgid "Move {n} node"
 msgid_plural "Move {n} nodes"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "Déplacer {n} nœud"
+msgstr[1] "Déplacer {n} nœuds"
 
 #: crates/app/src/fix_preview.rs
 msgid "Moved"
@@ -6497,7 +6497,7 @@ msgstr "Nord"
 
 #: crates/tools/src/transform.rs
 msgid "North to south"
-msgstr ""
+msgstr "Du nord au sud"
 
 #: crates/app/src/props.rs
 msgid "Not a Wikidata item id (Q and a number)"
@@ -8696,13 +8696,13 @@ msgstr ""
 
 #: crates/tools/src/transform.rs
 msgid "Rotate"
-msgstr ""
+msgstr "Pivoter"
 
 #: crates/tools/src/transform.rs
 msgid "Rotate {n} node"
 msgid_plural "Rotate {n} nodes"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "Pivoter {n} nœud"
+msgstr[1] "Pivoter {n} nœuds"
 
 #: crates/app/src/building_ui.rs
 msgid "Round"
@@ -8964,13 +8964,13 @@ msgstr ""
 
 #: crates/tools/src/transform.rs
 msgid "Scale"
-msgstr ""
+msgstr "Mettre à l'échelle"
 
 #: crates/tools/src/transform.rs
 msgid "Scale {n} node"
 msgid_plural "Scale {n} nodes"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "Mettre à l'échelle {n} nœud"
+msgstr[1] "Mettre à l'échelle {n} nœuds"
 
 #: crates/app/src/hours_ui.rs
 msgid "School holidays"
@@ -9158,7 +9158,7 @@ msgstr ""
 
 #: crates/tools/src/transform.rs
 msgid "Select a way or several points"
-msgstr ""
+msgstr "Sélectionnez un chemin ou plusieurs points"
 
 #: crates/tools/src/topology/cad.rs
 msgid "Select a way with a loose end (or its end node)"
@@ -9222,7 +9222,7 @@ msgstr ""
 
 #: crates/tools/src/transform.rs
 msgid "Select nodes or ways"
-msgstr ""
+msgstr "Sélectionnez des nœuds ou des chemins"
 
 #: crates/tools/src/topology/ways.rs
 msgid "Select nodes shared by several ways, or nodes of a way that have tags or are in a relation"
@@ -10079,7 +10079,7 @@ msgstr ""
 
 #: crates/tools/src/transform.rs
 msgid "Size"
-msgstr ""
+msgstr "Taille"
 
 #: crates/app/src/building_ui.rs
 msgid "Skillion"
@@ -11195,7 +11195,7 @@ msgstr "Le site qui l'a envoyé ne l'a pas précisé."
 
 #: crates/tools/src/transform.rs
 msgid "The size must be above 0%"
-msgstr ""
+msgstr "La taille doit être supérieure à 0 %"
 
 #: crates/app/src/settings_ui.rs
 msgid "The start window"
@@ -11817,7 +11817,7 @@ msgstr ""
 
 #: crates/tools/src/transform.rs
 msgid "Turn the selection around its center (clockwise degrees)"
-msgstr ""
+msgstr "Pivoter la sélection autour de son centre (en degrés dans le sens horaire)"
 
 #: crates/app/src/shapes_ui.rs
 msgid "Turn, degrees counter-clockwise"
