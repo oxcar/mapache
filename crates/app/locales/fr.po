@@ -1046,7 +1046,7 @@ msgstr ""
 
 #: crates/app/src/imagery_sets.rs
 msgid "Another set has this name"
-msgstr ""
+msgstr "Un autre jeu porte déjà ce nom"
 
 #: crates/app/src/main.rs
 msgid "Another type"
@@ -2605,7 +2605,7 @@ msgstr "Supprimer ce décalage"
 
 #: crates/app/src/imagery_sets.rs
 msgid "Delete this set"
-msgstr ""
+msgstr "Supprimer ce jeu"
 
 #: crates/app/src/shapes_ui.rs
 msgid "Delete vertices"
@@ -8914,7 +8914,7 @@ msgstr "Enregistrer les étapes en tant que macro (JSON)…"
 
 #: crates/app/src/imagery_sets.rs
 msgid "Save these layers as…"
-msgstr ""
+msgstr "Enregistrer ces calques sous…"
 
 #: crates/app/src/query_ui.rs
 msgid "Save this query…"
@@ -12030,7 +12030,7 @@ msgstr ""
 
 #: crates/app/src/imagery_sets.rs
 msgid "Update it with the layers shown now"
-msgstr ""
+msgstr "Le mettre à jour avec les calques actuellement affichés"
 
 #: crates/tools/src/relations.rs
 msgid "Update multipolygon"
@@ -12188,7 +12188,7 @@ msgstr ""
 
 #: crates/app/src/imagery_sets.rs
 msgid "Use these layers in place of the imagery shown now"
-msgstr ""
+msgstr "Utiliser ces calques à la place de l'imagerie actuellement affichée"
 
 #: crates/app/src/settings_ui.rs
 msgid "Use this account (and its server)"
@@ -12774,7 +12774,7 @@ msgstr "Vos photos…"
 
 #: crates/app/src/imagery_sets.rs
 msgid "Your sets of imagery layers"
-msgstr ""
+msgstr "Vos jeux de calques d'imagerie"
 
 #: crates/app/src/translate_ui.rs
 msgid "Your texts are kept on this computer, with Mapache's settings, and an update leaves them as they are. The names of presets and their fields aren't here: they come from the iD editor's translations."
@@ -15703,8 +15703,8 @@ msgstr[1] ""
 #: crates/app/src/imagery_sets.rs
 msgid "{n} layer"
 msgid_plural "{n} layers"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "{n} calque"
+msgstr[1] "{n} calques"
 
 #: crates/app/src/plugin_lists.rs
 msgid "{n} left out by the plugin, going by the data you have open"
