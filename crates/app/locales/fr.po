@@ -9343,12 +9343,12 @@ msgstr ""
 #: crates/app/src/props.rs
 msgid "Select the {n} connected piece"
 msgid_plural "Select the {n} connected pieces"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "Sélectionner {n} élément connecté)"
+msgstr[1] "Sélectionner les {n} éléments connectés"
 
 #: crates/app/src/analysis_ui.rs crates/app/src/props.rs crates/app/src/review.rs crates/app/src/settings_ui.rs
 msgid "Select them"
-msgstr ""
+msgstr "Les sélectionner"
 
 #: crates/app/src/outliner.rs
 msgid "Select them all"
@@ -9356,11 +9356,11 @@ msgstr "Tout sélectionner"
 
 #: crates/app/src/props.rs
 msgid "Select them on the map"
-msgstr ""
+msgstr "Les sélectionner sur la carte"
 
 #: crates/app/src/props.rs
 msgid "Select this member"
-msgstr ""
+msgstr "Sélectionner ce membre"
 
 #: crates/app/src/analysis_ui.rs
 msgid "Select those with a warning or an error about the class"
@@ -9571,7 +9571,7 @@ msgstr ""
 
 #: crates/app/src/props.rs
 msgid "Set role"
-msgstr ""
+msgstr "Définir le rôle"
 
 #: crates/mod-view3d/src/actions.rs
 msgid "Set the 3D view's options"
@@ -9892,8 +9892,8 @@ msgstr[1] ""
 #: crates/app/src/props.rs
 msgid "Show {n} more field"
 msgid_plural "Show {n} more fields"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "Afficher {n} champ supplémentaire"
+msgstr[1] "Afficher {n} champs supplémentaires"
 
 #: crates/app/src/menus.rs
 msgid "Show/Hide Both Panels"
@@ -10176,11 +10176,11 @@ msgstr ""
 
 #: crates/app/src/props.rs
 msgid "Sort"
-msgstr ""
+msgstr "Trier"
 
 #: crates/app/src/props.rs
 msgid "Sort from here"
-msgstr ""
+msgstr "Trier à partir d'ici"
 
 #: crates/mod-transit/src/checks.rs crates/mod-transit/src/lib.rs
 msgid "Sort members"
@@ -10196,7 +10196,7 @@ msgstr ""
 
 #: crates/app/src/props.rs
 msgid "Sorting leaves them as they are (it chains the ways that meet at their ends)"
-msgstr ""
+msgstr "Le tri les laisse tels quels (il enchaîne les chemins qui se rejoignent à leurs extrémités)"
 
 #: crates/app/src/review.rs
 msgid "Source"
@@ -10204,7 +10204,7 @@ msgstr ""
 
 #: crates/app/src/props.rs
 msgid "Space"
-msgstr ""
+msgstr "Espace"
 
 #: crates/tools/src/geometry/align.rs
 msgid "Space nodes evenly on the line between the two at its ends (an open way's, or three points or more)"
@@ -10308,7 +10308,7 @@ msgstr ""
 
 #: crates/app/src/props.rs
 msgid "Stage {stage}"
-msgstr ""
+msgstr "Étape {stage}"
 
 #: crates/app/src/menus.rs
 msgid "Start Window"
@@ -10349,7 +10349,7 @@ msgstr ""
 #. TRANSLATORS: column titles of the list of accounts.
 #: crates/app/src/profile_ui.rs crates/app/src/props.rs crates/app/src/settings_ui.rs
 msgid "State"
-msgstr ""
+msgstr "État"
 
 #: crates/app/src/wiki_ui.rs
 msgid "Status:"
@@ -10462,11 +10462,11 @@ msgstr ""
 
 #: crates/app/src/props.rs
 msgid "Street"
-msgstr ""
+msgstr "Rue"
 
 #: crates/app/src/props.rs
 msgid "Street or place"
-msgstr ""
+msgstr "Rue ou lieu"
 
 #: crates/app/src/settings_ui.rs
 msgid "Street photos"
@@ -10534,7 +10534,7 @@ msgstr ""
 
 #: crates/app/src/props.rs
 msgid "Subdistrict"
-msgstr ""
+msgstr "Sous-district"
 
 #: crates/app/src/download_object_ui.rs
 msgid "Sublevels of member relations"
@@ -10542,7 +10542,7 @@ msgstr ""
 
 #: crates/app/src/props.rs
 msgid "Suburb"
-msgstr ""
+msgstr "Faubourg"
 
 #: crates/mod-transit/src/tools.rs
 msgid "Subway"
@@ -10562,11 +10562,11 @@ msgstr ""
 
 #: crates/app/src/props.rs
 msgid "Superroute"
-msgstr ""
+msgstr "Super-itinéraire"
 
 #: crates/app/src/props.rs
 msgid "Superroute ({type})"
-msgstr ""
+msgstr "Super-itinéraire ({type})"
 
 #: crates/app/src/profile_ui.rs
 msgid "Surface"
@@ -10574,7 +10574,7 @@ msgstr ""
 
 #: crates/app/src/props.rs
 msgid "Swap latitude and longitude"
-msgstr ""
+msgstr "Inverser la latitude et la longitude"
 
 #: crates/app/src/shapes_ui.rs
 msgid "Symmetry"
@@ -10586,7 +10586,7 @@ msgstr ""
 
 #: crates/app/src/props.rs
 msgid "Table"
-msgstr ""
+msgstr "Tableau"
 
 #: crates/app/src/crossings_ui.rs
 msgid "Tactile paving at the curbs"
@@ -10642,7 +10642,7 @@ msgstr ""
 
 #: crates/app/src/props.rs crates/app/src/review.rs
 msgid "Tags"
-msgstr ""
+msgstr "Attributs"
 
 #: crates/validator/src/lib.rs
 msgid "Tags that don't fit the geometry"
@@ -10795,7 +10795,7 @@ msgstr ""
 
 #: crates/app/src/props.rs
 msgid "The address names it; the tag takes the id alone"
-msgstr ""
+msgstr "L'adresse le nomme ; l'attribut ne prend que l'identifiant"
 
 #: crates/app/src/plugins_ui.rs
 msgid "The address of its plugin.json, or its page on GitHub"
@@ -10975,7 +10975,7 @@ msgstr ""
 
 #: crates/app/src/main.rs crates/app/src/props.rs
 msgid "The marked tags differ from one selected object to another"
-msgstr ""
+msgstr "Les attributs cochés diffèrent d'un objet sélectionné à l'autre"
 
 #: crates/app/src/translate_ui.rs
 msgid "The menu bar at the top of the screen isn't read: search for its texts in the whole list."
@@ -11291,11 +11291,11 @@ msgstr ""
 
 #: crates/app/src/props.rs
 msgid "The wiki marks the key {key} as {status}"
-msgstr ""
+msgstr "Le wiki indique la clé {key} comme {status}"
 
 #: crates/app/src/props.rs
 msgid "The wiki marks {tag} as {status}"
-msgstr ""
+msgstr "Le wiki indique {tag} comme {status}"
 
 #: crates/app/src/settings_ui.rs
 msgid "The wiki saved for offline use comes from an older Mapache. Update it to use it"
@@ -11495,7 +11495,8 @@ msgstr "Ce lien provient de {map}. Activez son module dans Paramètres → Modul
 
 #: crates/app/src/props.rs
 msgid "This member and those below it, going on from the ways above (those above stay as they are)"
-msgstr ""
+msgstr "Ce membre et les suivants, en poursuivant à partir des chemins ci-dessus (ceux ci-dessus restent inchangés)"
+
 
 #: crates/mod-buildings/src/draw.rs
 msgid "This outline can't be cut into that many houses"
@@ -11569,7 +11570,7 @@ msgstr ""
 
 #: crates/app/src/props.rs
 msgid "To the bottom"
-msgstr ""
+msgstr "Tout en bas"
 
 #: crates/app/src/lanes_ui.rs
 msgctxt "lane change"
@@ -11583,7 +11584,7 @@ msgstr ""
 
 #: crates/app/src/props.rs
 msgid "To the top"
-msgstr ""
+msgstr "Tout en haut"
 
 #: crates/app/src/connections_ui.rs
 msgid "To {road}"
@@ -11591,7 +11592,7 @@ msgstr ""
 
 #: crates/app/src/props.rs
 msgid "Today"
-msgstr ""
+msgstr "Aujourd'hui"
 
 #: crates/editor/src/actions.rs
 msgid "Toggle selection"
@@ -11631,7 +11632,7 @@ msgstr ""
 
 #: crates/app/src/props.rs
 msgid "Town"
-msgstr ""
+msgstr "Ville"
 
 #: crates/app/src/lanes_ui.rs
 msgid "Track"
@@ -11848,7 +11849,7 @@ msgstr ""
 
 #: crates/app/src/props.rs crates/app/src/settings_ui.rs
 msgid "Two fingers on a trackpad"
-msgstr ""
+msgstr "Deux doigts sur un pavé tactile"
 
 #: crates/app/src/main.rs
 msgid "Two fingers on the trackpad zoom the map"
@@ -11856,7 +11857,7 @@ msgstr "Deux doigts sur le pavé tactile permettent de zoomer la carte"
 
 #: crates/app/src/props.rs
 msgid "Type it"
-msgstr ""
+msgstr "Le saisir"
 
 #: crates/editor/src/config.rs
 msgid "Type the account's user name"
@@ -11864,7 +11865,7 @@ msgstr ""
 
 #: crates/app/src/props.rs
 msgid "Type to search. Star presets to keep them here."
-msgstr ""
+msgstr "Saisissez pour rechercher. Ajoutez une étoile aux préréglages pour les garder ici."
 
 #: crates/app/src/replace_ui.rs
 msgid "Type what to find, and what would change shows here."
@@ -11921,7 +11922,7 @@ msgstr ""
 
 #: crates/app/src/props.rs
 msgid "Unit"
-msgstr ""
+msgstr "Unité"
 
 #: crates/app/src/crossings_ui.rs crates/app/src/profile_ui.rs
 msgid "Unknown"
@@ -11989,15 +11990,15 @@ msgstr ""
 
 #: crates/app/src/props.rs
 msgid "Untyped"
-msgstr ""
+msgstr "Sans type"
 
 #: crates/app/src/props.rs
 msgid "Untyped (area or line)"
-msgstr ""
+msgstr "Sans type (surface ou ligne)"
 
 #: crates/app/src/props.rs crates/app/src/under_pointer.rs
 msgid "Untyped ({geometry})"
-msgstr ""
+msgstr "Sans type ({geometry})"
 
 #: crates/app/src/imagery.rs
 msgid "Up to zoom"
@@ -12077,7 +12078,7 @@ msgstr[1] ""
 
 #: crates/app/src/props.rs
 msgid "Upgrade tags"
-msgstr ""
+msgstr "Mettre à niveau les attributs"
 
 #: crates/app/src/review.rs
 msgid "Upload"
@@ -12143,7 +12144,7 @@ msgstr ""
 
 #: crates/app/src/props.rs crates/app/src/wiki_ui.rs
 msgid "Use instead:"
-msgstr ""
+msgstr "Utiliser plutôt :"
 
 #: crates/app/src/lanes_ui.rs
 msgid "Use lane_markings=no"
@@ -12239,11 +12240,11 @@ msgstr ""
 
 #: crates/app/src/props.rs
 msgid "Usual on these ways"
-msgstr ""
+msgstr "Habituel sur ces chemins"
 
 #: crates/app/src/props.rs
 msgid "Usual on {name}"
-msgstr ""
+msgstr "Habituel sur {name}"
 
 #: crates/editor/src/actions.rs
 msgid "Validate"
@@ -12299,7 +12300,7 @@ msgstr "Zone très étendue, le téléchargement peut prendre plusieurs minutes 
 
 #: crates/app/src/props.rs
 msgid "Via {places}"
-msgstr ""
+msgstr "Via {places}"
 
 #: crates/app/src/menus.rs crates/app/src/outliner.rs crates/app/src/palette.rs
 msgid "View"
@@ -12355,7 +12356,7 @@ msgstr ""
 
 #: crates/app/src/props.rs
 msgid "Ward"
-msgstr ""
+msgstr "Arrondissement"
 
 #: crates/app/src/settings_ui.rs
 msgid "Warning"
@@ -12423,7 +12424,7 @@ msgstr ""
 
 #: crates/app/src/props.rs
 msgid "What the OSM wiki says about it"
-msgstr ""
+msgstr "Ce qu'indique le wiki OSM à ce sujet"
 
 #: crates/app/src/outliner.rs
 msgid "What the new filter does"
@@ -12711,7 +12712,7 @@ msgstr ""
 
 #: crates/app/src/crossings_ui.rs crates/app/src/lanes_ui.rs crates/app/src/props.rs
 msgid "Yes"
-msgstr ""
+msgstr "Oui"
 
 #: crates/app/src/traces_ui.rs
 msgid "You have no GPS traces on this server."
@@ -12889,7 +12890,7 @@ msgstr "Zoomer sur le calque"
 
 #: crates/app/src/props.rs
 msgid "Zoom to them"
-msgstr ""
+msgstr "Zoomer dessus"
 
 #: crates/mod-transit/src/panel.rs
 msgid "Zoom to this gap"
@@ -13013,7 +13014,7 @@ msgstr ""
 
 #: crates/app/src/props.rs
 msgid "already in it"
-msgstr ""
+msgstr "déjà dedans"
 
 #: crates/tools/src/proposal.rs
 msgid "an empty key or value on {id}"
@@ -13034,8 +13035,8 @@ msgstr "et"
 #: crates/app/src/fix_preview.rs crates/app/src/map.rs crates/app/src/props.rs crates/app/src/review.rs
 msgid "and {n} more"
 msgid_plural "and {n} more"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "et {n} autre"
+msgstr[1] "et {n} autres"
 
 #: crates/app/src/history_ui.rs crates/app/src/ui/lists.rs
 msgid "anonymous"
