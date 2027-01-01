@@ -328,7 +328,7 @@ msgstr ""
 
 #: crates/tools/src/geometry/shape.rs
 msgid "A round area through the selected points (two across it, or three on it); they stay where they are"
-msgstr ""
+msgstr "Une surface circulaire passant par les points sélectionnés (deux diamétralement opposés, ou trois sur son contour). Ils restent à leur place"
 
 #: crates/mod-buildings/src/parts.rs
 msgid "A round building part (a tower, a column) centered on the selected point, at: [lat, lon], or the selected building's middle; inside a building it is one of its parts, a level taller (a building without parts gets one of its whole outline too, so it still shows)"
@@ -361,7 +361,7 @@ msgstr ""
 
 #: crates/tools/src/geometry/shape.rs
 msgid "A side deviates {off_axis}° from straight; this does not look like an orthogonal shape"
-msgstr ""
+msgstr "Un côté dévie de {off_axis}° par rapport à la droite. Cela ne ressemble pas à une forme orthogonale"
 
 #: crates/app/src/profile_ui.rs
 msgid "A sidewalk drawn as its own way runs along here"
@@ -2409,7 +2409,7 @@ msgstr ""
 
 #: crates/tools/src/geometry/shape.rs
 msgid "Create circle"
-msgstr ""
+msgstr "Créer un cercle"
 
 #: crates/mod-transit/src/checks.rs crates/mod-transit/src/lib.rs crates/mod-transit/src/master.rs crates/mod-transit/src/tools.rs
 msgid "Create line"
@@ -3465,7 +3465,7 @@ msgstr ""
 
 #: crates/tools/src/geometry/shape.rs
 msgid "Extrude"
-msgstr ""
+msgstr "Extruder"
 
 #: crates/mod-sidewalks/src/facades.rs
 msgid "Facades up to"
@@ -6103,7 +6103,7 @@ msgstr ""
 
 #: crates/tools/src/geometry/shape.rs
 msgid "No circle goes through the points, as they are in a line (or one spot)"
-msgstr ""
+msgstr "Aucun cercle ne passe par ces points, car ils sont alignés (ou confondus)"
 
 #: crates/tools/src/relations.rs
 msgid "No closed ring in the multipolygon"
@@ -6673,7 +6673,7 @@ msgstr ""
 
 #: crates/tools/src/geometry/shape.rs
 msgid "Nothing to round, the way runs straight there or its sides are too short"
-msgstr ""
+msgstr "Rien à arrondir, le chemin est droit à cet endroit ou ses côtés sont trop courts"
 
 #: crates/editor/src/actions.rs
 msgid "Nothing to undo"
@@ -7271,25 +7271,25 @@ msgstr ""
 
 #: crates/tools/src/geometry/shape.rs
 msgid "Orthogonalize"
-msgstr ""
+msgstr "Orthogonaliser"
 
 #: crates/tools/src/geometry/shape.rs
 msgid "Orthogonalize {n} node"
 msgid_plural "Orthogonalize {n} nodes"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "Orthogonaliser {n} nœud"
+msgstr[1] "Orthogonaliser {n} nœuds"
 
 #: crates/tools/src/geometry/shape.rs
 msgid "Orthogonalize {n} way"
 msgid_plural "Orthogonalize {n} ways"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "Orthogonaliser {n} chemin"
+msgstr[1] "Orthogonaliser {n} chemins"
 
 #: crates/tools/src/geometry/shape.rs
 msgid "Orthogonalize {n} way ({skipped})"
 msgid_plural "Orthogonalize {n} ways ({skipped})"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "Orthogonaliser {n} chemin ({skipped})"
+msgstr[1] "Orthogonaliser {n} chemins ({skipped})"
 
 #: crates/app/src/building_ui.rs
 msgid "Other"
@@ -7913,7 +7913,7 @@ msgstr ""
 
 #: crates/tools/src/geometry/shape.rs
 msgid "Pull out the segment between two selected nodes of a way, square to it. An area grows outward (a negative distance pulls it in)"
-msgstr ""
+msgstr "Étirer le segment entre deux nœuds sélectionnés d'un chemin, perpendiculairement à celui-ci. Une surface s'agrandit vers l'extérieur (une distance négative la rétracte)"
 
 #: crates/tools/src/edit/delete.rs
 msgid "Purge"
@@ -8253,7 +8253,7 @@ msgstr ""
 
 #: crates/tools/src/geometry/shape.rs
 msgid "Remove redundant nodes while keeping the shape within a tolerance"
-msgstr ""
+msgstr "Supprimer les nœuds redondants tout en conservant la forme dans la limite de la tolérance"
 
 #: crates/editor/src/actions.rs
 msgid "Remove relation member"
@@ -8710,11 +8710,11 @@ msgstr ""
 
 #: crates/tools/src/geometry/shape.rs
 msgid "Round corners"
-msgstr ""
+msgstr "Arrondir les angles"
 
 #: crates/tools/src/geometry/shape.rs
 msgid "Round the selected corners, or every corner of the selected ways, into arcs of a radius. Corners with tags, in relations or shared with another way stay sharp"
-msgstr ""
+msgstr "Arrondir les angles sélectionnés, ou tous les angles des chemins sélectionnés, en arcs de cercle d'un rayon donné. Les angles portant des attributs, inclus dans des relations ou partagés avec un autre chemin restent vifs"
 
 #: crates/validator/src/lib.rs
 msgid "Round trip that doesn't close"
@@ -8723,14 +8723,14 @@ msgstr ""
 #: crates/tools/src/geometry/shape.rs
 msgid "Round {n} corner"
 msgid_plural "Round {n} corners"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "Arrondir {n} angle"
+msgstr[1] "Arrondir {n} angles"
 
 #: crates/tools/src/geometry/shape.rs
 msgid "Round {n} corner ({smaller})"
 msgid_plural "Round {n} corners ({smaller})"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "Arrondir {n} angle ({smaller})"
+msgstr[1] "Arrondir {n} angles ({smaller})"
 
 #: crates/mod-transit/src/lib.rs
 msgid "Route"
@@ -9182,7 +9182,7 @@ msgstr ""
 
 #: crates/tools/src/geometry/lines.rs crates/tools/src/geometry/shape.rs
 msgid "Select at least one way"
-msgstr ""
+msgstr "Sélectionnez au moins un chemin"
 
 #: crates/tools/src/topology/ways.rs
 msgid "Select at least two nodes"
@@ -9206,7 +9206,7 @@ msgstr ""
 
 #: crates/tools/src/geometry/shape.rs
 msgid "Select corners of a way, or ways. A corner with tags, in a relation or shared with another way stays sharp"
-msgstr ""
+msgstr "Sélectionnez les angles d'un chemin, ou des chemins entiers. Un angle portant des attributs, inclus dans une relation ou partagé avec un autre chemin reste vif"
 
 #: crates/editor/src/actions.rs
 msgid "Select inside a box"
@@ -9380,7 +9380,7 @@ msgstr ""
 
 #: crates/tools/src/geometry/shape.rs
 msgid "Select two nodes in a row of a way (a wall to pull out)"
-msgstr ""
+msgstr "Sélectionnez deux nœuds consécutifs d'un chemin (un mur à étirer)"
 
 #: crates/mod-buildings/src/parts.rs
 msgid "Select two or more building parts"
@@ -9392,7 +9392,7 @@ msgstr ""
 
 #: crates/tools/src/geometry/shape.rs
 msgid "Select two points (across the circle) or three (on it)"
-msgstr ""
+msgstr "Sélectionnez deux points (diamétralement opposés) ou trois (sur le cercle)"
 
 #: crates/tools/src/geometry/align.rs
 msgid "Select two ways. The first stays, the second turns"
@@ -9400,11 +9400,11 @@ msgstr ""
 
 #: crates/tools/src/geometry/shape.rs
 msgid "Select ways with at least 3 nodes"
-msgstr ""
+msgstr "Sélectionnez des chemins d'au moins 3 nœuds"
 
 #: crates/tools/src/geometry/shape.rs
 msgid "Select ways, or 3 nodes or more in a row"
-msgstr ""
+msgstr "Sélectionnez des chemins, ou au moins 3 nœuds consécutifs"
 
 #: crates/app/src/palette.rs
 msgid "Select: {q}"
@@ -10061,13 +10061,13 @@ msgstr ""
 
 #: crates/tools/src/geometry/shape.rs
 msgid "Simplify way"
-msgstr ""
+msgstr "Simplifier le chemin"
 
 #: crates/tools/src/geometry/shape.rs
 msgid "Simplify way: {n} node removed"
 msgid_plural "Simplify way: {n} nodes removed"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "Simplifier le chemin : {n} nœud supprimé"
+msgstr[1] "Simplifier le chemin : {n} nœuds supprimés"
 
 #: crates/app/src/analysis_ui.rs
 msgid "Since the earlier measure"
@@ -10300,7 +10300,7 @@ msgstr ""
 
 #: crates/tools/src/geometry/shape.rs
 msgid "Square corners to 90°, of ways or along the selected nodes"
-msgstr ""
+msgstr "Mettre à 90° les angles des chemins ou le long des nœuds sélectionnés"
 
 #: crates/app/src/building_ui.rs crates/mod-buildings/src/draw.rs
 msgid "Square to the street"
@@ -11167,7 +11167,7 @@ msgstr "Le serveur a mis trop de temps pour répondre"
 
 #: crates/tools/src/geometry/shape.rs
 msgid "The shape has no corners to square"
-msgstr ""
+msgstr "La forme n'a aucun angle à mettre à 90°"
 
 #: crates/app/src/shapes_ui.rs
 msgid "The shape picked as a whole, from its anchor, the point picked in the small box: X and Y where the anchor is, W and H its size, R a turn and S a slant about it. The link keeps W and H in proportion"
@@ -11215,11 +11215,11 @@ msgstr ""
 
 #: crates/tools/src/geometry/shape.rs
 msgid "The two nodes are on the same spot"
-msgstr ""
+msgstr "Les deux nœuds sont au même endroit"
 
 #: crates/tools/src/geometry/shape.rs
 msgid "The two nodes aren't next to each other on a way"
-msgstr ""
+msgstr "Les deux nœuds ne sont pas consécutifs sur un chemin"
 
 #: crates/app/src/plugins_ui.rs
 msgid "The version you have doesn't do this."
@@ -11600,11 +11600,11 @@ msgstr ""
 
 #: crates/tools/src/geometry/shape.rs
 msgid "Tolerance"
-msgstr ""
+msgstr "Tolérance"
 
 #: crates/tools/src/geometry/shape.rs
 msgid "Too few nodes"
-msgstr ""
+msgstr "Pas assez de nœuds"
 
 #: crates/app/src/main.rs
 msgid "Too large for the development server (it has no Overpass, and its API takes at most 0.25 square degrees)"
@@ -15453,8 +15453,8 @@ msgstr[1] "{n} variantes ne rejoignent l'itinéraire qu'à une seule extrémité
 #: crates/tools/src/geometry/shape.rs
 msgid "{n} at the largest radius that fits"
 msgid_plural "{n} at the largest radius that fits"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "{n} au plus grand rayon possible"
+msgstr[1] "{n} au plus grand rayon possible"
 
 #: crates/app/src/continuity.rs
 msgid "{n} break inside this route. Open it to see it"
@@ -16035,8 +16035,8 @@ msgstr[1] "{n} sélectionnés"
 #: crates/tools/src/geometry/shape.rs
 msgid "{n} skipped as not orthogonal"
 msgid_plural "{n} skipped as not orthogonal"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "{n} ignoré car non orthogonal"
+msgstr[1] "{n} ignorés car non orthogonaux"
 
 #: crates/app/src/imagery.rs
 msgid "{n} source covers this place · from the editor-layer-index"
