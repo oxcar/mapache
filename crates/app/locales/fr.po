@@ -232,7 +232,7 @@ msgstr ""
 
 #: crates/mod-transit/src/tools.rs
 msgid "A new route that runs this one the other way round (stops and ways reversed, from and to swapped), in the same line"
-msgstr ""
+msgstr "Un nouvel itinéraire qui parcourt celui-ci en sens inverse (arrêts et chemins inversés, départ et arrivée échangés), dans la même ligne"
 
 #: crates/app/src/main.rs
 msgid "A new session will open."
@@ -280,7 +280,7 @@ msgstr ""
 
 #: crates/mod-transit/src/tools.rs
 msgid "A public transport route (PTv2) to trace stop by stop on the map"
-msgstr ""
+msgstr "Un itinéraire de transport en commun (PTv2) à tracer arrêt par arrêt sur la carte"
 
 #: crates/app/src/query_help.rs
 msgid "A quoted key too (no pattern)"
@@ -336,11 +336,11 @@ msgstr ""
 
 #: crates/mod-transit/src/master.rs
 msgid "A route already belongs to a line, so add the others to it from its panel"
-msgstr ""
+msgstr "Un itinéraire appartient déjà à une ligne. Ajoutez-y les autres depuis son panneau"
 
 #: crates/mod-transit/src/tools.rs
 msgid "A route master for the selected routes (its directions and variants), with the name, ref, network, operator and color they share"
-msgstr ""
+msgstr "Un itinéraire maître pour les itinéraires sélectionnés (ses sens et variantes), avec le nom, la référence, le réseau, l'exploitant et la couleur qu'ils partagent"
 
 #: crates/plugins/src/messages.rs
 msgid "A search of the plugin {plugin} took too long, so it was stopped"
@@ -560,7 +560,7 @@ msgstr ""
 
 #: crates/mod-transit/src/tools.rs
 msgid "Add a way (with the path to it from the route's end) or a stop or platform (where it goes along the route)"
-msgstr ""
+msgstr "Ajouter un chemin (avec le trajet depuis la fin de l'itinéraire) ou un arrêt ou un quai (à sa place le long de l'itinéraire)"
 
 #: crates/app/src/remote.rs
 msgid "Add a way of {n} point"
@@ -646,7 +646,7 @@ msgstr "Ajouter des photos ou des notes"
 
 #: crates/mod-transit/src/edit.rs
 msgid "Add platform to route"
-msgstr ""
+msgstr "Ajouter le quai à l'itinéraire"
 
 #: crates/app/src/plugins_ui.rs
 msgid "Add plugins only from people you trust, and check what they do before uploading."
@@ -662,7 +662,7 @@ msgstr ""
 
 #: crates/mod-transit/src/edit.rs
 msgid "Add stop to route"
-msgstr ""
+msgstr "Ajouter l'arrêt à l'itinéraire"
 
 #: crates/mod-buildings/src/checks.rs
 msgid "Add the # of a hexadecimal color"
@@ -724,7 +724,7 @@ msgstr ""
 
 #: crates/mod-transit/src/others.rs
 msgid "Add to the line"
-msgstr ""
+msgstr "Ajouter à la ligne"
 
 #: crates/app/src/props.rs
 msgid "Add to the selection"
@@ -942,7 +942,7 @@ msgstr[1] "Tous déjà présents, ils sont donc ajoutés une seconde fois"
 
 #: crates/mod-transit/src/edit.rs
 msgid "Already in the route"
-msgstr ""
+msgstr "Déjà dans l'itinéraire"
 
 #: crates/mod-buildings/src/draw.rs
 msgid "Already square to the street"
@@ -1560,7 +1560,7 @@ msgstr "Vérifications intégrées"
 
 #: crates/mod-transit/src/tools.rs
 msgid "Bus"
-msgstr ""
+msgstr "Bus"
 
 #: crates/app/src/lanes_ui.rs
 msgid "Bus lane"
@@ -1820,7 +1820,7 @@ msgstr ""
 
 #: crates/mod-transit/src/lib.rs
 msgid "Checks, member sorting and a route summary for bus routes (PTv2)"
-msgstr ""
+msgstr "Vérifications, tri des membres et résumé d'itinéraire pour les lignes de bus (PTv2)"
 
 #: crates/editor/src/actions.rs
 msgid "Choose a side in a conflict"
@@ -1880,7 +1880,7 @@ msgstr ""
 
 #: crates/mod-transit/src/edit.rs
 msgid "Click a street"
-msgstr ""
+msgstr "Cliquez sur une rue"
 
 #: crates/app/src/props.rs
 msgid "Click a warning to go to its mark. Click a mark to see it on the map and fix it"
@@ -1888,7 +1888,7 @@ msgstr "Cliquez sur un avertissement pour accéder à son repère. Cliquez sur u
 
 #: crates/mod-transit/src/edit.rs crates/mod-transit/src/tools.rs
 msgid "Click a way, a stop or a platform"
-msgstr ""
+msgstr "Cliquez sur un chemin, un arrêt ou un quai"
 
 #: crates/app/src/props.rs
 msgid "Click an object to add it to the relation, a member to take it out · {back} undoes · Enter or Esc finishes"
@@ -1925,7 +1925,7 @@ msgstr "Un clic la sélectionne à nouveau, {shift}+clic l'ajoute à la sélecti
 
 #: crates/mod-transit/src/lib.rs
 msgid "Click stops in order, or a street to go along · Backspace undoes · Enter finishes"
-msgstr ""
+msgstr "Cliquez sur les arrêts dans l'ordre, ou sur une rue à suivre · Retour arrière annule · Entrée termine"
 
 #: crates/app/src/shapes_ui.rs
 msgid "Click the first point (A) on the photo"
@@ -2041,7 +2041,7 @@ msgstr ""
 
 #: crates/mod-transit/src/tools.rs
 msgid "Close each gap with the shortest path over the downloaded streets (respecting one-ways), splitting ways where the route turns"
-msgstr ""
+msgstr "Combler chaque discontinuité par le chemin le plus court sur les rues téléchargées (en respectant les sens uniques), en scindant les chemins là où l'itinéraire tourne"
 
 #: crates/app/src/changesets_ui.rs
 msgid "Close it"
@@ -2085,7 +2085,7 @@ msgstr ""
 
 #: crates/app/src/view3d.rs crates/mod-transit/src/tools.rs
 msgid "Color"
-msgstr ""
+msgstr "Couleur"
 
 #: crates/app/src/settings_ui.rs
 msgid "Color of the place"
@@ -2373,7 +2373,7 @@ msgstr ""
 
 #: crates/mod-transit/src/edit.rs
 msgid "Couldn't find where the route goes on"
-msgstr ""
+msgstr "Impossible de déterminer où l'itinéraire continue"
 
 #: crates/app/src/photos.rs
 msgid "Couldn't find {host}. There's no connection, or the network blocks it"
@@ -2413,7 +2413,7 @@ msgstr "Créer un cercle"
 
 #: crates/mod-transit/src/checks.rs crates/mod-transit/src/lib.rs crates/mod-transit/src/master.rs crates/mod-transit/src/tools.rs
 msgid "Create line"
-msgstr ""
+msgstr "Créer une ligne"
 
 #: crates/tools/src/relations.rs
 msgid "Create multipolygon"
@@ -2429,11 +2429,11 @@ msgstr ""
 
 #: crates/mod-transit/src/lib.rs crates/mod-transit/src/master.rs crates/mod-transit/src/others.rs crates/mod-transit/src/tools.rs
 msgid "Create return route"
-msgstr ""
+msgstr "Créer l'itinéraire retour"
 
 #: crates/mod-transit/src/others.rs
 msgid "Create return route (the line has one)"
-msgstr ""
+msgstr "Créer l'itinéraire retour (la ligne en possède un)"
 
 #: crates/app/src/profile_ui.rs
 msgid "Create sidewalk way"
@@ -2884,7 +2884,7 @@ msgstr "Télécharger à nouveau"
 
 #: crates/mod-transit/src/lib.rs crates/mod-transit/src/others.rs
 msgid "Download members"
-msgstr ""
+msgstr "Télécharger les membres"
 
 #: crates/editor/src/actions.rs
 msgid "Download missing members"
@@ -2916,7 +2916,7 @@ msgstr ""
 
 #: crates/mod-transit/src/master.rs crates/mod-transit/src/tools.rs
 msgid "Download the route's members first"
-msgstr ""
+msgstr "Téléchargez d'abord les membres de l'itinéraire"
 
 #: crates/app/src/props.rs
 msgid "Download the ways and relations that use it"
@@ -3445,7 +3445,7 @@ msgstr ""
 
 #: crates/mod-transit/src/edit.rs crates/mod-transit/src/tools.rs
 msgid "Extend route"
-msgstr ""
+msgstr "Prolonger l'itinéraire"
 
 #: crates/tools/src/topology/cad.rs
 msgid "Extend to next way"
@@ -3499,7 +3499,7 @@ msgstr ""
 
 #: crates/mod-transit/src/tools.rs
 msgid "Ferry"
-msgstr ""
+msgstr "Ferry"
 
 #: crates/app/src/settings_ui.rs
 msgid "Fetch the newest catalog from Mapache's repository"
@@ -3524,12 +3524,12 @@ msgstr "Fichier"
 #: crates/mod-transit/src/edit.rs
 msgid "Fill a route gap"
 msgid_plural "Fill {n} route gaps"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "Combler une discontinuité de l'itinéraire"
+msgstr[1] "Combler {n} discontinuités de l'itinéraire"
 
 #: crates/mod-transit/src/checks.rs crates/mod-transit/src/lib.rs
 msgid "Fill gaps"
-msgstr ""
+msgstr "Combler les discontinuités"
 
 #: crates/app/src/props.rs
 msgid "Fill it in, then the old tag can be replaced"
@@ -3537,11 +3537,11 @@ msgstr "Remplissez-le, l'ancien attribut pourra ensuite être remplacé"
 
 #: crates/mod-transit/src/edit.rs crates/mod-transit/src/tools.rs
 msgid "Fill route gaps"
-msgstr ""
+msgstr "Combler les discontinuités de l'itinéraire"
 
 #: crates/app/src/continuity.rs crates/mod-transit/src/panel.rs
 msgid "Fill this gap (shortest path)"
-msgstr ""
+msgstr "Combler cette discontinuité (chemin le plus court)"
 
 #: crates/app/src/traces_ui.rs
 msgid "Filter by name, description or tag"
@@ -3649,11 +3649,11 @@ msgstr ""
 
 #: crates/mod-transit/src/checks.rs crates/mod-transit/src/lib.rs crates/mod-transit/src/others.rs
 msgid "Fix roles"
-msgstr ""
+msgstr "Corriger les rôles"
 
 #: crates/mod-transit/src/tools.rs
 msgid "Fix route roles"
-msgstr ""
+msgstr "Corriger les rôles de l'itinéraire"
 
 #: crates/app/src/review.rs
 msgid "Fix the errors first"
@@ -3913,7 +3913,7 @@ msgstr ""
 
 #: crates/mod-transit/src/panel.rs
 msgid "Gap"
-msgstr ""
+msgstr "Discontinuité"
 
 #: crates/app/src/continuity.rs
 msgid "Gap of {m} m"
@@ -3973,7 +3973,7 @@ msgstr ""
 
 #: crates/mod-transit/src/tools.rs
 msgid "Give stops, platforms and ways (in routes and stop areas) the PTv2 roles their tags call for"
-msgstr ""
+msgstr "Attribuer aux arrêts, quais et chemins (dans les itinéraires et zones d'arrêt) les rôles PTv2 correspondant à leurs attributs"
 
 #: crates/mod-buildings/src/parts.rs
 msgid "Give the building or part under at: [lat, lon] (or target) the selected one's 3D tags (levels, heights, roof, colors, materials); the selection stays, to paste on more"
@@ -4390,7 +4390,7 @@ msgstr ""
 
 #: crates/mod-transit/src/lib.rs
 msgid "In route master {name}"
-msgstr ""
+msgstr "Dans l'itinéraire maître {name}"
 
 #: crates/app/src/query_ui.rs
 msgid "In the download rectangle ({size})"
@@ -5111,7 +5111,7 @@ msgstr ""
 
 #: crates/mod-transit/src/tools.rs
 msgid "Light rail"
-msgstr ""
+msgstr "Train léger"
 
 #: crates/app/src/building_ui.rs
 msgid "Limestone"
@@ -5542,11 +5542,11 @@ msgstr "Membres"
 
 #: crates/mod-transit/src/others.rs
 msgid "Members that aren't routes"
-msgstr ""
+msgstr "Membres qui ne sont pas des itinéraires"
 
 #: crates/mod-transit/src/others.rs
 msgid "Members that aren't stop areas"
-msgstr ""
+msgstr "Membres qui ne sont pas des zones d'arrêt"
 
 #: crates/app/src/settings_ui.rs
 msgid "Menus, panels, tools, presets and messages. Rules downloaded from JOSM keep their own wording."
@@ -5661,7 +5661,7 @@ msgstr ""
 
 #: crates/mod-transit/src/tools.rs
 msgid "Minibus"
-msgstr ""
+msgstr "Minibus"
 
 #: crates/app/src/menus.rs
 msgid "Minimize"
@@ -5707,7 +5707,7 @@ msgstr "\"=\" manquant dans : {line}"
 
 #: crates/mod-transit/src/lib.rs
 msgid "Missing tags: {tags}"
-msgstr ""
+msgstr "Attributs manquants : {tags}"
 
 #: crates/app/src/props.rs
 msgid "Mixed types"
@@ -5727,7 +5727,7 @@ msgstr ""
 
 #: crates/mod-transit/src/tools.rs
 msgid "Monorail"
-msgstr ""
+msgstr "Monorail"
 
 #: crates/app/src/hours_ui.rs
 msgid "Months with hours of their own"
@@ -5963,7 +5963,7 @@ msgstr "Quartier"
 
 #: crates/app/src/brands_ui.rs crates/mod-transit/src/tools.rs
 msgid "Network"
-msgstr ""
+msgstr "Réseau"
 
 #: crates/app/src/plugins_ui.rs
 msgid "New"
@@ -6031,7 +6031,7 @@ msgstr ""
 
 #: crates/mod-transit/src/tools.rs
 msgid "New route"
-msgstr ""
+msgstr "Nouvel itinéraire"
 
 #: crates/app/src/settings_ui.rs
 msgid "New rule"
@@ -6215,11 +6215,11 @@ msgstr ""
 
 #: crates/mod-transit/src/others.rs
 msgid "No name"
-msgstr ""
+msgstr "Sans nom"
 
 #: crates/mod-transit/src/others.rs
 msgid "No name or ref"
-msgstr ""
+msgstr "Sans nom ni référence"
 
 #: crates/app/src/outliner.rs
 msgid "No offset"
@@ -6271,11 +6271,11 @@ msgstr ""
 
 #: crates/mod-transit/src/edit.rs
 msgid "No path through that street and back to the route before the next stop"
-msgstr ""
+msgstr "Aucun trajet passant par cette rue et rejoignant l'itinéraire avant l'arrêt suivant"
 
 #: crates/mod-transit/src/edit.rs
 msgid "No path to there over the downloaded streets"
-msgstr ""
+msgstr "Aucun trajet jusqu'à cet endroit sur les rues téléchargées"
 
 #: crates/editor/src/actions.rs
 msgid "No piece of the same type and name goes on from it"
@@ -6291,7 +6291,7 @@ msgstr "Aucun lieu trouvé pour « {q} »"
 
 #: crates/mod-transit/src/others.rs
 msgid "No platform"
-msgstr ""
+msgstr "Aucun quai"
 
 #: crates/app/src/plugins_ui.rs
 msgid "No plugins yet."
@@ -6307,7 +6307,7 @@ msgstr ""
 
 #: crates/mod-transit/src/edit.rs crates/plugins/src/messages.rs
 msgid "No preview: this tool takes a while. Click it to run it"
-msgstr ""
+msgstr "Aucun aperçu : cet outil prend un certain temps. Cliquez dessus pour l'exécuter"
 
 #: crates/app/src/review.rs
 msgid "No problems found"
@@ -6335,7 +6335,7 @@ msgstr ""
 
 #: crates/mod-transit/src/others.rs
 msgid "No routes yet"
-msgstr ""
+msgstr "Aucun itinéraire pour l'instant"
 
 #: crates/app/src/settings_ui.rs
 msgid "No setting is named so"
@@ -6357,7 +6357,7 @@ msgstr ""
 
 #: crates/mod-transit/src/lib.rs
 msgid "No stops yet"
-msgstr ""
+msgstr "Aucun arrêt pour l'instant"
 
 #: crates/mod-turns/src/lib.rs
 msgid "No straight on"
@@ -6433,7 +6433,7 @@ msgstr ""
 
 #: crates/mod-transit/src/lib.rs
 msgid "No ways yet"
-msgstr ""
+msgstr "Aucun chemin pour l'instant"
 
 #: crates/app/src/ontology_ui.rs
 msgid "Nobody"
@@ -6533,7 +6533,7 @@ msgstr "Non téléchargé. Utilisez Télécharger au-dessus des membres, ou tél
 
 #: crates/mod-transit/src/lib.rs
 msgid "Not in a route master"
-msgstr ""
+msgstr "Absent d'un itinéraire maître"
 
 #: crates/app/src/settings_ui.rs
 msgid "Not listening: {error}. Is JOSM open? Close it and turn this off and on."
@@ -6541,7 +6541,7 @@ msgstr ""
 
 #: crates/mod-transit/src/lib.rs
 msgid "Not marked public_transport:version=2"
-msgstr ""
+msgstr "Non marqué public_transport:version=2"
 
 #: crates/app/src/main.rs
 msgid "Not now"
@@ -6699,7 +6699,7 @@ msgstr "Numéro"
 
 #: crates/mod-transit/src/tools.rs
 msgid "Number (ref)"
-msgstr ""
+msgstr "Numéro (ref)"
 
 #: crates/app/src/map.rs
 msgid "Number of lanes: {a} on one road, {b} on the other."
@@ -6926,7 +6926,7 @@ msgstr ""
 
 #: crates/mod-transit/src/others.rs
 msgid "Only one direction"
-msgstr ""
+msgstr "Un seul sens"
 
 #: crates/mod-sidewalks/src/draw.rs
 msgid "Only open streets can get a sidewalk drawn apart"
@@ -7247,7 +7247,7 @@ msgstr "Ouvrir…"
 
 #: crates/app/src/brands_ui.rs crates/mod-transit/src/tools.rs
 msgid "Operator"
-msgstr ""
+msgstr "Exploitant"
 
 #: crates/app/src/settings_ui.rs
 msgid "Optional parts of the editor, each with its own tools, checks and panels."
@@ -7389,11 +7389,11 @@ msgstr ""
 
 #: crates/mod-transit/src/lib.rs
 msgid "PTv1 route: not checked"
-msgstr ""
+msgstr "Itinéraire PTv1 : non vérifié"
 
 #: crates/mod-transit/src/checks.rs
 msgid "PTv2 puts stops and platforms first, then the ways in travel order"
-msgstr ""
+msgstr "PTv2 place les arrêts et les quais en premier, puis les chemins dans l'ordre du trajet"
 
 #: crates/editor/src/actions.rs
 msgid "Pack"
@@ -7909,7 +7909,7 @@ msgstr ""
 
 #: crates/app/src/lanes_ui.rs crates/mod-transit/src/lib.rs
 msgid "Public transport"
-msgstr ""
+msgstr "Transports en commun"
 
 #: crates/tools/src/geometry/shape.rs
 msgid "Pull out the segment between two selected nodes of a way, square to it. An area grows outward (a negative distance pulls it in)"
@@ -8201,7 +8201,7 @@ msgstr "Retirer des favoris"
 
 #: crates/mod-transit/src/others.rs
 msgid "Remove from the line"
-msgstr ""
+msgstr "Retirer de la ligne"
 
 #: crates/validator/src/lib.rs
 msgid "Remove from the relation"
@@ -8209,7 +8209,7 @@ msgstr ""
 
 #: crates/mod-transit/src/panel.rs
 msgid "Remove from the route"
-msgstr ""
+msgstr "Retirer de l'itinéraire"
 
 #: crates/validator/src/lib.rs
 msgid "Remove from the way"
@@ -8273,7 +8273,7 @@ msgstr ""
 
 #: crates/mod-transit/src/checks.rs
 msgid "Remove the extra copies"
-msgstr ""
+msgstr "Supprimer les doublons"
 
 #: crates/mod-buildings/src/checks.rs
 msgid "Remove the repeated tag"
@@ -8291,7 +8291,7 @@ msgstr[1] "Retirer les {n} objets sélectionnés de cette relation"
 
 #: crates/mod-transit/src/checks.rs
 msgid "Remove them from the route master"
-msgstr ""
+msgstr "Les retirer de l'itinéraire maître"
 
 #: crates/app/src/hours_ui.rs
 msgid "Remove these hours"
@@ -8427,7 +8427,7 @@ msgstr "Signaler un problème"
 
 #: crates/mod-transit/src/edit.rs
 msgid "Reroute between stops"
-msgstr ""
+msgstr "Recalculer l'itinéraire entre les arrêts"
 
 #: crates/app/src/settings_ui.rs
 msgid "Reset (no shortcut)"
@@ -8501,7 +8501,7 @@ msgstr ""
 
 #: crates/mod-transit/src/edit.rs crates/mod-transit/src/tools.rs
 msgid "Reverse route"
-msgstr ""
+msgstr "Inverser l'itinéraire"
 
 #: crates/app/src/settings_ui.rs
 msgid "Reverse scrolling on the map"
@@ -8640,7 +8640,7 @@ msgstr "Routes avec leurs voies : afficher/masquer"
 
 #: crates/mod-transit/src/lib.rs crates/mod-transit/src/others.rs
 msgid "Roles are right"
-msgstr ""
+msgstr "Les rôles sont corrects"
 
 #: crates/app/src/crossings_ui.rs
 msgid "Rolled"
@@ -8734,7 +8734,7 @@ msgstr[1] "Arrondir {n} angles ({smaller})"
 
 #: crates/mod-transit/src/lib.rs
 msgid "Route"
-msgstr ""
+msgstr "Itinéraire"
 
 #: crates/validator/src/lib.rs
 msgid "Route along a way closed to it"
@@ -8746,55 +8746,55 @@ msgstr ""
 
 #: crates/mod-transit/src/checks.rs crates/mod-transit/src/lib.rs
 msgid "Route goes against a one-way street"
-msgstr ""
+msgstr "L'itinéraire emprunte une rue à sens unique à contresens"
 
 #: crates/mod-transit/src/checks.rs crates/mod-transit/src/lib.rs
 msgid "Route has gaps"
-msgstr ""
+msgstr "L'itinéraire comporte des discontinuités"
 
 #: crates/mod-transit/src/checks.rs
 msgid "Route master has members that aren't routes"
-msgstr ""
+msgstr "L'itinéraire maître contient des membres qui ne sont pas des itinéraires"
 
 #: crates/mod-transit/src/lib.rs
 msgid "Route master member is not a route"
-msgstr ""
+msgstr "Un membre de l'itinéraire maître n'est pas un itinéraire"
 
 #: crates/mod-transit/src/checks.rs crates/mod-transit/src/lib.rs
 msgid "Route missing tags"
-msgstr ""
+msgstr "Attributs manquants sur l'itinéraire"
 
 #: crates/mod-transit/src/checks.rs crates/mod-transit/src/lib.rs
 msgid "Route not in a route master"
-msgstr ""
+msgstr "Itinéraire absent d'un itinéraire maître"
 
 #: crates/mod-transit/src/checks.rs crates/mod-transit/src/lib.rs
 msgid "Route ref differs from its route master"
-msgstr ""
+msgstr "La référence de l'itinéraire diffère de celle de son itinéraire maître"
 
 #: crates/mod-transit/src/checks.rs crates/mod-transit/src/lib.rs
 msgid "Route type differs from its route master"
-msgstr ""
+msgstr "Le type de l'itinéraire diffère de celui de son itinéraire maître"
 
 #: crates/mod-transit/src/checks.rs crates/mod-transit/src/lib.rs
 msgid "Route uses ways buses can't"
-msgstr ""
+msgstr "L'itinéraire emprunte des chemins interdits aux bus"
 
 #: crates/mod-transit/src/checks.rs crates/mod-transit/src/lib.rs
 msgid "Route without public_transport:version=2"
-msgstr ""
+msgstr "Itinéraire sans public_transport:version=2"
 
 #: crates/mod-transit/src/checks.rs crates/mod-transit/src/lib.rs
 msgid "Route without stops"
-msgstr ""
+msgstr "Itinéraire sans arrêts"
 
 #: crates/mod-transit/src/checks.rs crates/mod-transit/src/lib.rs
 msgid "Route without ways"
-msgstr ""
+msgstr "Itinéraire sans chemins"
 
 #: crates/mod-transit/src/lib.rs
 msgid "Route {rf}"
-msgstr ""
+msgstr "Itinéraire {rf}"
 
 #: crates/validator/src/lib.rs
 msgid "Route's end moved by your edits"
@@ -8802,15 +8802,15 @@ msgstr ""
 
 #: crates/mod-transit/src/others.rs
 msgid "Routes"
-msgstr ""
+msgstr "Itinéraires"
 
 #: crates/mod-transit/src/others.rs
 msgid "Routes calling here"
-msgstr ""
+msgstr "Itinéraires desservant cet arrêt"
 
 #: crates/mod-transit/src/others.rs
 msgid "Routes that could join"
-msgstr ""
+msgstr "Itinéraires pouvant être ajoutés"
 
 #: crates/app/src/settings_ui.rs
 msgid "Rules of your own, saying which objects (a search, as in the search box) and what to say of them. They are a pack, My rules, in Settings → Packs."
@@ -8846,11 +8846,11 @@ msgstr ""
 
 #: crates/mod-transit/src/lib.rs
 msgid "Same member twice in a stop area or group"
-msgstr ""
+msgstr "Même membre présent deux fois dans une zone d'arrêt ou un groupe"
 
 #: crates/mod-transit/src/others.rs
 msgid "Same member twice with different roles"
-msgstr ""
+msgstr "Même membre présent deux fois avec des rôles différents"
 
 #: crates/mod-phone/src/checks.rs
 msgid "Same phone number twice"
@@ -9118,11 +9118,11 @@ msgstr ""
 
 #: crates/mod-transit/src/tools.rs
 msgid "Select a public transport route"
-msgstr ""
+msgstr "Sélectionnez un itinéraire de transport en commun"
 
 #: crates/mod-transit/src/tools.rs
 msgid "Select a public transport route or stop area"
-msgstr ""
+msgstr "Sélectionnez un itinéraire de transport en commun ou une zone d'arrêt"
 
 #: crates/editor/src/actions.rs
 msgid "Select a recent selection"
@@ -9230,7 +9230,7 @@ msgstr ""
 
 #: crates/mod-transit/src/tools.rs
 msgid "Select nothing, or the stop the route starts at"
-msgstr ""
+msgstr "Ne sélectionnez rien, ou l'arrêt de départ de l'itinéraire"
 
 #: crates/tools/src/edit/copy.rs
 msgid "Select one area"
@@ -9330,7 +9330,7 @@ msgstr "Sélectionner l'objet précédent sous le pointeur"
 
 #: crates/mod-transit/src/master.rs crates/mod-transit/src/tools.rs
 msgid "Select the routes of the line"
-msgstr ""
+msgstr "Sélectionnez les itinéraires de la ligne"
 
 #: crates/mod-sidewalks/src/generate.rs
 msgid "Select the streets to give sidewalks"
@@ -9601,7 +9601,7 @@ msgstr ""
 
 #: crates/mod-transit/src/checks.rs
 msgid "Set version 2"
-msgstr ""
+msgstr "Définir la version 2"
 
 #: crates/tools/src/aim.rs
 msgid "Set where the selected points face toward a place (params: at: [lat, lon]; key: direction (default) or another direction key such as camera:direction; shift: true rounds to the nearest 45°), in whole degrees from north"
@@ -9673,7 +9673,7 @@ msgstr ""
 
 #: crates/mod-transit/src/tools.rs
 msgid "Share taxi"
-msgstr ""
+msgstr "Taxi collectif"
 
 #: crates/app/src/lanes_ui.rs
 msgid "Sharp left"
@@ -10155,15 +10155,15 @@ msgstr ""
 
 #: crates/mod-transit/src/others.rs
 msgid "Some members aren't downloaded"
-msgstr ""
+msgstr "Certains membres ne sont pas téléchargés"
 
 #: crates/mod-transit/src/lib.rs
 msgid "Some members aren't downloaded, so checks are partial"
-msgstr ""
+msgstr "Certains membres ne sont pas téléchargés, les vérifications sont donc partielles"
 
 #: crates/mod-transit/src/others.rs
 msgid "Some routes aren't downloaded"
-msgstr ""
+msgstr "Certains itinéraires ne sont pas téléchargés"
 
 #: crates/app/src/imagery.rs
 msgid "Some servers only answer with these (one key = value per line), as JOSM's custom HTTP headers"
@@ -10184,7 +10184,7 @@ msgstr "Trier à partir d'ici"
 
 #: crates/mod-transit/src/checks.rs crates/mod-transit/src/lib.rs
 msgid "Sort members"
-msgstr ""
+msgstr "Trier les membres"
 
 #: crates/tools/src/relations.rs
 msgid "Sort relation members"
@@ -10192,7 +10192,7 @@ msgstr ""
 
 #: crates/mod-transit/src/tools.rs
 msgid "Sort route members"
-msgstr ""
+msgstr "Trier les membres de l'itinéraire"
 
 #: crates/app/src/props.rs
 msgid "Sorting leaves them as they are (it chains the ways that meet at their ends)"
@@ -10382,31 +10382,31 @@ msgstr ""
 
 #: crates/mod-transit/src/checks.rs
 msgid "Stop area group has the same member twice"
-msgstr ""
+msgstr "Le groupe de zones d'arrêt contient le même membre deux fois"
 
 #: crates/mod-transit/src/checks.rs
 msgid "Stop area group has the same member twice with different roles"
-msgstr ""
+msgstr "Le groupe de zones d'arrêt contient le même membre deux fois avec des rôles différents"
 
 #: crates/mod-transit/src/checks.rs
 msgid "Stop area has the same member twice"
 msgstr ""
 
 #: crates/mod-transit/src/checks.rs
-msgid "Stop area has the same member twice with different roles"
-msgstr ""
+msgid "Stop area has the same member twice"
+msgstr "La zone d'arrêt contient le même membre deux fois"
 
 #: crates/mod-transit/src/others.rs
 msgid "Stop area members"
-msgstr ""
+msgstr "Membres de la zone d'arrêt"
 
 #: crates/mod-transit/src/checks.rs crates/mod-transit/src/lib.rs
 msgid "Stop area without name"
-msgstr ""
+msgstr "Zone d'arrêt sans nom"
 
 #: crates/mod-transit/src/others.rs
 msgid "Stop areas"
-msgstr ""
+msgstr "Zones d'arrêt"
 
 #: crates/app/src/analysis_ui.rs
 msgid "Stop comparing"
@@ -10426,7 +10426,7 @@ msgstr "Arrêter le déplacement"
 
 #: crates/mod-transit/src/checks.rs crates/mod-transit/src/lib.rs
 msgid "Stop position not on the route"
-msgstr ""
+msgstr "Point d'arrêt hors de l'itinéraire"
 
 #: crates/app/src/agents_ui.rs crates/app/src/main.rs
 msgid "Stop this AI agent (its edits stay, and can be undone)"
@@ -10438,23 +10438,23 @@ msgstr "Interrompre un envoi en cours peut laisser une partie des données sur l
 
 #: crates/mod-transit/src/panel.rs
 msgid "Stops"
-msgstr ""
+msgstr "Arrêts"
 
 #: crates/mod-transit/src/tools.rs
 msgid "Stops and platforms first in travel order, then the ways end to end (PTv2)"
-msgstr ""
+msgstr "Arrêts et quais d'abord dans l'ordre du trajet, puis les chemins bout à bout (PTv2)"
 
 #: crates/mod-transit/src/tools.rs
 msgid "Stops and ways in the opposite order, from and to swapped"
-msgstr ""
+msgstr "Arrêts et chemins dans l'ordre inverse, départ et arrivée échangés"
 
 #: crates/mod-transit/src/lib.rs
 msgid "Stops in order"
-msgstr ""
+msgstr "Arrêts dans l'ordre"
 
 #: crates/mod-transit/src/checks.rs crates/mod-transit/src/lib.rs
 msgid "Stops out of order"
-msgstr ""
+msgstr "Arrêts dans le désordre"
 
 #: crates/app/src/junction_ui.rs
 msgid "Straight on"
@@ -10546,7 +10546,7 @@ msgstr "Faubourg"
 
 #: crates/mod-transit/src/tools.rs
 msgid "Subway"
-msgstr ""
+msgstr "Métro"
 
 #: crates/app/src/settings_ui.rs
 msgid "Suggest what all of OSM uses (taginfo) and warn about outdated tags (OSM wiki)"
@@ -11079,35 +11079,35 @@ msgstr ""
 
 #: crates/mod-transit/src/tools.rs
 msgid "The roles are already right"
-msgstr ""
+msgstr "Les rôles sont déjà corrects"
 
 #: crates/mod-transit/src/edit.rs crates/mod-transit/src/tools.rs
 msgid "The route has no gaps"
-msgstr ""
+msgstr "L'itinéraire ne comporte aucune discontinuité"
 
 #: crates/mod-transit/src/edit.rs
 msgid "The route has no stops or ways"
-msgstr ""
+msgstr "L'itinéraire ne comporte ni arrêts ni chemins"
 
 #: crates/mod-transit/src/tools.rs
 msgid "The route is already in order"
-msgstr ""
-
-#: crates/mod-transit/src/edit.rs
-msgid "The route's vehicles can't go along that street that way"
-msgstr ""
+msgstr "L'itinéraire est déjà ordonné"
 
 #: crates/mod-transit/src/edit.rs
 msgid "The route's vehicles can't use this way"
-msgstr ""
+msgstr "Les véhicules de l'itinéraire ne peuvent pas emprunter ce chemin"
+
+#: crates/mod-transit/src/edit.rs
+msgid "The route's vehicles can't use this way"
+msgstr "Les véhicules de l'itinéraire ne peuvent pas emprunter ce chemin"
 
 #: crates/mod-transit/src/others.rs
 msgid "The routes agree with the line"
-msgstr ""
+msgstr "Les itinéraires correspondent à la ligne"
 
 #: crates/mod-transit/src/master.rs
 msgid "The routes are of different kinds (bus, tram…)"
-msgstr ""
+msgstr "Les itinéraires sont de types différents (bus, tramway…)"
 
 #: crates/app/src/settings_ui.rs
 msgid "The rules of the packs turned on in Settings → Packs. Turn off one that doesn't apply to your mapping, or give it another severity. Your changes are kept apart from the pack, so they stay when it is updated. Rule files and JOSM's rules are added in Settings → Packs."
@@ -11263,7 +11263,7 @@ msgstr ""
 
 #: crates/mod-transit/src/lib.rs
 msgid "The ways connect"
-msgstr ""
+msgstr "Les chemins sont connectés"
 
 #: crates/tools/src/topology/ways.rs
 msgid "The ways do not form a continuous chain"
@@ -11661,11 +11661,11 @@ msgstr ""
 
 #: crates/mod-transit/src/tools.rs
 msgid "Train"
-msgstr ""
+msgstr "Train"
 
 #: crates/mod-transit/src/tools.rs
 msgid "Tram"
-msgstr ""
+msgstr "Tramway"
 
 #: crates/tools/src/lib.rs
 msgid "Transform"
@@ -11701,7 +11701,7 @@ msgstr ""
 
 #: crates/mod-transit/src/tools.rs
 msgid "Trolleybus"
-msgstr ""
+msgstr "Trolleybus"
 
 #: crates/app/src/settings_ui.rs
 msgid "Trunk road"
@@ -11946,15 +11946,15 @@ msgstr ""
 
 #: crates/mod-transit/src/tools.rs
 msgid "Unknown vehicle: {vehicle}"
-msgstr ""
+msgstr "Véhicule inconnu : {vehicle}"
 
 #: crates/mod-transit/src/panel.rs
 msgid "Unnamed road"
-msgstr ""
+msgstr "Route sans nom"
 
 #: crates/mod-transit/src/panel.rs
 msgid "Unnamed stop"
-msgstr ""
+msgstr "Arrêt sans nom"
 
 #: crates/app/src/recent_selections.rs
 msgid "Unpin"
@@ -12276,7 +12276,7 @@ msgstr "Valeurs changées"
 
 #: crates/mod-transit/src/tools.rs
 msgid "Vehicle"
-msgstr ""
+msgstr "Véhicule"
 
 #: crates/app/src/main.rs
 msgid "Version {v}"
@@ -12384,7 +12384,7 @@ msgstr ""
 
 #: crates/app/src/wiki_ui.rs crates/mod-transit/src/panel.rs
 msgid "Ways"
-msgstr ""
+msgstr "Chemins"
 
 #: crates/validator/src/lib.rs
 msgid "Ways that cross"
@@ -12695,11 +12695,11 @@ msgstr ""
 
 #: crates/mod-transit/src/checks.rs crates/mod-transit/src/lib.rs
 msgid "Wrong member roles"
-msgstr ""
+msgstr "Rôles des membres incorrects"
 
 #: crates/mod-transit/src/checks.rs crates/mod-transit/src/lib.rs
 msgid "Wrong roles in stop area"
-msgstr ""
+msgstr "Rôles incorrects dans la zone d'arrêt"
 
 #: crates/app/src/building_ui.rs
 msgid "Yellow"
@@ -12894,7 +12894,7 @@ msgstr "Zoomer dessus"
 
 #: crates/mod-transit/src/panel.rs
 msgid "Zoom to this gap"
-msgstr ""
+msgstr "Zoomer sur cette discontinuité"
 
 #: crates/app/src/outliner.rs
 msgid "Zoomed in, roads drawn as wide as their lanes, with markings, turn arrows, bus and bike lanes"
@@ -12962,7 +12962,7 @@ msgstr ""
 
 #: crates/mod-transit/src/checks.rs
 msgid "a route_master groups the directions and variants of a line"
-msgstr ""
+msgstr "un itinéraire maître (route_master) regroupe les sens et les variantes d'une ligne"
 
 #: crates/mod-buildings/src/checks.rs
 msgid "a wall isn't a building, so its parts would float in 3D"
@@ -12974,7 +12974,7 @@ msgstr ""
 
 #: crates/mod-transit/src/routing.rs
 msgid "a way would be split twice; fill the gaps one at a time"
-msgstr ""
+msgstr "un chemin serait scindé deux fois. Comblez les discontinuités une par une"
 
 #: crates/app/src/wiki_ui.rs
 msgid "abandoned"
@@ -12986,11 +12986,11 @@ msgstr ""
 
 #: crates/mod-transit/src/checks.rs
 msgid "add its stops and platforms"
-msgstr ""
+msgstr "ajoutez ses arrêts et ses quais"
 
 #: crates/mod-transit/src/checks.rs
 msgid "add the ways the vehicle drives along"
-msgstr ""
+msgstr "ajoutez les chemins empruntés par le véhicule"
 
 #: crates/validator/src/lib.rs
 msgid "add type=… (e.g. multipolygon, route)"
@@ -12998,11 +12998,11 @@ msgstr ""
 
 #: crates/mod-transit/src/panel.rs
 msgid "against a one-way street"
-msgstr ""
+msgstr "à contresens d'une rue à sens unique"
 
 #: crates/mod-transit/src/panel.rs
 msgid "alighting only"
-msgstr ""
+msgstr "descente uniquement"
 
 #: crates/app/src/junction_ui.rs
 msgid "allowed"
@@ -13084,7 +13084,7 @@ msgstr ""
 
 #: crates/mod-transit/src/panel.rs
 msgid "boarding only"
-msgstr ""
+msgstr "montée uniquement"
 
 #: crates/app/src/profile_ui.rs
 msgid "both"
@@ -13112,7 +13112,7 @@ msgstr "bâtiments"
 
 #: crates/mod-transit/src/panel.rs
 msgid "buses can't use it"
-msgstr ""
+msgstr "interdit aux bus"
 
 #: crates/io/src/overpass.rs
 msgid "busy"
@@ -13437,7 +13437,7 @@ msgstr ""
 
 #: crates/mod-transit/src/others.rs
 msgid "has gaps"
-msgstr ""
+msgstr "comporte des discontinuités"
 
 #: crates/mod-ontology/src/lib.rs
 msgid "has no {key}"
@@ -13445,7 +13445,7 @@ msgstr ""
 
 #: crates/mod-transit/src/others.rs
 msgid "has problems"
-msgstr ""
+msgstr "comporte des problèmes"
 
 #: crates/mod-ontology/src/lib.rs
 msgid "has {tag}"
@@ -13669,7 +13669,7 @@ msgstr ""
 
 #: crates/mod-transit/src/others.rs
 msgid "members not downloaded"
-msgstr ""
+msgstr "membres non téléchargés"
 
 #: crates/app/src/history_list.rs
 msgid "members of {n} relation"
@@ -13847,7 +13847,7 @@ msgstr ""
 
 #: crates/mod-transit/src/edit.rs
 msgid "no path over the downloaded streets"
-msgstr ""
+msgstr "aucun trajet sur les rues téléchargées"
 
 #: crates/io/src/overpass.rs
 msgid "no place called {name} (Nominatim)"
@@ -13947,7 +13947,7 @@ msgstr ""
 
 #: crates/mod-transit/src/others.rs
 msgid "not a stop area"
-msgstr ""
+msgstr "n'est pas une zone d'arrêt"
 
 #: crates/mod-lanes/src/tools.rs
 msgid "not a width: {v}"
@@ -14065,7 +14065,7 @@ msgstr "autre"
 
 #: crates/mod-transit/src/panel.rs
 msgid "out of order"
-msgstr ""
+msgstr "dans le désordre"
 
 #: crates/app/src/profile_ui.rs
 msgid "paving stones"
@@ -14089,7 +14089,7 @@ msgstr ""
 
 #: crates/mod-transit/src/panel.rs
 msgid "platform, no stop position"
-msgstr ""
+msgstr "quai, sans point d'arrêt"
 
 #: crates/editor/src/actions.rs
 msgid "point"
@@ -14129,7 +14129,7 @@ msgstr ""
 
 #: crates/mod-transit/src/checks.rs
 msgid "remove the copy with the wrong role"
-msgstr ""
+msgstr "supprimer la copie ayant le rôle incorrect"
 
 #: crates/editor/src/replace.rs
 msgid "repetition operator missing expression"
@@ -14203,11 +14203,11 @@ msgstr ""
 
 #: crates/mod-transit/src/checks.rs
 msgid "route {b}, route master {a}"
-msgstr ""
+msgstr "itinéraire {b}, itinéraire maître {a}"
 
 #: crates/mod-transit/src/checks.rs
 msgid "route_master={a}, route={b}"
-msgstr ""
+msgstr "route_master={a}, route={b}"
 
 #: crates/app/src/outliner.rs
 msgid "rule file"
@@ -14287,23 +14287,23 @@ msgstr ""
 
 #: crates/mod-transit/src/others.rs
 msgid "stop position"
-msgstr ""
+msgstr "point d'arrêt"
 
 #: crates/mod-transit/src/panel.rs
 msgid "stop position and platform"
-msgstr ""
+msgstr "point d'arrêt et quai"
 
 #: crates/mod-transit/src/panel.rs
 msgid "stop position off the route"
-msgstr ""
+msgstr "point d'arrêt hors de l'itinéraire"
 
 #: crates/mod-transit/src/panel.rs
 msgid "stop position, no platform"
-msgstr ""
+msgstr "point d'arrêt, sans quai"
 
 #: crates/mod-transit/src/checks.rs
 msgid "stops and platforms go first, in travel order"
-msgstr ""
+msgstr "les arrêts et les quais vont en premier, dans l'ordre du trajet"
 
 #: crates/app/src/map.rs
 msgid "streams"
@@ -14429,7 +14429,7 @@ msgstr ""
 
 #: crates/mod-transit/src/panel.rs
 msgid "the next way doesn't start where this one ends"
-msgstr ""
+msgstr "le chemin suivant ne commence pas là où celui-ci se termine"
 
 #: crates/editor/src/lib.rs
 msgid "the node is already on that way"
@@ -14827,7 +14827,7 @@ msgstr ""
 
 #: crates/mod-transit/src/panel.rs
 msgid "wrong role"
-msgstr ""
+msgstr "rôle incorrect"
 
 #: crates/packs/src/checks.rs
 msgid "yes or no"
@@ -14883,7 +14883,7 @@ msgstr ""
 
 #: crates/mod-transit/src/tools.rs
 msgid "{0} isn't a public transport route"
-msgstr ""
+msgstr "{0} n'est pas un itinéraire de transport en commun"
 
 #: crates/app/src/map.rs
 msgid "{0} km"
@@ -14907,7 +14907,7 @@ msgstr ""
 
 #: crates/mod-transit/src/checks.rs
 msgid "{0} of {1} members; stations and stops go in stop areas"
-msgstr ""
+msgstr "{0} sur {1} membres ; les gares/stations et arrêts vont dans les zones d'arrêt"
 
 #: crates/tools/src/edit/delete.rs
 msgid "{0} uses {1}. Select it too, or delete instead"
@@ -15223,7 +15223,7 @@ msgstr "{kind} · sans nom ({id})"
 
 #: crates/mod-transit/src/others.rs
 msgid "{km} km"
-msgstr ""
+msgstr "{km} km"
 
 #: crates/packs/src/checks.rs
 msgid "{k} of {min} at its ends"
@@ -15609,8 +15609,8 @@ msgstr ""
 #: crates/mod-transit/src/checks.rs crates/mod-transit/src/others.rs
 msgid "{n} extra copy"
 msgid_plural "{n} extra copies"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "{n} doublon"
+msgstr[1] "{n} doublons"
 
 #: crates/app/src/outliner.rs
 msgid "{n} feature"
@@ -15645,8 +15645,8 @@ msgstr[1] ""
 #: crates/mod-transit/src/checks.rs crates/mod-transit/src/lib.rs
 msgid "{n} gap between ways"
 msgid_plural "{n} gaps between ways"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "{n} discontinuité entre chemins"
+msgstr[1] "{n} discontinuités entre chemins"
 
 #: crates/app/src/autosave.rs
 msgid "{n} h ago"
@@ -16003,8 +16003,8 @@ msgstr[1] "{n} relations"
 #: crates/mod-transit/src/others.rs
 msgid "{n} route"
 msgid_plural "{n} routes"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "{n} itinéraire"
+msgstr[1] "{n} itinéraires"
 
 #: crates/app/src/settings_ui.rs
 msgid "{n} rule"
@@ -16047,18 +16047,18 @@ msgstr[1] "{n} sources couvrent cet endroit · depuis editor-layer-index"
 #: crates/mod-transit/src/others.rs
 msgid "{n} stop area"
 msgid_plural "{n} stop areas"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "{n} zone d'arrêt"
+msgstr[1] "{n} zones d'arrêt"
 
 #: crates/mod-transit/src/checks.rs crates/mod-transit/src/lib.rs
 msgid "{n} stop position off the route"
 msgid_plural "{n} stop positions off the route"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "{n} point d'arrêt hors de l'itinéraire"
+msgstr[1] "{n} points d'arrêt hors de l'itinéraire"
 
 #: crates/mod-transit/src/others.rs
 msgid "{n} stops"
-msgstr ""
+msgstr "{n} arrêts"
 
 #: crates/mod-sidewalks/src/lib.rs
 msgid "{n} streets selected, {drawn} with their sidewalks drawn apart"
@@ -16145,14 +16145,14 @@ msgstr[1] "{n} chemins"
 #: crates/mod-transit/src/checks.rs crates/mod-transit/src/lib.rs
 msgid "{n} way against one-way"
 msgid_plural "{n} ways against one-way"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "{n} chemin à contresens"
+msgstr[1] "{n} chemins à contresens"
 
 #: crates/mod-transit/src/checks.rs crates/mod-transit/src/lib.rs
 msgid "{n} way buses can't use"
 msgid_plural "{n} ways buses can't use"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "{n} chemin interdit aux bus"
+msgstr[1] "{n} chemins interdits aux bus"
 
 #: crates/app/src/history_list.rs
 msgid "{n} way reshaped"
@@ -16163,8 +16163,8 @@ msgstr[1] ""
 #: crates/mod-transit/src/panel.rs
 msgid "{n} way, {len}"
 msgid_plural "{n} ways, {len}"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "{n} chemin, {len}"
+msgstr[1] "{n} chemins, {len}"
 
 #: crates/app/src/autosave.rs
 msgid "{n} week ago"
@@ -16181,8 +16181,8 @@ msgstr[1] ""
 #: crates/mod-transit/src/checks.rs crates/mod-transit/src/lib.rs crates/mod-transit/src/others.rs
 msgid "{n} wrong role"
 msgid_plural "{n} wrong roles"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "{n} rôle incorrect"
+msgstr[1] "{n} rôles incorrects"
 
 #: crates/app/src/analysis_ui.rs
 msgid "{n} year"
@@ -16326,7 +16326,7 @@ msgstr ""
 
 #: crates/mod-transit/src/others.rs
 msgid "{route_key} differs in some routes"
-msgstr ""
+msgstr "{route_key} diffère dans certains itinéraires"
 
 #: crates/app/src/props.rs
 msgid "{route} via {places}"
@@ -16374,11 +16374,11 @@ msgstr "Photos {source} ajoutées. Zoomez (en dessous de {scale} m/pt) pour les 
 
 #: crates/mod-transit/src/others.rs
 msgid "{stops} stop positions · {platforms} platforms · {other} other"
-msgstr ""
+msgstr "{stops} points d'arrêt · {platforms} quais · {other} autre"
 
 #: crates/mod-transit/src/lib.rs
 msgid "{stops} stops · {platforms} platforms · {ways} ways · {km} km"
-msgstr ""
+msgstr "{stops} arrêts · {platforms} quais · {ways} chemins · {km} km"
 
 #: crates/app/src/settings_ui.rs
 msgid "{style}: options"
@@ -16454,7 +16454,7 @@ msgstr ""
 
 #: crates/mod-transit/src/others.rs
 msgid "{what} · wrong role"
-msgstr ""
+msgstr "{what} · rôle incorrect"
 
 #: crates/mod-hours/src/tools.rs
 msgid "{what}: 8 days (Monday to Sunday, then public holidays), not {0}"
