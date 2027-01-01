@@ -252,7 +252,7 @@ msgstr ""
 
 #: crates/tools/src/edit/merge.rs
 msgid "A node of a way can't be merged into another object"
-msgstr ""
+msgstr "Un nœud d'un chemin ne peut pas être fusionné dans un autre objet"
 
 #: crates/app/src/query_help.rs
 msgid "A number compared (>, >=, <, <=). A value that isn't one doesn't match"
@@ -304,7 +304,7 @@ msgstr "Une expression rationnelle peut contenir des espaces. Elle se termine pa
 
 #: crates/tools/src/edit/merge.rs
 msgid "A relation can't be merged into another object"
-msgstr ""
+msgstr "Une relation ne peut pas être fusionnée dans un autre objet"
 
 #: crates/app/src/shapes_ui.rs
 msgid "A ring keeps three at least"
@@ -409,7 +409,7 @@ msgstr ""
 
 #: crates/tools/src/edit/merge.rs
 msgid "A way can't be merged into one of its own nodes"
-msgstr ""
+msgstr "Un chemin ne peut pas être fusionné dans l'un de ses propres nœuds"
 
 #: crates/app/src/query_help.rs
 msgid "A way with that many nodes (a closed way counts its first twice)"
@@ -2345,7 +2345,7 @@ msgstr ""
 
 #: crates/tools/src/edit/copy.rs
 msgid "Copy the selected points and ways, with their tags, next to the originals"
-msgstr ""
+msgstr "Copier les points et chemins sélectionnés, avec leurs attributs, à côté des originaux"
 
 #: crates/app/src/outliner.rs
 msgid "Copy to the ways"
@@ -2597,7 +2597,7 @@ msgstr "Supprimer définitivement les enregistrements automatiques sélectionné
 
 #: crates/tools/src/edit/delete.rs
 msgid "Delete the selection and clean up anything left orphaned"
-msgstr ""
+msgstr "Supprimer la sélection et nettoyer tout élément laissé orphelin"
 
 #: crates/app/src/imagery.rs
 msgid "Delete this offset"
@@ -2614,8 +2614,8 @@ msgstr ""
 #: crates/tools/src/edit/delete.rs
 msgid "Delete {n} object"
 msgid_plural "Delete {n} objects"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "Supprimer {n} objet"
+msgstr[1] "Supprimer {n} objets"
 
 #: crates/app/src/fix_preview.rs
 msgid "Deleted"
@@ -2924,7 +2924,7 @@ msgstr "Télécharger les chemins et relations qui l'utilisent"
 
 #: crates/tools/src/edit/copy.rs
 msgid "Download the whole way first (some of its points aren't loaded)"
-msgstr ""
+msgstr "Téléchargez d'abord le chemin entier (certains de ses points ne sont pas chargés)"
 
 #: crates/app/src/settings_ui.rs
 msgid "Download the wiki for offline use"
@@ -3175,7 +3175,7 @@ msgstr ""
 
 #: crates/tools/src/edit/copy.rs
 msgid "Duplicate"
-msgstr ""
+msgstr "Dupliquer"
 
 #: crates/editor/src/actions.rs
 msgid "Duplicate a pack"
@@ -3227,7 +3227,7 @@ msgstr ""
 
 #: crates/tools/src/edit/copy.rs
 msgid "East"
-msgstr ""
+msgstr "Est"
 
 #: crates/app/src/menus.rs crates/app/src/settings_ui.rs
 msgid "Edit"
@@ -5574,7 +5574,7 @@ msgstr "Fusionner dans le calque actif"
 
 #: crates/tools/src/edit/merge.rs
 msgid "Merge into…"
-msgstr ""
+msgstr "Fusionner dans…"
 
 #: crates/editor/src/actions.rs
 msgid "Merge layers"
@@ -5767,7 +5767,7 @@ msgstr "Déplacer"
 
 #: crates/tools/src/edit/copy.rs
 msgid "Move a shop, amenity or other use from an area to a point at its center (the outline keeps building tags)"
-msgstr ""
+msgstr "Déplacer un commerce, équipement ou autre usage d'une surface vers un point en son centre (le contour conserve les attributs du bâtiment)"
 
 #: crates/mod-sidewalks/src/shift.rs
 msgid "Move a sidewalk drawn as its own way sideways, keeping its shape and connections, with the crossings and footways joined to it sliding along (params: way, by: meters further from the street, or at: [lat, lon] to pass there)"
@@ -6493,7 +6493,7 @@ msgstr "Mode normal : {map}"
 
 #: crates/tools/src/edit/copy.rs
 msgid "North"
-msgstr ""
+msgstr "Nord"
 
 #: crates/tools/src/transform.rs
 msgid "North to south"
@@ -6645,7 +6645,7 @@ msgstr ""
 
 #: crates/tools/src/edit/delete.rs
 msgid "Nothing selected lists deleted objects"
-msgstr ""
+msgstr "Aucun élément sélectionné ne référence d'objets supprimés"
 
 #: crates/app/src/main.rs
 msgid "Nothing selected to zoom to"
@@ -7651,7 +7651,7 @@ msgstr ""
 
 #: crates/tools/src/edit/merge.rs
 msgid "Pick another object to merge into"
-msgstr ""
+msgstr "Choisissez un autre objet dans lequel fusionner"
 
 #: crates/app/src/brands_ui.rs
 msgid "Pick one"
@@ -7917,13 +7917,13 @@ msgstr "Étirer le segment entre deux nœuds sélectionnés d'un chemin, perpend
 
 #: crates/tools/src/edit/delete.rs
 msgid "Purge"
-msgstr ""
+msgstr "Purger"
 
 #: crates/tools/src/edit/delete.rs
 msgid "Purge {n} object"
 msgid_plural "Purge {n} objects"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "Purger {n} objet"
+msgstr[1] "Purger {n} objets"
 
 #: crates/mod-shapes/src/place.rs
 msgid "Put a design on the map (params: design: {shapes: [{rings: [{pts: [[x, y], …]}]}]} in meters east and north of its origin, the first ring of a shape its outline, the others holes; at: [lat, lon] where its origin goes; rotation: degrees clockwise, default 0). A shape becomes an untagged closed way, one with holes a multipolygon"
@@ -7939,7 +7939,7 @@ msgstr ""
 
 #: crates/tools/src/edit/merge.rs
 msgid "Put the selected object's tags onto another one, which takes its place in its relations; the selected object goes (a point on the server becomes one of a new outline's corners, keeping its history)"
-msgstr ""
+msgstr "Transférer les attributs de l'objet sélectionné vers un autre, qui prend sa place dans ses relations ; l'objet sélectionné est supprimé (un point existant sur le serveur devient l'un des angles d'un nouveau contour, en conservant son historique)"
 
 #: crates/app/src/building_ui.rs
 msgid "Pyramidal"
@@ -8189,7 +8189,7 @@ msgstr ""
 
 #: crates/tools/src/edit/delete.rs
 msgid "Remove deleted objects"
-msgstr ""
+msgstr "Retirer les objets supprimés"
 
 #: crates/app/src/lanes_ui.rs
 msgid "Remove divider"
@@ -9234,7 +9234,7 @@ msgstr "Ne sélectionnez rien, ou l'arrêt de départ de l'itinéraire"
 
 #: crates/tools/src/edit/copy.rs
 msgid "Select one area"
-msgstr ""
+msgstr "Sélectionnez une surface"
 
 #: crates/tools/src/topology/areas.rs
 msgid "Select one area and two of its nodes, or a way across it"
@@ -9262,7 +9262,7 @@ msgstr ""
 
 #: crates/tools/src/edit/merge.rs
 msgid "Select one object to merge into another"
-msgstr ""
+msgstr "Sélectionnez un objet à fusionner dans un autre"
 
 #: crates/tools/src/topology/cad.rs
 msgid "Select one or more ways"
@@ -9282,7 +9282,7 @@ msgstr ""
 
 #: crates/tools/src/edit/copy.rs
 msgid "Select points or ways"
-msgstr ""
+msgstr "Sélectionnez des points ou des chemins"
 
 #: crates/editor/src/actions.rs
 msgid "Select reference feature"
@@ -9294,11 +9294,11 @@ msgstr "Sélectionnez d'abord un élément"
 
 #: crates/tools/src/edit/delete.rs
 msgid "Select something to delete"
-msgstr ""
+msgstr "Sélectionnez un élément à supprimer"
 
 #: crates/tools/src/edit/delete.rs
 msgid "Select something to purge"
-msgstr ""
+msgstr "Sélectionnez un élément à purger"
 
 #: crates/mod-buildings/src/parts.rs
 msgid "Select the building or part to copy from"
@@ -10674,11 +10674,11 @@ msgstr ""
 
 #: crates/tools/src/edit/delete.rs
 msgid "Take the deleted objects out of the selected ways and relations that still list them"
-msgstr ""
+msgstr "Retirer les objets supprimés des chemins et relations sélectionnés qui les référencent encore"
 
 #: crates/tools/src/edit/delete.rs
 msgid "Take the selection out of this layer without deleting it on OSM. Nothing about it is uploaded and your edits to it are dropped"
-msgstr ""
+msgstr "Retirer la sélection de ce calque sans la supprimer sur OSM. Rien n'est envoyé et vos modifications sur ces éléments sont abandonnées"
 
 #: crates/app/src/review.rs
 msgid "Take the server's"
@@ -10751,7 +10751,7 @@ msgstr ""
 
 #: crates/tools/src/edit/merge.rs
 msgid "That object isn't there"
-msgstr ""
+msgstr "Cet objet n'existe pas"
 
 #: crates/app/src/query_help.rs
 msgid "That object, by its id (also w45, r6; n-1 is one not uploaded yet)"
@@ -10811,7 +10811,7 @@ msgstr ""
 
 #: crates/tools/src/edit/copy.rs
 msgid "The area has nothing to extract (only outline tags)"
-msgstr ""
+msgstr "La surface n'a rien à extraire (uniquement des attributs de contour)"
 
 #: crates/tools/src/topology/areas.rs
 msgid "The area is part of a relation (a multipolygon…), so it isn't split"
@@ -10999,7 +10999,7 @@ msgstr "Les notes de la zone, à lire, commenter et résoudre"
 
 #: crates/tools/src/edit/merge.rs
 msgid "The object to merge into isn't there"
-msgstr ""
+msgstr "L'objet dans lequel fusionner n'existe pas"
 
 #: crates/app/src/outliner.rs crates/app/src/review.rs
 msgid "The other checks found no problems."
@@ -14911,7 +14911,7 @@ msgstr "{0} sur {1} membres ; les gares/stations et arrêts vont dans les zones 
 
 #: crates/tools/src/edit/delete.rs
 msgid "{0} uses {1}. Select it too, or delete instead"
-msgstr ""
+msgstr "{0} utilise {1}. Sélectionnez-le également, ou supprimez-le à la place"
 
 #: crates/app/src/review.rs
 msgid "{agent} · {n}"
