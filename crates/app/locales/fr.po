@@ -13464,6 +13464,8 @@ msgid ""
 "highway=residential\n"
 "name=Main Street"
 msgstr ""
+"highway=residential\n"
+"name=Rue Principale"
 
 #: crates/validator/src/lib.rs
 msgid "highway={v} isn't a value the presets know"
@@ -13725,7 +13727,7 @@ msgstr ""
 
 #: crates/app/src/props.rs
 msgid "mixed roles"
-msgstr ""
+msgstr "rôles mixtes"
 
 #: crates/mod-lanes/src/tools.rs
 msgid "mode must be psv, bus, taxi or bicycle, not {mode}"
@@ -13733,7 +13735,7 @@ msgstr ""
 
 #: crates/app/src/props.rs
 msgid "modified"
-msgstr ""
+msgstr "modifié"
 
 #: crates/io/src/overpass.rs
 msgid "modified and new are about edits in Mapache, not on the server; leave them out"
@@ -13765,7 +13767,7 @@ msgstr ""
 
 #: crates/app/src/props.rs
 msgid "new"
-msgstr ""
+msgstr "nouveau"
 
 #: crates/app/src/hours_ui.rs
 msgid "next day"
@@ -13873,7 +13875,7 @@ msgstr ""
 
 #: crates/app/src/fix_preview.rs crates/app/src/props.rs
 msgid "no role"
-msgstr ""
+msgstr "aucun rôle"
 
 #: crates/editor/src/actions.rs
 msgid "no rule Mapache's MapCSS reader understands"
@@ -14119,7 +14121,7 @@ msgstr ""
 
 #: crates/app/src/props.rs
 msgid "relation"
-msgstr ""
+msgstr "relation"
 
 #: crates/core/src/dataset.rs
 msgid "relations"
@@ -14157,7 +14159,7 @@ msgstr ""
 
 #: crates/app/src/props.rs
 msgid "role"
-msgstr ""
+msgstr "rôle"
 
 #: crates/mod-buildings/src/checks.rs
 msgid "roof:angle takes degrees between 0 and 90, not {v}"
@@ -14643,7 +14645,7 @@ msgstr ""
 
 #: crates/app/src/props.rs
 msgid "unchanged"
-msgstr ""
+msgstr "inchangé"
 
 #: crates/editor/src/replace.rs
 msgid "unclosed character class"
@@ -14753,7 +14755,7 @@ msgstr ""
 
 #: crates/app/src/props.rs crates/app/src/review.rs
 msgid "value"
-msgstr ""
+msgstr "valeur"
 
 #: crates/packs/src/checks.rs
 msgid "value of its kind"
@@ -14925,7 +14927,7 @@ msgstr ""
 
 #: crates/app/src/props.rs
 msgid "{by} already implies it, says the wiki"
-msgstr ""
+msgstr "{by} l'implique déjà, d'après le wiki"
 
 #: crates/mod-buildings/src/lib.rs
 msgid "{b} → {t} m"
@@ -15165,7 +15167,7 @@ msgstr ""
 
 #: crates/app/src/props.rs
 msgid "{key} is on more than one line"
-msgstr ""
+msgstr "{key} apparaît sur plus d'une ligne"
 
 #: crates/mod-buildings/src/checks.rs
 msgid "{key} takes a color as #rrggbb or a name (white, red, lightgrey…), not {v}"
@@ -15213,11 +15215,11 @@ msgstr ""
 
 #: crates/app/src/props.rs
 msgid "{kind} · new, no name"
-msgstr ""
+msgstr "{kind} · nouveau, sans nom"
 
 #: crates/app/src/props.rs
 msgid "{kind} · no name ({id})"
-msgstr ""
+msgstr "{kind} · sans nom ({id})"
 
 #: crates/mod-transit/src/others.rs
 msgid "{km} km"
@@ -15234,11 +15236,11 @@ msgstr ""
 #. TRANSLATORS: how many of the selected objects are in a relation.
 #: crates/app/src/props.rs
 msgid "{k} of {n}"
-msgstr ""
+msgstr "{k} sur {n}"
 
 #: crates/app/src/props.rs
 msgid "{k} of {n} already in it"
-msgstr ""
+msgstr "{k} sur {n} déjà dedans"
 
 #: crates/mod-phone/src/checks.rs
 msgid "{k}: numbers go together in {base}, separated by ;"
@@ -15412,7 +15414,7 @@ msgstr "{name} — {n} modifications, {ago}{source}"
 
 #: crates/app/src/props.rs
 msgid "{name}, stage {stage}"
-msgstr ""
+msgstr "{name}, étape {stage}"
 
 #: crates/app/src/main.rs
 msgid "{name}: {n} feature · click a line or polygon to download the OSM data along or inside it"
@@ -15445,8 +15447,8 @@ msgstr[1] ""
 #: crates/app/src/props.rs
 msgid "{n} alternative joins the route at one end only"
 msgid_plural "{n} alternatives join the route at one end only"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "{n} variante ne rejoint l'itinéraire qu'à une seule extrémité"
+msgstr[1] "{n} variantes ne rejoignent l'itinéraire qu'à une seule extrémité"
 
 #: crates/tools/src/geometry/shape.rs
 msgid "{n} at the largest radius that fits"
@@ -15683,8 +15685,8 @@ msgstr[1] ""
 #: crates/app/src/props.rs
 msgid "{n} inner ring"
 msgid_plural "{n} inner rings"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "{n} anneau interne"
+msgstr[1] "{n} anneaux internes"
 
 #: crates/app/src/translate_ui.rs
 msgid "{n} isn't finished or has something wrong, so it stays here"
@@ -15725,14 +15727,14 @@ msgstr[1] ""
 #: crates/app/src/props.rs
 msgid "{n} marked"
 msgid_plural "{n} marked"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "{n} coché"
+msgstr[1] "{n} cochés"
 
 #: crates/app/src/props.rs
 msgid "{n} member"
 msgid_plural "{n} members"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "{n} membre"
+msgstr[1] "{n} membres"
 
 #: crates/app/src/outliner.rs
 msgid "{n} member not downloaded. Download it (ways with their nodes; a route master's routes whole)"
@@ -15875,8 +15877,8 @@ msgstr[1] "{n} objets masqués"
 #: crates/app/src/props.rs
 msgid "{n} object in focus"
 msgid_plural "{n} objects in focus"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "{n} objet en mode focalisation"
+msgstr[1] "{n} objets en mode focalisation"
 
 #: crates/app/src/settings_ui.rs
 msgid "{n} object of the data would be flagged"
@@ -15893,8 +15895,8 @@ msgstr[1] ""
 #: crates/app/src/props.rs crates/editor/src/actions.rs
 msgid "{n} object selected"
 msgid_plural "{n} objects selected"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "{n} objet sélectionné"
+msgstr[1] "{n} objets sélectionnés"
 
 #: crates/app/src/review.rs
 msgid "{n} object was changed automatically ({what}). Unless you checked each one, the code of conduct asks to mark the changeset as mechanical and link where it's documented."
@@ -15918,7 +15920,7 @@ msgstr ""
 
 #: crates/app/src/props.rs
 msgid "{n} objects selected"
-msgstr ""
+msgstr "{n} objets sélectionnés"
 
 #: crates/app/src/profile_ui.rs
 msgid "{n} of them already has both sides drawn apart and is left as it is."
@@ -15932,13 +15934,13 @@ msgstr ""
 
 #: crates/app/src/props.rs crates/app/src/traces_ui.rs
 msgid "{n} of {total}"
-msgstr ""
+msgstr "{n} sur {total}"
 
 #: crates/app/src/props.rs
 msgid "{n} outer ring"
 msgid_plural "{n} outer rings"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "{n} anneau externe"
+msgstr[1] "{n} anneaux externes"
 
 #: crates/app/src/analysis_ui.rs
 msgid "{n} person edited it last"
@@ -16196,7 +16198,7 @@ msgstr[1] ""
 
 #: crates/app/src/props.rs
 msgid "{n}: doesn't look like a valid one"
-msgstr ""
+msgstr "{n} : ne semble pas valide"
 
 #: crates/validator/src/lib.rs
 msgid "{one} or {two} ends in the middle of another of its ways"
@@ -16328,7 +16330,7 @@ msgstr ""
 
 #: crates/app/src/props.rs
 msgid "{route} via {places}"
-msgstr ""
+msgstr "{route} via {places}"
 
 #: crates/app/src/analysis_ui.rs
 msgid "{share} % of the keys"
@@ -16612,55 +16614,58 @@ msgstr "⚠ {name} : {e}"
 #: crates/app/src/props.rs
 msgid "⚠ {n} branch that leads nowhere (orange, on the side)"
 msgid_plural "⚠ {n} branches that lead nowhere (orange, on the side)"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "⚠ {n} embranchement qui ne mène nulle part (orange, sur le côté)"
+msgstr[1] "⚠ {n} embranchements qui ne mènent nulle part (orange, sur le côté)"
+
 
 #: crates/app/src/props.rs
 msgid "⚠ {n} gap between ways (red cut)"
 msgid_plural "⚠ {n} gaps between ways (red cuts)"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "⚠ {n} discontinuité entre chemins (coupure rouge)"
+msgstr[1] "⚠ {n} discontinuités entre chemins (coupures rouges)"
 
 #: crates/app/src/props.rs
 msgid "⚠ {n} gaps between ways (red cuts)"
-msgstr ""
+msgstr "⚠ {n} discontinuités entre chemins (coupures rouges)"
 
 #: crates/app/src/props.rs
 msgid "⚠ {n} route in it with breaks of its own (orange ring)"
 msgid_plural "⚠ {n} routes in it with breaks of their own (orange rings)"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "⚠ {n} itinéraire inclus comportant ses propres discontinuités (anneau orange)"
+msgstr[1] "⚠ {n} itinéraires inclus comportant leurs propres discontinuités (anneaux oranges)"
+
 
 #: crates/app/src/props.rs
 msgid "⚠ {n} variant doesn't join the route (red cut)"
 msgid_plural "⚠ {n} variants don't join the route (red cuts)"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "⚠ {n} variante ne rejoint pas l'itinéraire (coupure rouge)"
+msgstr[1] "⚠ {n} variantes ne rejoignent pas l'itinéraire (coupures rouges)"
 
 #: crates/app/src/props.rs
 msgid "⚠ {n} way doesn't close into a ring"
 msgid_plural "⚠ {n} ways don't close into rings"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "⚠ {n} chemin qui ne forme pas une boucle"
+msgstr[1] "⚠ {n} chemins qui ne forment pas une boucle"
 
 #: crates/app/src/props.rs
 msgid "⚠ {n} way starts in the middle of another (orange dot)"
 msgid_plural "⚠ {n} ways start in the middle of others (orange dots)"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "⚠ {n} chemin commence au milieu d'un autre (point orange)"
+msgstr[1] "⚠ {n} chemins commencent au milieu d'autres chemins (points oranges)"
 
 #: crates/app/src/props.rs
 msgid "⚠ {n} way to split where the route goes on along it (orange cut)"
 msgid_plural "⚠ {n} ways to split where the route goes on along them (orange cuts)"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "⚠ {n} chemin à scinder là où l'itinéraire continue (coupure orange)"
+msgstr[1] "⚠ {n} chemins à scinder là où l'itinéraire continue (coupures oranges)"
+
 
 #: crates/app/src/props.rs
 msgid "⚠ {n} way whose role says the other way (orange arrow)"
 msgid_plural "⚠ {n} ways whose roles say the other way (orange arrows)"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "⚠ {n} chemin dont le rôle indique le sens inverse (flèche orange)"
+msgstr[1] "⚠ {n} chemins dont les rôles indiquent le sens inverse (flèches oranges)"
 
 #: crates/app/src/props.rs
 msgid "⚠ {n} ways don't close into rings"
-msgstr ""
+msgstr "⚠ {n} chemins qui ne forment pas une boucle"
