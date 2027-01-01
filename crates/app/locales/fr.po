@@ -2783,7 +2783,7 @@ msgstr ""
 
 #: crates/app/src/props.rs
 msgid "Door"
-msgstr ""
+msgstr "Porte"
 
 #: crates/app/src/lanes_ui.rs
 msgctxt "centre line"
@@ -2792,7 +2792,7 @@ msgstr ""
 
 #: crates/app/src/props.rs
 msgid "Double-click"
-msgstr ""
+msgstr "Double-clic"
 
 #: crates/app/src/tips.rs
 msgid "Double-click on empty map to start drawing a way. {shift} keeps its angles in 15° steps, and typing a number sets the next segment's length in meters."
@@ -2856,7 +2856,7 @@ msgstr ""
 
 #: crates/app/src/props.rs
 msgid "Download an area"
-msgstr ""
+msgstr "Télécharger une zone"
 
 #: crates/editor/src/actions.rs
 msgid "Download area from OSM"
@@ -2920,7 +2920,7 @@ msgstr ""
 
 #: crates/app/src/props.rs
 msgid "Download the ways and relations that use it"
-msgstr ""
+msgstr "Télécharger les chemins et relations qui l'utilisent"
 
 #: crates/tools/src/edit/copy.rs
 msgid "Download the whole way first (some of its points aren't loaded)"
@@ -2940,7 +2940,7 @@ msgstr ""
 
 #: crates/app/src/props.rs
 msgid "Download what you see"
-msgstr ""
+msgstr "Télécharger la zone affichée"
 
 #: crates/app/src/tips.rs
 msgid "Download with a Query (File menu) takes a search like amenity=cafe or Overpass QL, and Count says how much it would bring first."
@@ -3050,7 +3050,7 @@ msgstr ""
 
 #: crates/app/src/props.rs
 msgid "Drag"
-msgstr ""
+msgstr "Glisser"
 
 #: crates/app/src/tips.rs
 msgid "Drag a node onto another to merge them, or onto a way to join it there; {alt} places it freely and {shift} slides it along its way."
@@ -3098,7 +3098,7 @@ msgstr ""
 
 #: crates/app/src/props.rs
 msgid "Draw (on empty space)"
-msgstr ""
+msgstr "Tracer (sur une zone vide)"
 
 #: crates/mod-sidewalks/src/crossings.rs
 msgid "Draw a crossing"
@@ -3122,7 +3122,7 @@ msgstr ""
 
 #: crates/app/src/props.rs
 msgid "Draw buildings"
-msgstr ""
+msgstr "Tracer des bâtiments"
 
 #: crates/app/src/palette.rs
 msgid "Draw buildings (rectangles by corner, corner and width)"
@@ -3239,7 +3239,7 @@ msgstr ""
 
 #: crates/app/src/props.rs
 msgid "Edit as text (key=value)"
-msgstr ""
+msgstr "Modifier en texte (clé=valeur)"
 
 #: crates/app/src/imagery.rs
 msgid "Edit imagery"
@@ -3247,11 +3247,11 @@ msgstr "Modifier l'imagerie"
 
 #: crates/app/src/props.rs
 msgid "Edit in {section}"
-msgstr ""
+msgstr "Modifier dans {section}"
 
 #: crates/app/src/props.rs crates/mod-transit/src/lib.rs
 msgid "Edit on the map"
-msgstr ""
+msgstr "Modifier sur la carte"
 
 #: crates/mod-shapes/src/actions.rs
 msgid "Edit precisely"
@@ -3515,7 +3515,7 @@ msgstr ""
 
 #: crates/app/src/props.rs
 msgid "Fields"
-msgstr ""
+msgstr "Champs"
 
 #: crates/app/src/menus.rs
 msgid "File"
@@ -3533,7 +3533,7 @@ msgstr ""
 
 #: crates/app/src/props.rs
 msgid "Fill it in, then the old tag can be replaced"
-msgstr ""
+msgstr "Remplissez-le, l'ancien attribut pourra ensuite être remplacé"
 
 #: crates/mod-transit/src/edit.rs crates/mod-transit/src/tools.rs
 msgid "Fill route gaps"
@@ -3581,7 +3581,7 @@ msgstr ""
 
 #: crates/app/src/props.rs
 msgid "Find a relation by name, ref or type"
-msgstr ""
+msgstr "Trouver une relation par nom, référence ou type"
 
 #: crates/app/src/styles_ui.rs
 msgid "Find a style"
@@ -3665,11 +3665,11 @@ msgstr ""
 
 #: crates/app/src/building_ui.rs
 msgid "Flat"
-msgstr ""
+msgstr "Appartement"
 
 #: crates/app/src/props.rs
 msgid "Flats"
-msgstr ""
+msgstr "Appartements"
 
 #: crates/tools/src/transform.rs
 msgid "Flip the selection around its center, east to west (or north to south)"
@@ -3689,7 +3689,7 @@ msgstr ""
 
 #: crates/app/src/props.rs
 msgid "Floor"
-msgstr ""
+msgstr "Étage"
 
 #: crates/app/src/crossings_ui.rs
 msgid "Flush"
@@ -3697,7 +3697,7 @@ msgstr ""
 
 #: crates/app/src/props.rs
 msgid "Focus mode"
-msgstr ""
+msgstr "Mode focalisation"
 
 #: crates/app/src/main.rs crates/app/src/props.rs
 msgid "Focus mode off"
@@ -3722,8 +3722,8 @@ msgstr "Se focaliser sur la sélection (répéter pour tout afficher)"
 #: crates/app/src/props.rs
 msgid "Focus on this object"
 msgid_plural "Focus on these objects"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "Se focaliser sur cet objet"
+msgstr[1] "Se focaliser sur ces objets"
 
 #: crates/app/src/main.rs
 msgid "Folder with geotagged photos"
@@ -3849,7 +3849,7 @@ msgstr ""
 
 #: crates/app/src/props.rs
 msgid "From here down, sorting leaves them as they are (it chains the ways that meet at their ends)"
-msgstr ""
+msgstr "À partir d'ici vers le bas, le tri les laisse tels quels (il enchaîne les chemins qui se rejoignent à leurs extrémités)"
 
 #: crates/app/src/main.rs
 msgid "From now on, for every agent (Settings → Automation)"
@@ -3985,7 +3985,7 @@ msgstr ""
 
 #: crates/app/src/props.rs
 msgid "Give them a role"
-msgstr ""
+msgstr "Leur attribuer un rôle"
 
 #: crates/app/src/building_ui.rs
 msgid "Glass"
@@ -4069,7 +4069,7 @@ msgstr ""
 
 #: crates/app/src/props.rs
 msgid "Hamlet"
-msgstr ""
+msgstr "Hameau"
 
 #: crates/app/src/query_help.rs
 msgid "Has the key"
@@ -4144,8 +4144,8 @@ msgstr ""
 #: crates/app/src/props.rs
 msgid "Hide {n} field"
 msgid_plural "Hide {n} fields"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "Masquer {n} champ"
+msgstr[1] "Masquer {n} champs"
 
 #: crates/app/src/outliner.rs crates/app/src/palette.rs
 msgid "Hide: {query}"
@@ -4213,7 +4213,7 @@ msgstr ""
 
 #: crates/app/src/props.rs
 msgid "House name"
-msgstr ""
+msgstr "Nom de la maison"
 
 #: crates/mod-buildings/src/draw.rs
 msgid "Houses"
@@ -4614,7 +4614,7 @@ msgstr ""
 
 #: crates/app/src/props.rs
 msgid "Its Wikipedia article"
-msgstr ""
+msgstr "Son article Wikipédia"
 
 #: crates/app/src/query_help.rs
 msgid "Its absolute value"
@@ -4826,11 +4826,11 @@ msgstr ""
 
 #: crates/app/src/props.rs
 msgid "Keep only the id: {id}"
-msgstr ""
+msgstr "Ne conserver que l'identifiant : {id}"
 
 #: crates/app/src/props.rs
 msgid "Keep only the ids"
-msgstr ""
+msgstr "Ne conserver que les identifiants"
 
 #: crates/app/src/lanes_ui.rs
 msgid "Keep the center line straight"
@@ -4994,7 +4994,7 @@ msgstr ""
 
 #: crates/app/src/props.rs
 msgid "Lat"
-msgstr ""
+msgstr "Lat"
 
 #: crates/app/src/analysis_ui.rs
 msgid "Layer"
@@ -5022,7 +5022,7 @@ msgstr "Panneau gauche"
 
 #: crates/app/src/props.rs
 msgid "Left click"
-msgstr ""
+msgstr "Clic gauche"
 
 #: crates/app/src/lanes_ui.rs
 msgctxt "placement"
@@ -5047,7 +5047,7 @@ msgstr ""
 
 #: crates/app/src/props.rs
 msgid "Length {len}"
-msgstr ""
+msgstr "Longueur {len}"
 
 #: crates/app/src/agents_ui.rs
 msgid "Let AI agents work on the currently open data"
@@ -5213,7 +5213,7 @@ msgstr ""
 
 #: crates/app/src/props.rs
 msgid "Lon"
-msgstr ""
+msgstr "Lon"
 
 #: crates/editor/src/actions.rs
 msgid "Look a tag up in the OSM wiki"
@@ -5241,7 +5241,7 @@ msgstr "Recherche de photos géolocalisées…"
 
 #: crates/app/src/props.rs
 msgid "Looking it up…"
-msgstr ""
+msgstr "Recherche en cours…"
 
 #: crates/app/src/lanes_ui.rs
 msgid "Lorries"
@@ -5518,7 +5518,7 @@ msgstr ""
 
 #: crates/app/src/props.rs
 msgid "Member of"
-msgstr ""
+msgstr "Membre de"
 
 #: crates/app/src/fix_preview.rs
 msgid "Member {id} added"
@@ -5538,7 +5538,7 @@ msgstr ""
 
 #: crates/app/src/props.rs
 msgid "Members"
-msgstr ""
+msgstr "Membres"
 
 #: crates/mod-transit/src/others.rs
 msgid "Members that aren't routes"
@@ -5703,7 +5703,7 @@ msgstr[1] ""
 
 #: crates/app/src/props.rs
 msgid "Missing \"=\" in: {line}"
-msgstr ""
+msgstr "\"=\" manquant dans : {line}"
 
 #: crates/mod-transit/src/lib.rs
 msgid "Missing tags: {tags}"
@@ -5711,7 +5711,7 @@ msgstr ""
 
 #: crates/app/src/props.rs
 msgid "Mixed types"
-msgstr ""
+msgstr "Types mixtes"
 
 #: crates/app/src/settings_ui.rs
 msgid "Modules"
@@ -5943,7 +5943,7 @@ msgstr ""
 
 #: crates/app/src/props.rs
 msgid "Nearby relations"
-msgstr ""
+msgstr "Relations à proximité"
 
 #: crates/app/src/outliner.rs
 msgid "Needs a client token (Settings → Services)"
@@ -5959,7 +5959,7 @@ msgstr ""
 
 #: crates/app/src/props.rs
 msgid "Neighborhood"
-msgstr ""
+msgstr "Quartier"
 
 #: crates/app/src/brands_ui.rs crates/mod-transit/src/tools.rs
 msgid "Network"
@@ -6007,7 +6007,7 @@ msgstr "Nouveau calque"
 
 #: crates/app/src/props.rs
 msgid "New layer to draw on"
-msgstr ""
+msgstr "Nouveau calque sur lequel dessiner"
 
 #: crates/app/src/fix_preview.rs
 msgid "New line"
@@ -6067,7 +6067,7 @@ msgstr "Astuce suivante"
 
 #: crates/app/src/crossings_ui.rs crates/app/src/lanes_ui.rs crates/app/src/props.rs
 msgid "No"
-msgstr ""
+msgstr "Non"
 
 #: crates/app/src/agents_ui.rs
 msgid "No AI agent is connected."
@@ -6155,7 +6155,7 @@ msgstr ""
 
 #: crates/app/src/props.rs
 msgid "No data open"
-msgstr ""
+msgstr "Aucune donnée ouverte"
 
 #: crates/app/src/history_list.rs
 msgid "No edits yet. Each one shows up here with what it did and when."
@@ -6299,7 +6299,7 @@ msgstr ""
 
 #: crates/app/src/props.rs
 msgid "No preset matches"
-msgstr ""
+msgstr "Aucun préréglage correspondant"
 
 #: crates/app/src/settings_ui.rs
 msgid "No presets are on. Turn on iD's presets in Settings → Packs (without them, the checks that read presets say nothing)."
@@ -6389,15 +6389,15 @@ msgstr ""
 
 #: crates/app/src/props.rs
 msgid "No tags copied. Copy an object's tags ({key}), or key=value lines in another program"
-msgstr ""
+msgstr "Aucun attribut copié. Copiez les attributs d'un objet ({key}), ou des lignes clé=valeur dans un autre programme"
 
 #: crates/app/src/props.rs
 msgid "No tags copied. Copy an object's tags, or key=value lines in another program"
-msgstr ""
+msgstr "Aucun attribut copié. Copiez les attributs d'un objet, ou des lignes clé=valeur dans un autre programme"
 
 #: crates/app/src/props.rs
 msgid "No tags to copy"
-msgstr ""
+msgstr "Aucun attribut à copier"
 
 #: crates/app/src/translate_ui.rs
 msgid "No text has that"
