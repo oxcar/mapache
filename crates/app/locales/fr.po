@@ -1710,7 +1710,7 @@ msgstr ""
 
 #: crates/app/src/props.rs
 msgid "Changed in this session; it was “{old}”"
-msgstr ""
+msgstr "Modifié dans cette session. C'était « {old} »"
 
 #: crates/app/src/review.rs
 msgid "Changed objects with no point inside the task, which may belong to another task"
@@ -1840,7 +1840,7 @@ msgstr ""
 
 #: crates/app/src/props.rs
 msgid "City"
-msgstr ""
+msgstr "Ville"
 
 #: crates/app/src/analysis_ui.rs
 msgid "Classes"
@@ -1884,7 +1884,7 @@ msgstr ""
 
 #: crates/app/src/props.rs
 msgid "Click a warning to go to its mark. Click a mark to see it on the map and fix it"
-msgstr ""
+msgstr "Cliquez sur un avertissement pour accéder à son repère. Cliquez sur un repère pour le voir sur la carte et le corriger"
 
 #: crates/mod-transit/src/edit.rs crates/mod-transit/src/tools.rs
 msgid "Click a way, a stop or a platform"
@@ -1892,7 +1892,8 @@ msgstr ""
 
 #: crates/app/src/props.rs
 msgid "Click an object to add it to the relation, a member to take it out · {back} undoes · Enter or Esc finishes"
-msgstr ""
+msgstr "Cliquez sur un objet pour l'ajouter à la relation, sur un membre pour le retirer · {back} annule · Entrée ou Échap termine"
+
 
 #: crates/mod-buildings/src/lib.rs
 msgid "Click buildings or parts to give them this one's levels, heights, roof, colors and materials"
@@ -1916,7 +1917,7 @@ msgstr ""
 
 #: crates/app/src/props.rs
 msgid "Click or drag to set where it faces (by 45° with {shift})"
-msgstr ""
+msgstr "Cliquez ou faites glisser pour définir son orientation (par pas de 45° avec {shift})"
 
 #: crates/app/src/recent_selections.rs
 msgid "Click selects it again, {shift}+click adds it to the selection"
@@ -1932,7 +1933,7 @@ msgstr ""
 
 #: crates/app/src/props.rs
 msgid "Click the object to merge {name} into · Esc cancels"
-msgstr ""
+msgstr "Cliquez sur l'objet dans lequel fusionner {name} · Échap annule"
 
 #: crates/mod-lanes/src/lib.rs
 msgid "Click the path where its lanes change. It is cut there and the piece after is selected"
@@ -1956,11 +1957,11 @@ msgstr ""
 
 #: crates/app/src/props.rs
 msgid "Click to go to it, in the list and on the map"
-msgstr ""
+msgstr "Cliquez pour y accéder, dans la liste et sur la carte"
 
 #: crates/app/src/props.rs
 msgid "Click to go to the next one, in the list and on the map"
-msgstr ""
+msgstr "Cliquez pour accéder au suivant, dans la liste et sur la carte"
 
 #: crates/app/src/wiki_ui.rs
 msgid "Click to read why on the wiki"
@@ -1972,7 +1973,7 @@ msgstr ""
 
 #: crates/app/src/props.rs
 msgid "Click where it faces · {shift} snaps to 45° · Esc cancels"
-msgstr ""
+msgstr "Cliquez vers la direction où il fait face · {shift} aligne par pas de 45° · Échap annule"
 
 #: crates/app/src/main.rs
 msgid "Click where the design's middle goes · Esc gives up"
@@ -1996,7 +1997,7 @@ msgstr ""
 
 #: crates/app/src/props.rs
 msgid "Click: open it"
-msgstr ""
+msgstr "Clic : l'ouvrir"
 
 #: crates/app/src/outliner.rs
 msgid "Click: open it and zoom the map to it"
@@ -2012,11 +2013,11 @@ msgstr "Clic : sélectionner · double-clic : sélectionner et cadrer"
 
 #: crates/app/src/props.rs
 msgid "Click: show on the map · double-click: select"
-msgstr ""
+msgstr "Clic : afficher sur la carte · double-clic : sélectionner"
 
 #: crates/app/src/props.rs
 msgid "Click: what the OSM wiki says"
-msgstr ""
+msgstr "Clic : ce qu'indique le wiki OSM"
 
 #: crates/app/src/junction_ui.rs
 msgid "Click: {what}"
@@ -2128,7 +2129,7 @@ msgstr ""
 
 #: crates/app/src/props.rs
 msgid "Command Palette"
-msgstr ""
+msgstr "Palette de commandes"
 
 #: crates/app/src/menus.rs
 msgid "Command Palette…"
@@ -2240,7 +2241,7 @@ msgstr ""
 
 #: crates/app/src/props.rs
 msgid "Conscription number"
-msgstr ""
+msgstr "Numéro de conscription"
 
 #: crates/tools/src/topology/cad.rs
 msgid "Continue loose ends of the selected ways (or selected end nodes) in their direction until they meet a way, and join it there"
@@ -2316,7 +2317,7 @@ msgstr ""
 
 #: crates/app/src/props.rs
 msgid "Copy coordinates"
-msgstr ""
+msgstr "Copier les coordonnées"
 
 #: crates/app/src/outliner.rs
 msgid "Copy ids"
@@ -2332,11 +2333,11 @@ msgstr "Copier les objets (⌘C sur la carte)"
 
 #: crates/app/src/props.rs
 msgid "Copy tags"
-msgstr ""
+msgstr "Copier les attributs"
 
 #: crates/app/src/props.rs
 msgid "Copy the marked tags"
-msgstr ""
+msgstr "Copier les attributs cochés"
 
 #: crates/editor/src/actions.rs
 msgid "Copy the selected objects (ways with their nodes, relations with their members) to paste them in any layer"
@@ -2359,8 +2360,8 @@ msgstr[1] ""
 #: crates/app/src/props.rs
 msgid "Copy {n} member"
 msgid_plural "Copy {n} members"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "Copier {n} membre"
+msgstr[1] "Copier {n} membres"
 
 #: crates/app/src/photos.rs
 msgid "Couldn't connect securely to {host}. The network may be filtering it"
@@ -2396,11 +2397,11 @@ msgstr ""
 
 #: crates/app/src/props.rs
 msgid "Country"
-msgstr ""
+msgstr "Pays"
 
 #: crates/app/src/props.rs
 msgid "County"
-msgstr ""
+msgstr "Comté"
 
 #: crates/app/src/analysis_ui.rs
 msgid "Coverage gaps"
@@ -2584,11 +2585,11 @@ msgstr "Supprimer"
 
 #: crates/app/src/props.rs
 msgid "Delete tag"
-msgstr ""
+msgstr "Supprimer l'attribut"
 
 #: crates/app/src/props.rs
 msgid "Delete the marked tags"
-msgstr ""
+msgstr "Supprimer les attributs cochés"
 
 #: crates/app/src/main.rs crates/app/src/start_ui.rs
 msgid "Delete the selected autosaves for good"
@@ -2742,7 +2743,7 @@ msgstr ""
 
 #: crates/app/src/props.rs
 msgid "District"
-msgstr ""
+msgstr "District"
 
 #: crates/app/src/analysis_ui.rs
 msgid "Doesn't fit (every class)"
@@ -2758,7 +2759,7 @@ msgstr ""
 
 #: crates/app/src/props.rs
 msgid "Doesn't look like a valid one"
-msgstr ""
+msgstr "Ne semble pas valide"
 
 #: crates/app/src/building_ui.rs
 msgid "Dome"
