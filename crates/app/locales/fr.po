@@ -13589,7 +13589,7 @@ msgstr ""
 
 #: crates/app/src/autosave.rs
 msgid "just now"
-msgstr ""
+msgstr "à l'instant"
 
 #: crates/app/src/settings_ui.rs
 msgid "keeps its fix (an action)"
@@ -15559,8 +15559,8 @@ msgstr[1] ""
 #: crates/app/src/autosave.rs
 msgid "{n} day ago"
 msgid_plural "{n} days ago"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "il y a {n} jour"
+msgstr[1] "il y a {n} jours"
 
 #: crates/app/src/review.rs
 msgid "{n} deleted"
@@ -15650,7 +15650,7 @@ msgstr[1] "{n} discontinuités entre chemins"
 
 #: crates/app/src/autosave.rs
 msgid "{n} h ago"
-msgstr ""
+msgstr "il y a {n} h"
 
 #: crates/app/src/analysis_ui.rs
 msgid "{n} hard going"
@@ -15754,7 +15754,7 @@ msgstr "{n} relations membres"
 
 #: crates/app/src/autosave.rs
 msgid "{n} min ago"
-msgstr ""
+msgstr "il y a {n} min"
 
 #: crates/app/src/review.rs
 msgid "{n} modified"
@@ -15771,8 +15771,8 @@ msgstr[1] ""
 #: crates/app/src/autosave.rs
 msgid "{n} month ago"
 msgid_plural "{n} months ago"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "il y a {n} mois"
+msgstr[1] "il y a {n} mois"
 
 #: crates/app/src/brands_ui.rs
 msgid "{n} more (type to narrow them down)"
@@ -16169,8 +16169,8 @@ msgstr[1] "{n} chemins, {len}"
 #: crates/app/src/autosave.rs
 msgid "{n} week ago"
 msgid_plural "{n} weeks ago"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "il y a {n} semaine"
+msgstr[1] "il y a {n} semaines"
 
 #: crates/app/src/analysis_ui.rs
 msgid "{n} with problems"
@@ -16193,8 +16193,8 @@ msgstr[1] ""
 #: crates/app/src/autosave.rs
 msgid "{n} year ago"
 msgid_plural "{n} years ago"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "il y a {n} an"
+msgstr[1] "il y a {n} ans"
 
 #: crates/app/src/props.rs
 msgid "{n}: doesn't look like a valid one"
