@@ -312,7 +312,7 @@ msgstr ""
 
 #: crates/mod-shapes/src/lib.rs
 msgid "A ring of shape {0} needs 3 points at least"
-msgstr ""
+msgstr "Un anneau de la forme {0} nécessite au moins 3 points"
 
 #: crates/app/src/connections_ui.rs
 msgid "A road goes through the junction. Split it here to connect its lanes."
@@ -2643,7 +2643,7 @@ msgstr ""
 
 #: crates/mod-shapes/src/lib.rs
 msgid "Design areas on a grid in meters (exact sides, lined-up vertices, symmetry, holes), then place them on the map"
-msgstr ""
+msgstr "Concevoir des surfaces sur une grille en mètres (côtés exacts, sommets alignés, symétrie, trous), puis les placer sur la carte"
 
 #: crates/app/src/main.rs crates/app/src/servers.rs
 msgid "Development server"
@@ -3255,7 +3255,7 @@ msgstr "Modifier sur la carte"
 
 #: crates/mod-shapes/src/actions.rs
 msgid "Edit precisely"
-msgstr ""
+msgstr "Modifier avec précision"
 
 #: crates/app/src/outliner.rs
 msgid "Edit source…"
@@ -7699,7 +7699,7 @@ msgstr "Lieu"
 
 #: crates/mod-shapes/src/place.rs
 msgid "Place a precise shape"
-msgstr ""
+msgstr "Placer une forme de précision"
 
 #: crates/app/src/shapes_ui.rs
 msgid "Place in the middle of the map"
@@ -7927,7 +7927,7 @@ msgstr[1] "Purger {n} objets"
 
 #: crates/mod-shapes/src/place.rs
 msgid "Put a design on the map (params: design: {shapes: [{rings: [{pts: [[x, y], …]}]}]} in meters east and north of its origin, the first ring of a shape its outline, the others holes; at: [lat, lon] where its origin goes; rotation: degrees clockwise, default 0). A shape becomes an untagged closed way, one with holes a multipolygon"
-msgstr ""
+msgstr "Placer un dessin sur la carte (paramètres : design: {shapes: [{rings: [{pts: [[x, y], …]}]}]} en mètres à l'est et au nord de son origine, le premier anneau d'une forme étant son contour, les autres des trous ; at: [lat, lon] où se place son origine ; rotation: degrés dans le sens horaire, 0 par défaut). Une forme devient un chemin fermé sans attributs, une forme avec des trous devient un multipolygone"
 
 #: crates/app/src/shapes_ui.rs
 msgid "Put back on the map"
@@ -7935,7 +7935,7 @@ msgstr ""
 
 #: crates/mod-shapes/src/existing.rs
 msgid "Put precise shapes back"
-msgstr ""
+msgstr "Replacer les formes de précision"
 
 #: crates/tools/src/edit/merge.rs
 msgid "Put the selected object's tags onto another one, which takes its place in its relations; the selected object goes (a point on the server becomes one of a new outline's corners, keeping its history)"
@@ -9657,11 +9657,11 @@ msgstr ""
 
 #: crates/mod-shapes/src/lib.rs
 msgid "Shape {0} has a point that isn't a number"
-msgstr ""
+msgstr "La forme {0} contient un point qui n'est pas un nombre"
 
 #: crates/mod-shapes/src/lib.rs
 msgid "Shape {0} has no outline"
-msgstr ""
+msgstr "La forme {0} n'a pas de contour"
 
 #: crates/app/src/shapes_ui.rs
 msgid "Shape {n}"
@@ -10867,7 +10867,7 @@ msgstr ""
 
 #: crates/mod-shapes/src/lib.rs
 msgid "The design has no shape"
-msgstr ""
+msgstr "Le dessin ne contient aucune forme"
 
 #: crates/app/src/shapes_ui.rs
 msgid "The design was opened from areas on the map. Put back on the map changes them to match it, in one step you can undo, keeping their tags. Make it a new design forgets them, so placing it makes new areas"
@@ -12660,8 +12660,9 @@ msgid "Write a comment first"
 msgstr ""
 
 #: crates/mod-shapes/src/existing.rs
+#: Fixme : traduction à vérifier car elle semble contenir des termes à ne pas traduire ?? 
 msgid "Write a design opened from the map (shapes.edit) back to its objects (params: design, as opened: each shape's source, each ring's way and each point's node; at and rotation as opened). Nodes are moved, added and taken out, tags kept; a shape without a source is placed as new, a ring without a way becomes a hole of its multipolygon"
-msgstr ""
+msgstr "Répercuter un dessin ouvert depuis la carte (shapes.edit) sur ses objets (paramètres : design, tel qu'ouvert : la source de chaque forme, le chemin de chaque anneau et le nœud de chaque point ; at et rotation tels qu'ouverts). Les nœuds sont déplacés, ajoutés et retirés, les attributs conservés ; une forme sans source est placée comme nouvelle, un anneau sans chemin devient un trou de son multipolygone"
 
 #. TRANSLATORS: the account a note is written as.
 #: crates/app/src/notes_ui.rs
