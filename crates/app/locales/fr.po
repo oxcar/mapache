@@ -132,7 +132,7 @@ msgstr ""
 
 #: crates/app/src/shapes_ui.rs
 msgid "A PNG or JPEG picture of yours under the design (a plan to trace)"
-msgstr ""
+msgstr "Une de vos images PNG ou JPEG sous le dessin (un plan à décalquer)"
 
 #: crates/app/src/imagery.rs
 msgid "A WMS address has {bbox} (and {width}, {height})"
@@ -292,7 +292,7 @@ msgstr "Une valeur entre guillemets est prise telle quelle (une seule valeur, pa
 
 #: crates/app/src/shapes_ui.rs
 msgid "A rectangle or a regular polygon of the sizes given, or a shape drawn corner by corner on the drawing. A hole is drawn inside the shape picked. Esc finishes drawing"
-msgstr ""
+msgstr "Un rectangle ou un polygone régulier aux dimensions indiquées, ou une forme tracée angle par angle sur le dessin. Un trou se dessine à l'intérieur de la forme sélectionnée. Échap termine le tracé"
 
 #: crates/app/src/analysis_ui.rs
 msgid "A reference layer's features not in OSM"
@@ -308,7 +308,7 @@ msgstr "Une relation ne peut pas être fusionnée dans un autre objet"
 
 #: crates/app/src/shapes_ui.rs
 msgid "A ring keeps three at least"
-msgstr ""
+msgstr "Un anneau en conserve au moins trois"
 
 #: crates/mod-shapes/src/lib.rs
 msgid "A ring of shape {0} needs 3 points at least"
@@ -401,7 +401,7 @@ msgstr "Une valeur contenant des espaces"
 
 #: crates/app/src/shapes_ui.rs
 msgid "A vertex moved, its mirror across the design's middle follows; one on the axis stays on it"
-msgstr ""
+msgstr "Lorsqu'un sommet est déplacé, son symétrique par rapport au milieu du dessin suit ; un sommet sur l'axe y reste"
 
 #: crates/mod-buildings/src/checks.rs
 msgid "A wall tagged as a building"
@@ -528,11 +528,11 @@ msgstr "Ajouter un nœud avec {tags}"
 
 #: crates/app/src/shapes_ui.rs
 msgid "Add a rectangle"
-msgstr ""
+msgstr "Ajouter un rectangle"
 
 #: crates/app/src/shapes_ui.rs
 msgid "Add a rectangle or a polygon above, or draw a shape"
-msgstr ""
+msgstr "Ajoutez un rectangle ou un polygone ci-dessus, ou tracez une forme"
 
 #: crates/app/src/outliner.rs
 msgid "Add a reference layer"
@@ -540,7 +540,7 @@ msgstr "Ajouter un calque de référence"
 
 #: crates/app/src/shapes_ui.rs
 msgid "Add a regular polygon"
-msgstr ""
+msgstr "Ajouter un polygone régulier"
 
 #: crates/mod-buildings/src/parts.rs
 msgid "Add a round part"
@@ -966,7 +966,7 @@ msgstr ""
 
 #: crates/app/src/shapes_ui.rs
 msgid "Also turn the photo about A so A→B runs along x (a plan scanned askew)"
-msgstr ""
+msgstr "Faire également pivoter la photo autour de A pour que A→B soit aligné sur x (un plan numérisé de travers)"
 
 #: crates/app/src/agents_ui.rs crates/app/src/main.rs
 msgid "Also use the network (download data, look things up)"
@@ -1034,7 +1034,7 @@ msgstr ""
 
 #: crates/app/src/shapes_ui.rs
 msgid "Angle inside"
-msgstr ""
+msgstr "Angle intérieur"
 
 #: crates/app/src/settings_ui.rs
 msgid "Another address, such as your own instance"
@@ -1086,7 +1086,7 @@ msgstr ""
 
 #: crates/app/src/shapes_ui.rs
 msgid "Apply"
-msgstr ""
+msgstr "Appliquer"
 
 #: crates/editor/src/actions.rs
 msgid "Apply conflict choices"
@@ -1262,7 +1262,7 @@ msgstr "Guide d'automatisation (sur le web)"
 
 #: crates/app/src/shapes_ui.rs
 msgid "Axes"
-msgstr ""
+msgstr "Axes"
 
 #: crates/app/src/imagery.rs
 msgid "Azure Maps key"
@@ -1270,7 +1270,7 @@ msgstr "Clé Azure Maps"
 
 #: crates/app/src/shapes_ui.rs
 msgid "A→B along x"
-msgstr ""
+msgstr "A→B selon x"
 
 #: crates/app/src/settings_ui.rs
 msgid "Back to default"
@@ -1326,7 +1326,7 @@ msgstr ""
 
 #: crates/app/src/shapes_ui.rs
 msgid "Background image"
-msgstr ""
+msgstr "Image d'arrière-plan"
 
 #: crates/app/src/building_ui.rs
 msgid "Bamboo"
@@ -1596,7 +1596,7 @@ msgstr "Par leurs identifiants (w123) ou leurs adresses openstreetmap.org"
 
 #: crates/app/src/shapes_ui.rs
 msgid "Calibrate"
-msgstr ""
+msgstr "Calibrer"
 
 #: crates/app/src/map.rs
 msgid "Can't remove it: {why}"
@@ -1909,7 +1909,7 @@ msgstr ""
 
 #: crates/app/src/shapes_ui.rs
 msgid "Click on the plane to add its corners, then Esc"
-msgstr ""
+msgstr "Cliquez sur le plan pour ajouter ses angles, puis Échap"
 
 #: crates/app/src/connections_ui.rs
 msgid "Click one of its lanes to connect it."
@@ -1929,7 +1929,7 @@ msgstr "Cliquez sur les arrêts dans l'ordre, ou sur une rue à suivre · Retour
 
 #: crates/app/src/shapes_ui.rs
 msgid "Click the first point (A) on the photo"
-msgstr ""
+msgstr "Cliquez sur le premier point (A) sur la photo"
 
 #: crates/app/src/props.rs
 msgid "Click the object to merge {name} into · Esc cancels"
@@ -1949,11 +1949,11 @@ msgstr ""
 
 #: crates/app/src/shapes_ui.rs
 msgid "Click the second point (B)"
-msgstr ""
+msgstr "Cliquez sur le second point (B)"
 
 #: crates/app/src/shapes_ui.rs
 msgid "Click to add corners · Esc when finished"
-msgstr ""
+msgstr "Cliquez pour ajouter des angles · Échap pour terminer"
 
 #: crates/app/src/props.rs
 msgid "Click to go to it, in the list and on the map"
@@ -1969,7 +1969,7 @@ msgstr ""
 
 #: crates/app/src/shapes_ui.rs
 msgid "Click two points on the photo a known distance apart, then say that distance"
-msgstr ""
+msgstr "Cliquez sur deux points de la photo séparés par une distance connue, puis indiquez cette distance"
 
 #: crates/app/src/props.rs
 msgid "Click where it faces · {shift} snaps to 45° · Esc cancels"
@@ -2577,7 +2577,7 @@ msgstr ""
 
 #: crates/app/src/shapes_ui.rs
 msgid "Degrees clockwise"
-msgstr ""
+msgstr "Degrés dans le sens horaire"
 
 #: crates/app/src/menus.rs crates/app/src/settings_ui.rs
 msgid "Delete"
@@ -2609,7 +2609,7 @@ msgstr "Supprimer ce jeu"
 
 #: crates/app/src/shapes_ui.rs
 msgid "Delete vertices"
-msgstr ""
+msgstr "Supprimer les sommets"
 
 #: crates/tools/src/edit/delete.rs
 msgid "Delete {n} object"
@@ -2683,7 +2683,7 @@ msgstr "Estomper : {query}"
 
 #: crates/app/src/shapes_ui.rs
 msgid "Dimensions"
-msgstr ""
+msgstr "Dimensions"
 
 #: crates/app/src/menus.rs
 msgid "Direction of Selected Ways"
@@ -3066,7 +3066,7 @@ msgstr ""
 
 #: crates/app/src/shapes_ui.rs
 msgid "Drag it up or down to put the panel elsewhere; the order is kept"
-msgstr ""
+msgstr "Faites-le glisser vers le haut ou le bas pour déplacer le panneau. L'ordre est conservé"
 
 #: crates/app/src/settings_ui.rs
 msgid "Drag on empty map"
@@ -3106,11 +3106,11 @@ msgstr ""
 
 #: crates/app/src/shapes_ui.rs
 msgid "Draw a hole"
-msgstr ""
+msgstr "Tracer un trou"
 
 #: crates/app/src/shapes_ui.rs
 msgid "Draw a shape"
-msgstr ""
+msgstr "Tracer une forme"
 
 #: crates/mod-sidewalks/src/draw.rs
 msgid "Draw a sidewalk apart"
@@ -3207,7 +3207,7 @@ msgstr ""
 
 #: crates/app/src/shapes_ui.rs
 msgid "Each shape becomes an untagged area on the map, with holes a multipolygon; choose its type after. Turned turns it clockwise there. With the pointer on a button, the map shows where it would go"
-msgstr ""
+msgstr "Chaque forme devient une surface sans attributs sur la carte, ou un multipolygone si elle comporte des trous ; choisissez son type ensuite. Rotation la fait pivoter dans le sens horaire. En survolant un bouton, la carte affiche son emplacement prévu"
 
 #: crates/app/src/settings_ui.rs
 msgid "Each theme's own blue"
@@ -3629,11 +3629,11 @@ msgstr "Rechercher…"
 
 #: crates/app/src/shapes_ui.rs
 msgid "Finish drawing first"
-msgstr ""
+msgstr "Terminez d'abord le tracé"
 
 #: crates/app/src/shapes_ui.rs
 msgid "Fit"
-msgstr ""
+msgstr "Ajuster à la vue"
 
 #: crates/app/src/outliner.rs crates/app/src/plugin_lists.rs crates/app/src/settings_ui.rs
 msgid "Fix"
@@ -3681,11 +3681,11 @@ msgstr "Retourner la sélection autour de son centre, du nord au sud"
 
 #: crates/app/src/shapes_ui.rs
 msgid "Flip the shape picked left–right, in place, over the plumb line through its anchor (the point picked beside X and Y)"
-msgstr ""
+msgstr "Retourner la forme sélectionnée gauche–droite, sur place, par rapport à l'axe vertical passant par son ancre (le point choisi à côté de X et Y)"
 
 #: crates/app/src/shapes_ui.rs
 msgid "Flip the shape picked top–bottom, in place, over the level line through its anchor (the point picked beside X and Y)"
-msgstr ""
+msgstr "Retourner la forme sélectionnée haut–bas, sur place, par rapport à l'axe horizontal passant par son ancre (le point choisi à côté de X et Y)"
 
 #: crates/app/src/props.rs
 msgid "Floor"
@@ -3747,7 +3747,7 @@ msgstr ""
 
 #: crates/app/src/shapes_ui.rs
 msgid "For a hole in the shape picked, click its corners inside it, then Esc"
-msgstr ""
+msgstr "Pour créer un trou dans la forme sélectionnée, cliquez sur ses angles à l'intérieur, puis Échap"
 
 #: crates/app/src/analysis_ui.rs
 msgid "For each ontology class, its objects, those that don't fit the pack (a warning or an error), those without every key they should carry, and the keys at fault."
@@ -3796,7 +3796,7 @@ msgstr ""
 
 #: crates/app/src/shapes_ui.rs
 msgid "Forget where it came from (placing it makes new areas)"
-msgstr ""
+msgstr "Oublier sa provenance (le placement créera de nouvelles surfaces)"
 
 #: crates/app/src/settings_ui.rs
 msgid "Forget your changes to the checks"
@@ -4029,19 +4029,19 @@ msgstr ""
 
 #: crates/app/src/shapes_ui.rs
 msgid "Grid"
-msgstr ""
+msgstr "Grille"
 
 #: crates/app/src/shapes_ui.rs
 msgid "Grid and symmetry"
-msgstr ""
+msgstr "Grille et symétrie"
 
 #: crates/app/src/shapes_ui.rs
 msgid "Grid {g} m"
-msgstr ""
+msgstr "Grille {g} m"
 
 #: crates/app/src/shapes_ui.rs
 msgid "Grid: how far apart the lines are; with Snap on (the magnet above the drawing) vertices go to them. Symmetry: a vertex moved, its mirror across the design's middle moves too, and one on the axis stays on it"
-msgstr ""
+msgstr "Grille : espacement des lignes. Avec l'aimantation activée (l'aimant au-dessus du dessin), les sommets s'y alignent. Symétrie : lorsqu'un sommet est déplacé, son symétrique par rapport au milieu du dessin bouge aussi, et un sommet sur l'axe y reste"
 
 #: crates/app/src/outliner.rs crates/mod-view3d/src/lib.rs
 msgid "Ground"
@@ -4081,7 +4081,7 @@ msgstr ""
 
 #: crates/app/src/building_ui.rs crates/app/src/shapes_ui.rs
 msgid "Height"
-msgstr ""
+msgstr "Hauteur"
 
 #: crates/mod-buildings/src/checks.rs
 msgid "Height doesn't fit its levels"
@@ -4230,7 +4230,7 @@ msgstr ""
 
 #: crates/app/src/shapes_ui.rs
 msgid "How far apart are A and B really?"
-msgstr ""
+msgstr "Quelle est la distance réelle entre A et B ?"
 
 #: crates/app/src/view3d.rs
 msgid "How far the view reaches"
@@ -4630,7 +4630,7 @@ msgstr ""
 
 #: crates/app/src/shapes_ui.rs
 msgid "Its end moves along it"
-msgstr ""
+msgstr "Son extrémité se déplace le long de celui-ci"
 
 #: crates/plugins/src/messages.rs
 msgid "Its file {file} isn't there. A plugin that has to be built needs that first: ask its author for it built"
@@ -4682,7 +4682,7 @@ msgstr ""
 
 #: crates/app/src/shapes_ui.rs
 msgid "Its middle goes where you click (Esc gives up). Without tags, choose its type after"
-msgstr ""
+msgstr "Son centre se place là où vous cliquez (Échap annule). Sans attributs, choisissez son type ensuite"
 
 #: crates/mod-buildings/src/parts.rs
 msgid "Its parts cover all of it"
@@ -5039,7 +5039,7 @@ msgstr ""
 
 #: crates/app/src/shapes_ui.rs
 msgid "Left–right"
-msgstr ""
+msgstr "Gauche–droite"
 
 #: crates/app/src/poi.rs
 msgid "Leisure and tourism"
@@ -5073,7 +5073,7 @@ msgstr "Autoriser {client} à {what} ?"
 
 #: crates/app/src/shapes_ui.rs
 msgid "Level"
-msgstr ""
+msgstr "Aligner horizontalement"
 
 #: crates/app/src/analysis_ui.rs
 msgid "Level {n}"
@@ -5119,11 +5119,11 @@ msgstr ""
 
 #: crates/app/src/shapes_ui.rs
 msgid "Line the selected vertices up level (the same y)"
-msgstr ""
+msgstr "Aligner horizontalement les sommets sélectionnés (même valeur y)"
 
 #: crates/app/src/shapes_ui.rs
 msgid "Line the selected vertices up plumb (the same x)"
-msgstr ""
+msgstr "Aligner verticalement les sommets sélectionnés (même valeur x)"
 
 #: crates/app/src/crossings_ui.rs
 msgid "Lines"
@@ -5297,7 +5297,7 @@ msgstr ""
 
 #: crates/app/src/shapes_ui.rs
 msgid "Make it a new design"
-msgstr ""
+msgstr "En faire un nouveau dessin"
 
 #: crates/mod-turns/src/lib.rs crates/mod-turns/src/tools.rs
 msgid "Make it the only turn"
@@ -5685,11 +5685,11 @@ msgstr "Miroir horizontal et Miroir vertical retournent la sélection autour de 
 
 #: crates/app/src/shapes_ui.rs
 msgid "Mirror left–right"
-msgstr ""
+msgstr "Miroir gauche–droite"
 
 #: crates/app/src/shapes_ui.rs
 msgid "Mirror top–bottom"
-msgstr ""
+msgstr "Miroir haut–bas"
 
 #: crates/tools/src/transform.rs
 msgid "Mirror vertically"
@@ -6043,7 +6043,7 @@ msgstr "Nouvelle session"
 
 #: crates/app/src/shapes_ui.rs
 msgid "New shape"
-msgstr ""
+msgstr "Nouvelle forme"
 
 #: crates/app/src/settings_ui.rs
 msgid "New versions in the start window"
@@ -6457,7 +6457,7 @@ msgstr ""
 
 #: crates/app/src/crossings_ui.rs crates/app/src/lanes_ui.rs crates/app/src/profile_ui.rs crates/app/src/scripts_ui.rs crates/app/src/settings_ui.rs crates/app/src/shapes_ui.rs
 msgid "None"
-msgstr ""
+msgstr "Aucun"
 
 #: crates/app/src/brands_ui.rs
 msgid "None by that name here"
@@ -6826,7 +6826,7 @@ msgstr "Au sol"
 
 #: crates/app/src/shapes_ui.rs
 msgid "On the map"
-msgstr ""
+msgstr "Sur la carte"
 
 #: crates/app/src/changesets_ui.rs
 msgid "On the website"
@@ -6854,7 +6854,7 @@ msgstr ""
 
 #: crates/app/src/shapes_ui.rs
 msgid "One step on the map, undone with {undo} there. It moves, adds or takes out nodes and keeps tags"
-msgstr ""
+msgstr "Une seule étape sur la carte, annulable avec {undo}. Cela déplace, ajoute ou supprime des nœuds tout en conservant les attributs"
 
 #: crates/app/src/lanes_ui.rs
 msgid "One way"
@@ -7188,7 +7188,7 @@ msgstr "OpenStreetMap"
 
 #: crates/app/src/shapes_ui.rs
 msgid "Opened from {ids}; shapes added here go on the map as new"
-msgstr ""
+msgstr "Ouvert depuis {ids}. Les formes ajoutées ici iront sur la carte comme de nouveaux objets"
 
 #: crates/app/src/main.rs
 msgid "Opened in {s} s"
@@ -7587,7 +7587,7 @@ msgstr ""
 
 #: crates/app/src/shapes_ui.rs
 msgid "Perimeter {p} m"
-msgstr ""
+msgstr "Périmètre {p} m"
 
 #: crates/app/src/lanes_ui.rs
 msgid "Perpendicular"
@@ -7623,7 +7623,7 @@ msgstr "Photos et notes"
 
 #: crates/app/src/shapes_ui.rs
 msgid "Photo…"
-msgstr ""
+msgstr "Photo…"
 
 #: crates/app/src/brands_ui.rs
 msgid "Pick a brand"
@@ -7667,7 +7667,7 @@ msgstr ""
 
 #: crates/app/src/shapes_ui.rs
 msgid "Pictures"
-msgstr ""
+msgstr "Images"
 
 #: crates/app/src/menus.rs
 msgid "Pin Selection"
@@ -7703,15 +7703,15 @@ msgstr "Placer une forme de précision"
 
 #: crates/app/src/shapes_ui.rs
 msgid "Place in the middle of the map"
-msgstr ""
+msgstr "Placer au centre de la carte"
 
 #: crates/app/src/shapes_ui.rs
 msgid "Place over the imagery"
-msgstr ""
+msgstr "Placer sur l'imagerie"
 
 #: crates/app/src/shapes_ui.rs
 msgid "Place shape on the map"
-msgstr ""
+msgstr "Placer la forme sur la carte"
 
 #: crates/tools/src/geometry/align.rs
 msgid "Place the nodes on their best-fit straight line"
@@ -7719,11 +7719,11 @@ msgstr ""
 
 #: crates/app/src/shapes_ui.rs
 msgid "Place with a click on the map"
-msgstr ""
+msgstr "Placer d'un clic sur la carte"
 
 #: crates/app/src/shapes_ui.rs
 msgid "Placed untagged, so choose its type after. Move or turn it there with the usual tools"
-msgstr ""
+msgstr "Placée sans attributs, choisissez son type ensuite. Déplacez-la ou faites-la pivoter avec les outils habituels"
 
 #: crates/mod-view3d/src/lib.rs
 msgid "Places"
@@ -7763,7 +7763,7 @@ msgstr ""
 
 #: crates/app/src/shapes_ui.rs
 msgid "Plumb"
-msgstr ""
+msgstr "Aligner verticalement"
 
 #: crates/app/src/tips.rs
 msgid "Point at a tool in the column or the radial menu to see what it would do, on the map, before running it."
@@ -7931,7 +7931,7 @@ msgstr "Placer un dessin sur la carte (paramètres : design: {shapes: [{rings: [
 
 #: crates/app/src/shapes_ui.rs
 msgid "Put back on the map"
-msgstr ""
+msgstr "Replacer sur la carte"
 
 #: crates/mod-shapes/src/existing.rs
 msgid "Put precise shapes back"
@@ -8105,7 +8105,7 @@ msgstr "Rétablir"
 
 #: crates/app/src/shapes_ui.rs
 msgid "Redo in this window ({keys} with the pointer here)"
-msgstr ""
+msgstr "Rétablir dans cette fenêtre ({keys} avec le pointeur ici)"
 
 #: crates/app/src/building_ui.rs
 msgid "Reed"
@@ -8137,7 +8137,7 @@ msgstr "Refuser"
 
 #: crates/app/src/shapes_ui.rs
 msgid "Regular polygon"
-msgstr ""
+msgstr "Polygone régulier"
 
 #: crates/app/src/props.rs
 msgid "Relation"
@@ -8249,7 +8249,7 @@ msgstr ""
 
 #: crates/app/src/shapes_ui.rs
 msgid "Remove photo"
-msgstr ""
+msgstr "Retirer la photo"
 
 #: crates/tools/src/geometry/shape.rs
 msgid "Remove redundant nodes while keeping the shape within a tolerance"
@@ -8317,7 +8317,7 @@ msgstr ""
 
 #: crates/app/src/shapes_ui.rs
 msgid "Remove this shape"
-msgstr ""
+msgstr "Supprimer cette forme"
 
 #: crates/app/src/settings_ui.rs
 msgid "Remove this style"
@@ -9665,11 +9665,11 @@ msgstr "La forme {0} n'a pas de contour"
 
 #: crates/app/src/shapes_ui.rs
 msgid "Shape {n}"
-msgstr ""
+msgstr "Forme {n}"
 
 #: crates/app/src/shapes_ui.rs
 msgid "Shapes"
-msgstr ""
+msgstr "Formes"
 
 #: crates/mod-transit/src/tools.rs
 msgid "Share taxi"
@@ -9861,7 +9861,7 @@ msgstr ""
 
 #: crates/app/src/shapes_ui.rs
 msgid "Show the whole design"
-msgstr ""
+msgstr "Afficher tout le dessin"
 
 #: crates/app/src/outliner.rs
 msgid "Show them again"
@@ -9929,11 +9929,11 @@ msgstr ""
 
 #: crates/app/src/shapes_ui.rs
 msgid "Side along x"
-msgstr ""
+msgstr "Côté selon x"
 
 #: crates/app/src/shapes_ui.rs
 msgid "Side length"
-msgstr ""
+msgstr "Longueur du côté"
 
 #: crates/app/src/settings_ui.rs
 msgid "Side of the place"
@@ -9941,11 +9941,11 @@ msgstr ""
 
 #: crates/app/src/shapes_ui.rs
 msgid "Side to the next"
-msgstr ""
+msgstr "Côté vers le suivant"
 
 #: crates/app/src/shapes_ui.rs crates/mod-buildings/src/parts.rs
 msgid "Sides"
-msgstr ""
+msgstr "Côtés"
 
 #: crates/app/src/profile_ui.rs
 msgid "Sides with no sidewalk info"
@@ -9953,7 +9953,7 @@ msgstr ""
 
 #: crates/app/src/shapes_ui.rs
 msgid "Sides' lengths, angles and the shape's width and height"
-msgstr ""
+msgstr "Longueurs des côtés, angles, ainsi que largeur et hauteur de la forme"
 
 #: crates/app/src/profile_ui.rs crates/mod-sidewalks/src/lib.rs
 msgid "Sidewalk"
@@ -10095,7 +10095,7 @@ msgstr ""
 
 #: crates/app/src/shapes_ui.rs
 msgid "Slant sideways, degrees"
-msgstr ""
+msgstr "Incliner latéralement, degrés"
 
 #: crates/app/src/building_ui.rs
 msgid "Slate"
@@ -10121,7 +10121,7 @@ msgstr ""
 
 #: crates/app/src/shapes_ui.rs
 msgid "Snap"
-msgstr ""
+msgstr "Aimantation"
 
 #: crates/mod-lanes/src/checks.rs crates/mod-lanes/src/lib.rs crates/mod-lanes/src/tools.rs
 msgid "Snap curbs to the road's edges"
@@ -10172,7 +10172,7 @@ msgstr "Certains serveurs ne répondent qu'avec ces en-têtes (un couple clé = 
 
 #: crates/app/src/shapes_ui.rs
 msgid "Something to trace, under the design: the map's imagery where the design lies, or a picture of your own such as a floor plan. Calibrate sets the picture's size from two points a known distance apart"
-msgstr ""
+msgstr "Un modèle à décalquer sous le dessin : l'imagerie de la carte à l'emplacement du dessin, ou l'une de vos images comme un plan d'étage. Calibrer définit l'échelle de l'image à partir de deux points séparés par une distance connue"
 
 #: crates/app/src/props.rs
 msgid "Sort"
@@ -10280,7 +10280,7 @@ msgstr ""
 
 #: crates/app/src/shapes_ui.rs
 msgid "Spread across"
-msgstr ""
+msgstr "Répartir horizontalement"
 
 #: crates/tools/src/geometry/align.rs
 msgid "Spread the nodes evenly on a circle"
@@ -10288,15 +10288,15 @@ msgstr ""
 
 #: crates/app/src/shapes_ui.rs
 msgid "Spread the selected vertices evenly bottom to top"
-msgstr ""
+msgstr "Répartir uniformément les sommets sélectionnés de bas en haut"
 
 #: crates/app/src/shapes_ui.rs
 msgid "Spread the selected vertices evenly left to right"
-msgstr ""
+msgstr "Répartir uniformément les sommets sélectionnés de gauche à droite"
 
 #: crates/app/src/shapes_ui.rs
 msgid "Spread up"
-msgstr ""
+msgstr "Répartir verticalement"
 
 #: crates/tools/src/geometry/shape.rs
 msgid "Square corners to 90°, of ways or along the selected nodes"
@@ -10578,7 +10578,7 @@ msgstr "Inverser la latitude et la longitude"
 
 #: crates/app/src/shapes_ui.rs
 msgid "Symmetry"
-msgstr ""
+msgstr "Symétrie"
 
 #: crates/app/src/settings_ui.rs
 msgid "System"
@@ -10871,23 +10871,23 @@ msgstr "Le dessin ne contient aucune forme"
 
 #: crates/app/src/shapes_ui.rs
 msgid "The design was opened from areas on the map. Put back on the map changes them to match it, in one step you can undo, keeping their tags. Make it a new design forgets them, so placing it makes new areas"
-msgstr ""
+msgstr "Le dessin a été ouvert depuis des surfaces sur la carte. Replacer sur la carte les modifie pour correspondre au dessin, en une seule étape annulable, tout en conservant leurs attributs. En faire un nouveau dessin oublie leur provenance, de sorte que le placement créera de nouvelles surfaces"
 
 #: crates/app/src/shapes_ui.rs
 msgid "The design's shapes, each placed as an area of its own. Click one to pick it. The eye hides it here while you work on the others; it is placed all the same"
-msgstr ""
+msgstr "Les formes du dessin, chacune placée comme sa propre surface. Cliquez sur l'une d'elles pour la sélectionner. L'œil la masque ici pendant que vous travaillez sur les autres. Elle sera tout de même placée"
 
 #: crates/app/src/shapes_ui.rs
 msgid "The directions x and y the shapes are measured in; W and H, Level, Plumb and the grid follow them. Turning them turns the drawing here, and nothing moves on the map. Side along x lays x along the side after the vertex picked"
-msgstr ""
+msgstr "Les axes x et y selon lesquels les formes sont mesurées. L et H, Aligner horizontalement, Aligner verticalement et la grille les suivent. Les faire pivoter tourne le dessin ici sans rien déplacer sur la carte. Côté selon x aligne l'axe x sur le côté suivant le sommet sélectionné"
 
 #: crates/app/src/shapes_ui.rs
 msgid "The drawing a quarter turn to the left. Nothing moves on the map"
-msgstr ""
+msgstr "Faire pivoter le dessin d'un quart de tour vers la gauche. Rien ne bouge sur la carte"
 
 #: crates/app/src/shapes_ui.rs
 msgid "The drawing a quarter turn to the right. Nothing moves on the map"
-msgstr ""
+msgstr "Faire pivoter le dessin d'un quart de tour vers la droite. Rien ne bouge sur la carte"
 
 #: crates/app/src/settings_ui.rs
 msgid "The drawing is not reality"
@@ -10923,7 +10923,7 @@ msgstr ""
 
 #: crates/app/src/shapes_ui.rs
 msgid "The imagery layer shown on the map, where the design lies (a new one goes in the middle of the map, as it is now)"
-msgstr ""
+msgstr "Le calque d'imagerie affiché sur la carte à l'emplacement du dessin (un nouveau dessin est placé au centre de la carte actuelle)"
 
 #: crates/app/src/imagery.rs
 msgid "The imagery you add by its address is kept here"
@@ -10967,7 +10967,7 @@ msgstr ""
 
 #: crates/app/src/shapes_ui.rs
 msgid "The map's imagery"
-msgstr ""
+msgstr "L'imagerie de la carte"
 
 #: crates/app/src/view3d.rs
 msgid "The map's top imagery under the 3D view, in place of the Ground and Water layers"
@@ -11171,11 +11171,11 @@ msgstr "La forme n'a aucun angle à mettre à 90°"
 
 #: crates/app/src/shapes_ui.rs
 msgid "The shape picked as a whole, from its anchor, the point picked in the small box: X and Y where the anchor is, W and H its size, R a turn and S a slant about it. The link keeps W and H in proportion"
-msgstr ""
+msgstr "La forme sélectionnée dans son ensemble, depuis son ancre (le point choisi dans le petit encadré) : X et Y pour la position de l'ancre, L et H pour sa taille, R pour une rotation et S pour une inclinaison autour d'elle. Le maillon conserve les proportions entre L et H"
 
 #: crates/app/src/shapes_ui.rs
 msgid "The side to the next turns about this vertex"
-msgstr ""
+msgstr "Le côté menant au sommet suivant pivote autour de ce sommet"
 
 #: crates/app/src/profile_ui.rs
 msgid "The sides differ, so changes here apply to {both}."
@@ -11231,7 +11231,7 @@ msgstr ""
 
 #: crates/app/src/shapes_ui.rs
 msgid "The vertex picked: where it is, how long the side to the next one is and the angle inside it; changing the side or the angle moves the next vertex. With two picked, how far apart they are. {shift}+click picks more, and the tools at the drawing's left level, plumb or spread them"
-msgstr ""
+msgstr "Le sommet sélectionné : sa position, la longueur du côté jusqu'au suivant et l'angle intérieur. Modifier le côté ou l'angle déplace le sommet suivant. Avec deux sommets sélectionnés, la distance qui les sépare. {shift}+clic en sélectionne d'autres, et les outils à gauche du dessin permettent de les aligner horizontalement, verticalement ou de les répartir"
 
 #: crates/app/src/analysis_ui.rs
 msgid "The view"
@@ -11628,7 +11628,7 @@ msgstr ""
 
 #: crates/app/src/shapes_ui.rs
 msgid "Top–bottom"
-msgstr ""
+msgstr "Haut–bas"
 
 #: crates/app/src/props.rs
 msgid "Town"
@@ -11733,7 +11733,7 @@ msgstr ""
 
 #: crates/app/src/shapes_ui.rs
 msgid "Turn"
-msgstr ""
+msgstr "Pivoter"
 
 #: crates/editor/src/actions.rs
 msgid "Turn a check or rule on or off"
@@ -11765,7 +11765,7 @@ msgstr ""
 
 #: crates/app/src/shapes_ui.rs
 msgid "Turn left"
-msgstr ""
+msgstr "Pivoter à gauche"
 
 #: crates/app/src/outliner.rs
 msgid "Turn off the check “{check}”"
@@ -11801,15 +11801,15 @@ msgstr ""
 
 #: crates/app/src/shapes_ui.rs
 msgid "Turn right"
-msgstr ""
+msgstr "Pivoter à droite"
 
 #: crates/app/src/shapes_ui.rs
 msgid "Turn the axes so many degrees (the shapes turn as many counter-clockwise here)"
-msgstr ""
+msgstr "Faire pivoter les axes de ce nombre de degrés (les formes pivotent d'autant dans le sens antihoraire)"
 
 #: crates/app/src/shapes_ui.rs
 msgid "Turn the axes so x runs along the side after the selected vertex"
-msgstr ""
+msgstr "Faire pivoter les axes pour que x suive le côté après le sommet sélectionné"
 
 #: crates/mod-buildings/src/draw.rs
 msgid "Turn the selected buildings (together, about their middle) so their sides run along the nearest street"
@@ -11821,11 +11821,11 @@ msgstr "Pivoter la sélection autour de son centre (en degrés dans le sens hora
 
 #: crates/app/src/shapes_ui.rs
 msgid "Turn, degrees counter-clockwise"
-msgstr ""
+msgstr "Rotation, degrés dans le sens antihoraire"
 
 #: crates/app/src/shapes_ui.rs
 msgid "Turned"
-msgstr ""
+msgstr "Rotation"
 
 #: crates/app/src/plugins_ui.rs
 msgid "Turned off, as it failed several times in a row: {what}"
@@ -11898,7 +11898,7 @@ msgstr "Annuler"
 
 #: crates/app/src/shapes_ui.rs
 msgid "Undo in this window ({keys} with the pointer here)"
-msgstr ""
+msgstr "Annuler dans cette fenêtre ({keys} avec le pointeur ici)"
 
 #: crates/app/src/review.rs
 msgid "Undo its changes"
@@ -12284,15 +12284,15 @@ msgstr "Version {v}"
 
 #: crates/app/src/shapes_ui.rs
 msgid "Vertex"
-msgstr ""
+msgstr "Sommet"
 
 #: crates/app/src/shapes_ui.rs
 msgid "Vertices"
-msgstr ""
+msgstr "Sommets"
 
 #: crates/app/src/shapes_ui.rs
 msgid "Vertices go to the grid, every {g} m"
-msgstr ""
+msgstr "Les sommets s'aimantent sur la grille, tous les {g} m"
 
 #: crates/app/src/main.rs
 msgid "Very large area, so the download may take minutes or time out"
@@ -12452,7 +12452,7 @@ msgstr ""
 
 #: crates/app/src/shapes_ui.rs
 msgid "Where X and Y are measured from, and what turning, slanting and resizing keep in place"
-msgstr ""
+msgstr "Point d'origine à partir duquel X et Y sont mesurés, et point fixe lors de la rotation, de l'inclinaison et du redimensionnement"
 
 #: crates/app/src/profile_ui.rs
 msgid "Where a building stands closer, the sidewalk moves toward the street"
@@ -12460,11 +12460,11 @@ msgstr ""
 
 #: crates/app/src/shapes_ui.rs
 msgid "Where it lies on the imagery under it here"
-msgstr ""
+msgstr "Son emplacement sur l'imagerie affichée en dessous"
 
 #: crates/app/src/shapes_ui.rs
 msgid "Where its middle is"
-msgstr ""
+msgstr "Où se trouve son centre"
 
 #: crates/app/src/settings_ui.rs
 msgid "Where queries, large areas, polygons and lines come from on openstreetmap.org. The public instances are run by volunteers and are often busy. If one is slow, pick another."
@@ -12533,15 +12533,15 @@ msgstr ""
 
 #: crates/app/src/lanes_ui.rs crates/app/src/profile_ui.rs crates/app/src/shapes_ui.rs
 msgid "Width"
-msgstr ""
+msgstr "Largeur"
 
 #: crates/app/src/shapes_ui.rs
 msgid "Width and height apart"
-msgstr ""
+msgstr "Largeur et hauteur indépendantes"
 
 #: crates/app/src/shapes_ui.rs
 msgid "Width and height kept in proportion"
-msgstr ""
+msgstr "Largeur et hauteur conservées en proportion"
 
 #: crates/app/src/lanes_ui.rs
 msgid "Width not said"
@@ -14964,7 +14964,7 @@ msgstr ""
 
 #: crates/app/src/shapes_ui.rs
 msgid "{d} m apart · Δx {x} m · Δy {y} m"
-msgstr ""
+msgstr "distants de {d} m · Δx {x} m · Δy {y} m"
 
 #: crates/mod-sidewalks/src/checks.rs
 msgid "{d} m from it"
@@ -15668,8 +15668,8 @@ msgstr[1] "{n} n'ont pas de position GPS"
 #: crates/app/src/shapes_ui.rs
 msgid "{n} hole"
 msgid_plural "{n} holes"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "{n} trou"
+msgstr[1] "{n} trous"
 
 #: crates/app/src/outliner.rs
 msgid "{n} ignored here"
@@ -15976,8 +15976,8 @@ msgstr[1] ""
 #: crates/app/src/shapes_ui.rs
 msgid "{n} point"
 msgid_plural "{n} points"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "{n} point"
+msgstr[1] "{n} points"
 
 #: crates/app/src/history_list.rs
 msgid "{n} point moved"
